@@ -505,7 +505,7 @@ In every section page intro, under the `h1`: mono-annotation at 14px, text-muted
 ### Project row (Selected work)
 Projects are a **list of rows**, not a grid of same-size cards.
 - Each row is an `<article>` in an `<ul>`, 32px vertical padding, separated by a hairline border. At lg: a screenshot frame in columns 1–5 (16:10, radius md, 1px border) and text in columns 6–8 when Inspect is off. Below md, it stacks: frame, then text.
-- **Number:** each project has a fixed two-digit number from its order in `content/site.ts` ("01"–"06"), in title type, tabular, text-muted, before the title. It is the project's place in the sequence that Previous / Next walks through, so the number carries information (an allowed exception to "no numbering"). Screen readers hear "Project 1".
+- **Number:** each visible project has a two-digit number from its order among the visible projects in `content/site.ts` ("01"–"06"; planned projects are hidden and not counted, so there are no gaps), in title type, tabular, text-muted, before the title. It is the project's place in the sequence that Previous / Next walks through, so the number carries information (an allowed exception to "no numbering"). Screen readers hear "Project 1".
 - **Text:** title (`h3`, title type) as the only link, stretched over the row with `::after` so the whole row is clickable, followed by a one-line summary (body, text-secondary), then the tag list, then role and year (small, text-muted).
 - **Shared names (morph):** the row is `project-<slug>`, its number `project-num-<slug>`, its title `project-title-<slug>` and its tag list `project-tags-<slug>`. The case study header carries the same names, so the row morphs into the header. React's `<ViewTransition name>` applies the names only during a transition, so a name never exists twice on one page.
 - **Placeholder frames:** until real screenshots exist, the frame shows a 45° hatch pattern in border color with "Placeholder: project screenshot" in small text-muted. Never a stock image.
@@ -550,6 +550,23 @@ Projects are a **list of rows**, not a grid of same-size cards.
 - **Open:** the body sits on surface-2, radius sm, 24px padding. Content: summary, approach, tools, takeaway, and a link to the full write-up named by its title.
 - **Hover:** the title gets an underline. Focus: the ring wraps the whole summary row.
 - Panels inside a list are independent. Opening one does not close others.
+
+### Status badge (in-progress work)
+- Shown on every in-progress item: project rows, Work pins (as a small ring, see Work city map), case-study headers, write-ups, level items. Shipped items have no badge; planned items are never rendered for visitors.
+- Inline-flex, 24px tall, radius xs, 1px border-strong, surface-1, small type (14px) in text-secondary: a half-filled circle icon (16px) + "In progress", then " · week 3 of 4" (or "stage 2 of 5") when `progress` is set. Tabular numbers. The words carry the meaning; the icon and the accent-colored icon fill are support.
+- With the dev flag on, planned items show a dashed-border badge "Planned" (hollow circle icon).
+- Screen readers read the visible text; no `aria-label` override.
+
+### Build log (case studies of in-progress projects)
+- Replaces the Outcome section and is titled "Build log" (`h2`, same place in the section order, same nav entry in the case study's section list).
+- An ordered list, newest first: each entry a `<time datetime>` (mono-annotation, text-muted, "2026-12-14") above one or two lines of body text. A 1px vertical rule in border-strong joins the entries, with a 6px square tick per entry (decoration, `aria-hidden`).
+- Under the list, small text-muted: "Started <date>" and, if set, the progress line ("Week 3 of 4").
+
+### Coming soon panel (Systems levels, Security blocks)
+- A normal content block (not a live region; it is read in reading order like any section): surface-1, 1px dashed border-strong, radius md, 24px padding.
+- Heading (`h2`, subtitle type) with a clock icon before it: "Coming soon". The icon is decorative; the word is the signal (never color alone).
+- One paragraph: what will be documented here. Then "Planned for this level" (or "for this block") as a short list of project names with a one-line description each, from the level's or block's own text in `content/site.ts`.
+- No placeholder text, fake metrics or empty sections around it: the parts that would need real content are left out, not stubbed.
 
 ### Code panel (Code layer and case studies)
 - **Structure:** a `<figure role="region" aria-labelledby>` labeled by its caption. surface-2, 1px border, radius md. **Header row:** a `<figcaption>` with the source path or a short title (`components/ProjectRow.tsx:12–24`) in mono-annotation text-muted, and a "Copy code" button (label type, 44px target). The button's accessible name includes what it copies ("Copy code: ProjectRow.tsx"). After copying, a polite live region announces "Copied", and the button text reads "Copied" for 2 seconds.

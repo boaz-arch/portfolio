@@ -412,6 +412,17 @@ Target: **WCAG 2.2 Level AA**, which also satisfies Israeli Standard **IS 5568**
 
 Do NOT install an accessibility overlay/widget plugin. Build it accessible instead.
 
+## Project status (applies to every project, write-up and level item)
+
+Most security and systems projects are still being built (over roughly 20 weeks from December 2026). The site shows this honestly and grows as they ship.
+
+- Every project, write-up and level item in `content/site.ts` has `status: 'planned' | 'in-progress' | 'shipped'`, plus optional `progress: { current, total, unit: 'week' | 'stage' }`, `startedAt` and `shippedAt` (ISO dates), and `buildLog: { date, text }[]`.
+- **Shipped:** shown normally, no badge.
+- **In progress:** shown with a status badge (icon + words, e.g. "In progress · week 3 of 4") and whatever is finished so far. Its case study shows a dated **Build log** in place of the Outcome section.
+- **Planned:** hidden from visitors everywhere: no row, no pin, no case-study route (it 404s), not in Previous / Next, not in the terminal (`projects`, `open`, Tab completion), not in "Work at this level", not in Inspect excerpts or the sitemap. They show only with the dev flag `NEXT_PUBLIC_SHOW_PLANNED=1` (local builds), marked "Planned".
+- **Numbers:** project numbers ("01", "02", …) count only the visible projects, in content order, so there are never gaps. One function computes them for rows, pins, the case-study header, Previous / Next and the terminal's `open <n>`.
+- The "Coming soon" panels on Systems levels and Security blocks name planned work as plain text on the level or block, not as project records, so naming it never exposes a hidden record.
+
 ## Content
 
 Use clearly marked placeholders. Keep ALL content (name, bio, projects, links, certs, accessibility coordinator) in one file, `content/site.ts`, so it can be swapped without touching components.
