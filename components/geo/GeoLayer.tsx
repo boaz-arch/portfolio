@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { geoEquirectangular, geoGraticule, geoOrthographic, geoPath, geoDistance, type GeoProjection } from "d3-geo";
+import { geoGraticule, geoOrthographic, geoPath, geoProjection, geoDistance, type GeoProjection } from "d3-geo";
+import { CITIES } from "@/lib/geo/cities";
 import { site } from "@/content/site";
 import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wrapLon, type GeoEvent } from "@/lib/geo/camera";
 import { targetForPath } from "@/lib/geo/targets";
@@ -21,11 +22,24 @@ import { recordFrame, setGeoData } from "@/lib/geo/stats";
  */
 
 type GeoData = { box: [number, number, number, number]; outer: number[][][]; inner: number[][][]; detail: number[][][] };
-type Colors = { line: string; grid: string; label: string; mark: string; strong: string; accent: (theme: string) => string };
+type Colors = {
+  line: string;
+  grid: string;
+  label: string;
+  mark: string;
+  strong: string;
+  dot: string;
+  crossDot: string;
+  crossRing: string;
+  crossArm: string;
+  /** The globe keeps its own line color (DESIGN.md: Globe canvas). */
+  globeLine: string;
+  accent: (theme: string) => string;
+};
 
 const DATA_URL = "/geo/world.json";
 const DETAIL_ZOOM = 14;
-const GRATICULE_STEPS = [2, 10, 30];
+const GRATICULE_STEPS = [2, 5, 10, 30];
 const MIN_LABEL_GAP = 64;
 
 export function GeoLayer() {
@@ -72,11 +86,28 @@ export function GeoLayer() {
       const v = (n: string) => cs.getPropertyValue(n).trim();
       const forced = matchMedia("(forced-colors: active)").matches;
       colors.current = forced
-        ? { line: "CanvasText", grid: "CanvasText", label: "CanvasText", mark: "CanvasText", strong: "CanvasText", accent: () => "CanvasText" }
+        ? {
+            line: "CanvasText",
+            grid: "CanvasText",
+            label: "CanvasText",
+            mark: "CanvasText",
+            strong: "CanvasText",
+            dot: "CanvasText",
+            crossDot: "CanvasText",
+            crossRing: "CanvasText",
+            crossArm: "CanvasText",
+            globeLine: "CanvasText",
+            accent: () => "CanvasText",
+          }
         : {
             line: v("--c-map-line"),
             grid: v("--c-map-grid"),
-            label: v("--c-text-muted"),
+            label: v("--c-map-label"),
+            dot: v("--c-map-dot"),
+            crossDot: v("--c-map-cross-dot"),
+            crossRing: v("--c-map-cross-ring"),
+            crossArm: v("--c-map-cross-arm"),
+            globeLine: v("--c-globe-line"),
             mark: v("--c-text-secondary"),
             strong: v("--c-border-strong"),
             accent: (theme) => v(`--acc-${theme}`) || v("--c-text-secondary"),
@@ -194,18 +225,35 @@ function multi(lines: number[][][]) {
   return { type: "MultiLineString" as const, coordinates: lines };
 }
 
-function mapProjection(w: number, h: number): GeoProjection {
+/** Vertical pixels per degree of latitude for a camera zoom (DESIGN.md: Projection). */
+export function pxPerDegree(zoom: number, w: number, h: number) {
+  return (zoom * Math.max(w, h)) / 360;
+}
+
+/**
+ * Equirectangular with its standard parallel at the camera's latitude:
+ * x = λ·cos φ₀, y = φ, so shapes keep their proportions where you look.
+ */
+function mapProjection(w: number, h: number): { projection: GeoProjection; kx: number; ky: number } {
   const c = getCamera();
-  const scale = (c.zoom * w) / (2 * Math.PI);
-  return geoEquirectangular()
+  const ky = pxPerDegree(c.zoom, w, h);
+  const cos0 = Math.cos((c.lat * Math.PI) / 180);
+  const projection = geoProjection((lambda: number, phi: number) => [lambda * cos0, phi])
     .rotate([-c.lon, 0])
     .center([0, c.lat])
-    .scale(scale)
+    .scale((ky * 180) / Math.PI)
     .translate([c.ax * w, c.ay * h])
     .clipExtent([
       [-2, -2],
       [w + 2, h + 2],
     ]);
+  return { projection, kx: ky * cos0, ky };
+}
+
+function grey(t: number) {
+  // Decorative dot greys from #161718 to #3c3c3c.
+  const v = (a: number, b: number) => Math.round(a + (b - a) * t);
+  return `rgb(${v(0x16, 0x3c)} ${v(0x17, 0x3c)} ${v(0x18, 0x3c)})`;
 }
 
 function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: number; dpr: number }, data: GeoData | null, col: Colors) {
@@ -216,20 +264,19 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
 
   const cam = getCamera();
   const target = getTarget();
-  const projection = mapProjection(w, h);
+  const { projection, kx, ky } = mapProjection(w, h);
   const path = geoPath(projection, ctx);
-  const pxPerDeg = (projection.scale() * Math.PI) / 180;
-  const small = w < 768;
-  const labels = !small && document.documentElement.dataset.geo === "home";
+  const home = document.documentElement.dataset.geo === "home";
+  const light = document.documentElement.dataset.theme === "light";
 
-  // Graticule: the finest step whose lines stay ≥ 64px apart (2°, 10°, 30°).
-  const step = small ? 30 : (GRATICULE_STEPS.find((s) => s * pxPerDeg >= MIN_LABEL_GAP) ?? 30);
-  const lonMin = cam.lon - (cam.ax * w) / pxPerDeg;
-  const lonMax = cam.lon + ((1 - cam.ax) * w) / pxPerDeg;
-  const latMax = Math.min(90, cam.lat + (cam.ay * h) / pxPerDeg);
-  const latMin = Math.max(-90, cam.lat - ((1 - cam.ay) * h) / pxPerDeg);
-  const xOf = (lon: number) => cam.ax * w + wrapLon(lon - cam.lon) * pxPerDeg;
-  const yOf = (lat: number) => cam.ay * h - (lat - cam.lat) * pxPerDeg;
+  // Graticule: the finest step whose meridians stay ≥ 64px apart (5° at the resting zoom).
+  const step = GRATICULE_STEPS.find((s) => s * kx >= MIN_LABEL_GAP) ?? 30;
+  const lonMin = cam.lon - (cam.ax * w) / kx;
+  const lonMax = cam.lon + ((1 - cam.ax) * w) / kx;
+  const latMax = Math.min(90, cam.lat + (cam.ay * h) / ky);
+  const latMin = Math.max(-90, cam.lat - ((1 - cam.ay) * h) / ky);
+  const xOf = (lon: number) => cam.ax * w + wrapLon(lon - cam.lon) * kx;
+  const yOf = (lat: number) => cam.ay * h - (lat - cam.lat) * ky;
 
   ctx.lineWidth = 1;
   ctx.strokeStyle = col.grid;
@@ -252,7 +299,7 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
   }
   ctx.stroke();
 
-  // Coastlines: 110m everywhere; 50m inside the Israel box when zoomed in.
+  // Coastlines: 110m everywhere; 50m inside the Israel box when zoomed in close.
   if (data) {
     ctx.strokeStyle = col.line;
     ctx.lineJoin = "round";
@@ -262,50 +309,67 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
     ctx.stroke();
   }
 
-  // Degree labels along the top and right edges (Home, md and up).
-  if (labels) {
+  // Degree labels (Home): meridians along the top, parallels at the right edge.
+  if (home) {
     const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-atkinson-mono").trim();
-    ctx.font = `500 12px ${mono || "ui-monospace"}, ui-monospace, monospace`;
+    ctx.font = `500 10px ${mono || "ui-monospace"}, ui-monospace, monospace`;
+    if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.8px";
     ctx.fillStyle = col.label;
     ctx.textBaseline = "top";
-    ctx.textAlign = "center";
+    ctx.textAlign = "left";
     for (const lon of meridians) {
       const x = xOf(lon);
-      if (x < 40 || x > w - 64) continue;
-      ctx.fillText(fmtLon(lon), x, 12);
+      if (x < 8 || x > w - 48) continue;
+      ctx.fillText(fmtLon(lon), Math.round(x) + 4, 12);
     }
     ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    const globeTop = h - (w >= 1024 ? 180 : 140) - 48;
+    ctx.textBaseline = "bottom";
     for (const lat of parallels) {
       const y = yOf(lat);
-      if (y < 40 || y > globeTop) continue;
-      ctx.fillText(fmtLat(lat), w - 12, y - 8);
+      if (y < 32 || y > h - 8) continue;
+      ctx.fillText(fmtLat(lat), w - 10, Math.round(y) - 4);
     }
   }
 
-  // Places: a small square for each; the target gets the crosshair.
-  ctx.fillStyle = col.line;
+  // Places: decorative city dots, then each section's place.
+  for (const [lon, lat, b] of CITIES) {
+    const p = projection([lon, lat]);
+    if (!p) continue;
+    ctx.fillStyle = light ? col.dot : grey(b);
+    ctx.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
+  }
+  ctx.fillStyle = col.dot;
   for (const l of site.locations) {
     const p = projection([l.lon, l.lat]);
     if (!p) continue;
-    ctx.fillRect(Math.round(p[0]) - 2, Math.round(p[1]) - 2, 4, 4);
+    ctx.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
   }
+
+  // Crosshair at the target: dot, ring, and four arms outside the ring.
   const tp = projection([target.lon, target.lat]);
   if (tp) {
     const [x, y] = [Math.round(tp[0]) + 0.5, Math.round(tp[1]) + 0.5];
-    ctx.strokeStyle = target.highlight ? col.accent(target.theme) : col.mark;
     ctx.lineWidth = 1;
+    ctx.strokeStyle = col.crossArm;
     ctx.beginPath();
-    ctx.moveTo(x - 8, y);
-    ctx.lineTo(x - 3, y);
-    ctx.moveTo(x + 3, y);
-    ctx.lineTo(x + 8, y);
-    ctx.moveTo(x, y - 8);
-    ctx.lineTo(x, y - 3);
-    ctx.moveTo(x, y + 3);
-    ctx.lineTo(x, y + 8);
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      ctx.moveTo(x + dx * 7, y + dy * 7);
+      ctx.lineTo(x + dx * 26, y + dy * 26);
+    }
     ctx.stroke();
+    ctx.strokeStyle = target.highlight ? col.accent(target.theme) : col.crossRing;
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = col.crossDot;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
@@ -328,7 +392,7 @@ function drawGlobe(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: num
   const path = geoPath(projection, ctx);
 
   ctx.lineWidth = 1;
-  ctx.strokeStyle = col.grid === "CanvasText" ? col.grid : col.line;
+  ctx.strokeStyle = col.globeLine;
   ctx.globalAlpha = 0.7;
   ctx.beginPath();
   path(graticule30);
@@ -336,7 +400,7 @@ function drawGlobe(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: num
   ctx.globalAlpha = 1;
 
   if (data) {
-    ctx.strokeStyle = col.line;
+    ctx.strokeStyle = col.globeLine;
     ctx.beginPath();
     path(multi(data.outer));
     path(multi(data.inner));

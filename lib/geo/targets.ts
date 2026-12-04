@@ -4,7 +4,7 @@ import type { Target } from "@/lib/geo/camera";
 
 /**
  * Camera framings (DESIGN.md: Geo layer).
- * - rest:    Home's resting view on Jerusalem, point right of the menu.
+ * - rest:    Home's resting view on Jerusalem, point at the viewport centre.
  * - preview: Home hover/focus on a menu item.
  * - section: an inner page; the point sits in the outer margin
  *            (centre of columns 9–12 at lg, top-right quarter below).
@@ -12,11 +12,9 @@ import type { Target } from "@/lib/geo/camera";
 
 const width = () => (typeof window === "undefined" ? 1440 : window.innerWidth);
 
+/** Home: the point at the viewport centre, at every width (DESIGN.md: World map canvas → Zoom). */
 function homeAnchor() {
-  const w = width();
-  if (w < 768) return { ax: 0.5, ay: 0.3 };
-  if (w < 1024) return { ax: 0.66, ay: 0.45 };
-  return { ax: 0.62, ay: 0.5 };
+  return { ax: 0.5, ay: 0.5 };
 }
 
 function marginAnchor() {

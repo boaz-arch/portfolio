@@ -169,7 +169,7 @@ export const site = {
       region: "Israel",
       lat: 31.78,
       lon: 35.22,
-      zoom: 60,
+      zoom: 30,
       description: "Where I'm from and how I got here, written as a commit history.",
       route: "/about",
     },
@@ -180,7 +180,7 @@ export const site = {
       region: "Israel",
       lat: 29.56,
       lon: 34.95,
-      zoom: 30,
+      zoom: 20,
       description: "Off duty: what I do when I'm not at a keyboard, and what I've done there.",
       route: "/hobbies",
     },
@@ -191,14 +191,14 @@ export const site = {
       region: "Israel",
       lat: 31.78,
       lon: 35.22,
-      zoom: 60,
+      zoom: 30,
       description: "Get in touch through a three-step handshake, or copy my email and keys.",
       route: "/contact",
     },
   ] as Location[],
 
   /** Where Home's map rests (BRIEF.md: Home → Idle). */
-  mapRest: { name: "Jerusalem", region: "Israel", lat: 31.78, lon: 35.22, zoom: 22 },
+  mapRest: { name: "Jerusalem", region: "Israel", lat: 31.78, lon: 35.22, zoom: 9 },
 
   sections: {
     work: {

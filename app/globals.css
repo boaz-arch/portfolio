@@ -28,8 +28,15 @@
   --c-security-tint: rgb(232 173 74 / 0.1);
   --c-selection: rgb(120 174 245 / 0.35);
   --c-backdrop: rgb(15 20 27 / 0.6);
-  --c-map-line: #334050;
-  --c-map-grid: #1d2531;
+  --c-globe-line: #334050;
+  --c-map-bg: #07080a;
+  --c-map-line: #263137;
+  --c-map-grid: #15171a;
+  --c-map-label: #767c85;
+  --c-map-dot: #3c3c3c;
+  --c-map-cross-dot: #5d5d5c;
+  --c-map-cross-ring: #3e4f57;
+  --c-map-cross-arm: #21292e;
   --shadow-overlay-value: 0 24px 48px -16px rgb(4 7 12 / 0.6), 0 2px 6px rgb(4 7 12 / 0.4);
 }
 
@@ -52,8 +59,15 @@
   --c-security-tint: rgb(138 83 0 / 0.08);
   --c-selection: rgb(28 90 194 / 0.25);
   --c-backdrop: rgb(244 246 248 / 0.6);
+  --c-globe-line: #c3cbd5;
+  --c-map-bg: #f4f6f8;
   --c-map-line: #c3cbd5;
   --c-map-grid: #e3e7ec;
+  --c-map-label: #545e6d;
+  --c-map-dot: #b4bcc8;
+  --c-map-cross-dot: #545e6d;
+  --c-map-cross-ring: #717b8a;
+  --c-map-cross-arm: #c3cbd5;
   --shadow-overlay-value: 0 24px 48px -16px rgb(18 24 33 / 0.18), 0 2px 6px rgb(18 24 33 / 0.08);
 }
 
@@ -428,7 +442,9 @@ html.js .menu-panel.is-closed { display: none; }
    transition and keeps flying while content slides.
    ====================================================================== */
 .geo-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.geo-map { position: absolute; inset: 0; transition: opacity 600ms var(--ease-out); }
+.geo-map { position: absolute; inset: 0; transition: opacity 600ms var(--ease-out), background-color 600ms var(--ease-out); }
+/* Home: the map has its own near-black ground (DESIGN.md: World map canvas). */
+html[data-geo="home"] .geo-map { background: var(--c-map-bg); }
 .geo-map canvas { display: block; width: 100%; height: 100%; }
 .geo-globe {
   position: absolute;
