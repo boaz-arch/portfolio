@@ -1,4 +1,4 @@
-import { site, type Discipline } from "@/content/site";
+import { site, type Discipline, type Location } from "@/content/site";
 
 /**
  * Route model shared by links, the popstate patch and the terminal:
@@ -6,13 +6,14 @@ import { site, type Discipline } from "@/content/site";
  * transition types for a navigation from one path to another.
  */
 
-export type Theme = "home" | "design" | "development" | "systems" | "security" | "about" | "contact";
+export type Theme = "home" | "design" | "development" | "systems" | "security" | "about" | "hobbies" | "contact";
 
 export const NAV = [
   { href: "/work", label: "Work" },
   { href: "/security", label: "Security" },
   { href: "/systems", label: "Systems" },
   { href: "/about", label: "About" },
+  { href: "/hobbies", label: "Hobbies" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
@@ -23,8 +24,9 @@ const ORDER: Record<string, number> = {
   "/security": 2,
   "/systems": 3,
   "/about": 4,
-  "/contact": 5,
-  "/accessibility": 6,
+  "/hobbies": 5,
+  "/contact": 6,
+  "/accessibility": 7,
 };
 
 const STACK = ["internet", "edge", "network", "host", "containers", "os"] as const;
@@ -42,7 +44,7 @@ export function sectionOf(path: string) {
 }
 
 export function orderOf(path: string) {
-  return ORDER[sectionOf(path)] ?? 6;
+  return ORDER[sectionOf(path)] ?? 7;
 }
 
 export const isCaseStudy = (path: string) => /^\/work\/[^/]+$/.test(clean(path));
@@ -82,6 +84,8 @@ export function themeFor(path: string): Theme {
       return "systems";
     case "/about":
       return "about";
+    case "/hobbies":
+      return "hobbies";
     case "/contact":
       return "contact";
     default:
@@ -105,10 +109,14 @@ export function transitionTypes(from: string, to: string): string[] {
   const b = clean(to);
   if (a === b) return [];
 
+  // Home is the map: leaving it zooms in on the place, returning pulls back.
+  if (a === "/") return ["map-enter"];
+  if (b === "/") return ["map-exit"];
+
   const toCase = isCaseStudy(b);
   const fromCase = isCaseStudy(a);
-  if (toCase && (fromCase || a === "/" || a === "/work")) return ["morph"];
-  if (fromCase && (b === "/" || b === "/work")) return ["morph-back"];
+  if (toCase && (fromCase || a === "/work")) return ["morph"];
+  if (fromCase && b === "/work") return ["morph-back"];
 
   const da = stackDepth(a);
   const db = stackDepth(b);
@@ -121,4 +129,14 @@ export function transitionTypes(from: string, to: string): string[] {
 
   const dir = orderOf(b) >= orderOf(a) ? "nav-forward" : "nav-back";
   return [dir, `to-${themeFor(b)}`];
+}
+
+/**
+ * The place a path lives at (BRIEF.md: Field coordinates). Case studies use
+ * Work's place, Systems levels use Systems'. Pages without a section
+ * (Home, /accessibility, 404, the challenge page) return null: Home's rest view.
+ */
+export function locationFor(path: string): Location | null {
+  const s = sectionOf(path);
+  return site.locations.find((l) => l.route === s) ?? null;
 }

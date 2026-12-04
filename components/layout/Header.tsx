@@ -6,7 +6,6 @@ import { site } from "@/content/site";
 import { MenuIcon, CrossIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InspectControl } from "@/components/inspect/InspectControl";
-import { useInspect } from "@/components/providers/InspectProvider";
 import { TransitionLink } from "@/components/nav/TransitionLink";
 import { NAV, currentNav, isCaseStudy, themeFor } from "@/lib/routes";
 
@@ -18,7 +17,6 @@ import { NAV, currentNav, isCaseStudy, themeFor } from "@/lib/routes";
 export function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const { heroControlVisible } = useInspect();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -47,7 +45,9 @@ export function Header() {
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const showCompactInspect = !isHome || !heroControlVisible;
+  // Home is the map: its section menu is the nav, so there is no header bar.
+  if (isHome) return null;
+  const showCompactInspect = true;
   const ariaCurrent = (href: string) =>
     active === href ? (isCaseStudy(pathname) ? ("true" as const) : ("page" as const)) : undefined;
 
@@ -63,10 +63,19 @@ export function Header() {
     >
       <div className="wrap h-16 items-center">
         <div className="col-full flex items-center gap-4">
-          <TransitionLink href="/" className="mr-auto text-subtitle text-text">
-            {site.name}
-            {isHome ? null : <span className="sr-only">, home</span>}
-          </TransitionLink>
+          <div className="mr-auto flex items-baseline gap-x-5">
+            <TransitionLink href="/" className="text-subtitle text-text">
+              {site.name}
+              <span className="sr-only">, home</span>
+            </TransitionLink>
+            <TransitionLink
+              href="/"
+              data-inspect="ReturnToMap"
+              className="link-draw hidden text-small text-text-secondary hover:text-text sm:inline"
+            >
+              <span aria-hidden="true">← </span>Return to map
+            </TransitionLink>
+          </div>
 
           <nav aria-label="Primary" className="hidden lg:block">
             <ul className="flex items-center gap-1">
@@ -75,11 +84,9 @@ export function Header() {
                   <TransitionLink
                     href={item.href}
                     aria-current={ariaCurrent(item.href)}
-                    data-section={isHome ? themeFor(item.href) : undefined}
                     className={[
                       "inline-flex min-h-11 items-center px-3 text-label transition-colors duration-(--dur-fast) ease-out",
-                      // On Home each item previews its world: its section accent on hover and focus.
-                      isHome ? "hover:text-accent focus-visible:text-accent" : "hover:text-text",
+                      "hover:text-text",
                       active === item.href ? "text-text" : "text-text-secondary",
                     ].join(" ")}
                   >
@@ -126,10 +133,8 @@ export function Header() {
                 <TransitionLink
                   href={item.href}
                   aria-current={ariaCurrent(item.href)}
-                  data-section={isHome ? themeFor(item.href) : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={[
-                    isHome ? "hover:text-accent focus-visible:text-accent" : "",
                     "flex min-h-11 items-center text-subtitle",
                     active === item.href ? "text-text underline decoration-2 underline-offset-8" : "text-text-secondary",
                   ].join(" ")}

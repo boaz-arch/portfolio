@@ -1,6 +1,7 @@
 "use client";
 
 import { ViewTransition } from "react";
+import { LocationLine } from "@/components/ui/LocationLine";
 import { projectNumber, stackLevels, type CaseStudy, type Project } from "@/content/site";
 import { TagList } from "@/components/ui/Tag";
 import { TransitionLink } from "@/components/nav/TransitionLink";
@@ -29,6 +30,7 @@ export function CaseHeader({ project, cs }: { project: Project; cs: CaseStudy })
                 {project.title}
               </h1>
             </ViewTransition>
+            <LocationLine id="work" />
             <p className="mt-4 text-lead text-text-secondary">{cs.lead}</p>
           </div>
           <div className="col-text">

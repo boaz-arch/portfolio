@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { site } from "@/content/site";
 import { WorkList } from "@/components/work/WorkList";
+import { LocationLine } from "@/components/ui/LocationLine";
 
 export const metadata: Metadata = {
   title: "Work",
@@ -13,6 +14,7 @@ export default function WorkPage() {
       <div className="wrap">
         <div className="col-text">
           <h1 className="text-page-title text-text">Work</h1>
+          <LocationLine id="work" />
           <p className="mt-4 text-lead text-text-secondary">
             Filters choose which projects you see. Lenses choose which side of each project you see: its design, its
             code, its systems or its security.

@@ -16,8 +16,8 @@ type ReplayEvent = PopStateEvent & { __vtReplay?: true };
  *    next task, where React runs it as a normal transition. The type is
  *    exposed as html[data-nav] / [data-enter]; ViewTransitions without a
  *    type use their `default` class, which the CSS keys off those attributes.
- *    Reduced motion or no View Transitions: the event passes straight
- *    through, and Back is an instant swap.
+ *    Without View Transitions the event passes straight through and Back
+ *    is an instant swap; under reduced motion it is a 120ms crossfade.
  * 2. html[data-section] mirrors the current theme for chrome outside pages.
  * 3. After every client navigation, focus moves to the new page's h1.
  *    (Next.js's built-in route announcer reads the new document.title.)
@@ -40,8 +40,8 @@ export function RouteEffects() {
       html.dataset.nav = types.find((t) => !t.startsWith("to-")) ?? "";
       html.dataset.enter = types.find((t) => t.startsWith("to-"))?.slice(3) ?? "";
 
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!("startViewTransition" in document) || reduce || clean(from) === clean(to)) return;
+      // Reduced motion still replays: the CSS turns every change into a 120ms crossfade.
+      if (!("startViewTransition" in document) || clean(from) === clean(to)) return;
 
       e.stopImmediatePropagation();
       const state = history.state;

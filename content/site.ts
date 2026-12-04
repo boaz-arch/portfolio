@@ -83,6 +83,19 @@ export type Project = {
   caseStudy?: CaseStudy;
 };
 
+export type Location = {
+  id: string;
+  section: string;
+  name: string;
+  region: string;
+  lat: number;
+  lon: number;
+  /** How close the map frames the place: 1 = whole world, higher = closer. */
+  zoom?: number;
+  description: string;
+  route: string;
+};
+
 export const site = {
   name: "Boaz King",
   tagline: "I design, build and secure digital products",
@@ -99,31 +112,93 @@ export const site = {
     placeholder: true,
   },
 
-  /** Home is a minimal entry point (BRIEF.md: Home). */
+  /** Home is the world map with the section menu (BRIEF.md: Home). */
   home: {
-    photo: {
-      src: "/images/boaz.jpg", // Add the real photo here; set placeholder to false
-      width: 1200,
-      height: 1500,
-      alt: "Boaz King. [PLACEHOLDER: one short sentence describing the photo]",
-      placeholder: true,
-    },
     howItWorksTitle: "How this site works",
     howItWorks: [
-      "Each section is its own world: Work, Security, Systems, About and Contact. Use the header to move between them.",
+      "Each section is a real place on the map: Work, Security, Systems, About, Hobbies and Contact. Pick one from the menu and the map flies there.",
       "The Inspect buttons show how any page is built, from its grid and type to its code and the servers behind it.",
       "The terminal is a shortcut to everything: my CV, GitHub, contact details and projects.",
       "And the Security page hides a challenge. Break in, and you get my CV.",
     ],
   },
 
-  nav: [
-    { href: "/#work", label: "Work" },
-    { href: "/#security", label: "Security" },
-    { href: "/#systems", label: "Systems" },
-    { href: "/#about", label: "About" },
-    { href: "/#contact", label: "Contact" },
-  ],
+  /**
+   * Field coordinates (BRIEF.md): each section is a real place.
+   * Add or move places here; the map, globe, menu and location lines follow.
+   * `zoom` is how close the map frames the place (1 = whole world).
+   */
+  locations: [
+    {
+      id: "work",
+      section: "Work",
+      name: "San Juan", // [PLACEHOLDER city]
+      region: "The Caribbean",
+      lat: 18.47,
+      lon: -66.11,
+      zoom: 9,
+      description: "Projects across design, development, systems and security, with a case study for each.",
+      route: "/work",
+    },
+    {
+      id: "security",
+      section: "Security",
+      name: "Moscow", // [PLACEHOLDER city]
+      region: "Russia",
+      lat: 55.75,
+      lon: 37.62,
+      zoom: 9,
+      description: "Capture-the-flag write-ups, lab work and research. Somewhere in here is a way in to my CV.",
+      route: "/security",
+    },
+    {
+      id: "systems",
+      section: "Systems",
+      name: "Toronto", // [PLACEHOLDER city]
+      region: "Canada",
+      lat: 43.65,
+      lon: -79.38,
+      zoom: 9,
+      description: "The stack I run, from the internet edge down to the operating system, one level at a time.",
+      route: "/systems",
+    },
+    {
+      id: "about",
+      section: "About",
+      name: "Jerusalem",
+      region: "Israel",
+      lat: 31.78,
+      lon: 35.22,
+      zoom: 60,
+      description: "Where I'm from and how I got here, written as a commit history.",
+      route: "/about",
+    },
+    {
+      id: "hobbies",
+      section: "Hobbies",
+      name: "Eilat", // Easy to change: move this place anywhere
+      region: "Israel",
+      lat: 29.56,
+      lon: 34.95,
+      zoom: 30,
+      description: "Off duty: what I do when I'm not at a keyboard, and what I've done there.",
+      route: "/hobbies",
+    },
+    {
+      id: "contact",
+      section: "Contact",
+      name: "Jerusalem", // [PLACEHOLDER location] until chosen
+      region: "Israel",
+      lat: 31.78,
+      lon: 35.22,
+      zoom: 60,
+      description: "Get in touch through a three-step handshake, or copy my email and keys.",
+      route: "/contact",
+    },
+  ] as Location[],
+
+  /** Where Home's map rests (BRIEF.md: Home → Idle). */
+  mapRest: { name: "Jerusalem", region: "Israel", lat: 31.78, lon: 35.22, zoom: 22 },
 
   sections: {
     work: {

@@ -488,7 +488,7 @@ One persistent client component in the root layout, **outside** every page's `<V
 
 **Forced colors / `prefers-contrast: more`.** The map canvas is hidden. The globe draws once, statically, in `CanvasText` (sphere and land only), and never turns.
 
-**Persistence across transitions.** The geo layer has `view-transition-name: geo-map` and `geo-globe` with no animation on the group and the old snapshot hidden, so the live canvas shows through the whole page transition and the flight plays while content slides.
+**Persistence across transitions.** The geo layer has no `view-transition-name` of its own: it is part of the root snapshot, whose new image is live and not animated, so the canvases keep drawing through the whole page transition and the flight plays while content slides. (A named group would freeze its box at capture and stretch the globe while it resizes.)
 
 ### Section location line
 

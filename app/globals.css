@@ -28,6 +28,8 @@
   --c-security-tint: rgb(232 173 74 / 0.1);
   --c-selection: rgb(120 174 245 / 0.35);
   --c-backdrop: rgb(15 20 27 / 0.6);
+  --c-map-line: #334050;
+  --c-map-grid: #1d2531;
   --shadow-overlay-value: 0 24px 48px -16px rgb(4 7 12 / 0.6), 0 2px 6px rgb(4 7 12 / 0.4);
 }
 
@@ -50,6 +52,8 @@
   --c-security-tint: rgb(138 83 0 / 0.08);
   --c-selection: rgb(28 90 194 / 0.25);
   --c-backdrop: rgb(244 246 248 / 0.6);
+  --c-map-line: #c3cbd5;
+  --c-map-grid: #e3e7ec;
   --shadow-overlay-value: 0 24px 48px -16px rgb(18 24 33 / 0.18), 0 2px 6px rgb(18 24 33 / 0.08);
 }
 
@@ -375,6 +379,7 @@
   --acc-systems: #9db2c7;
   --acc-security: #e8ad4a;
   --acc-about: #e6dccb;
+  --acc-hobbies: #f095b4;
   --acc-contact: #78aef5;
   --c-signal-up: #74c69d;
   --c-severity: #ec8a83;
@@ -386,6 +391,7 @@
   --acc-systems: #45607a;
   --acc-security: #8a5300;
   --acc-about: #5f5140;
+  --acc-hobbies: #a8335e;
   --acc-contact: #1c5ac2;
   --c-signal-up: #196b42;
   --c-severity: #b02f27;
@@ -398,6 +404,7 @@
 [data-section="systems"] { --accent: var(--acc-systems); }
 [data-section="security"] { --accent: var(--acc-security); }
 [data-section="about"] { --accent: var(--acc-about); }
+[data-section="hobbies"] { --accent: var(--acc-hobbies); }
 [data-section="contact"] { --accent: var(--acc-contact); }
 :root,
 [data-section] {
@@ -411,8 +418,51 @@
    The head script adds .js before first paint, so nothing shifts.
    ====================================================================== */
 html:not(.js) .js-only { display: none !important; }
+html.js .nojs-only { display: none !important; }
 /* The mobile menu panel closes only when JavaScript can reopen it. */
 html.js .menu-panel.is-closed { display: none; }
+
+/* ======================================================================
+   Geo layer (DESIGN.md: Geo layer). Fixed behind the page, outside the
+   page group, so it is part of the live root snapshot during a view
+   transition and keeps flying while content slides.
+   ====================================================================== */
+.geo-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.geo-map { position: absolute; inset: 0; transition: opacity 600ms var(--ease-out); }
+.geo-map canvas { display: block; width: 100%; height: 100%; }
+.geo-globe {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  width: 180px;
+  height: 180px;
+  transition: width 400ms var(--ease-out), height 400ms var(--ease-out), right 400ms var(--ease-out),
+    bottom 400ms var(--ease-out), top 400ms var(--ease-out);
+}
+@media (min-width: 768px) and (max-width: 1023.98px) { .geo-globe { width: 140px; height: 140px; } }
+/* Home below md: the globe moves to the top right, smaller. */
+@media (max-width: 767.98px) {
+  .geo-globe { top: 16px; right: 16px; bottom: auto; width: 88px; height: 88px; }
+}
+/* Section pages: a faint map, kept out of the reading column; the globe shrinks into the corner. */
+html[data-geo="section"] .geo-map { opacity: 0.55; }
+@media (min-width: 1024px) {
+  html[data-geo="section"] .geo-map {
+    mask-image: linear-gradient(to right, transparent 0 52%, #000 72%);
+  }
+}
+html[data-geo="section"] .geo-globe { width: 72px; height: 72px; right: 16px; bottom: 16px; top: auto; }
+@media (max-width: 767.98px) {
+  html[data-geo="section"] .geo-globe { width: 56px; height: 56px; top: calc(var(--header-h) + 12px); bottom: auto; }
+}
+/* The page sits above the map. */
+.page-shell { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .geo-map, .geo-globe { transition: none; }
+}
+/* Increased contrast and forced colors: the map is decoration, so it goes. */
+@media (prefers-contrast: more) { .geo-map { display: none; } }
+@media (forced-colors: active) { .geo-map { display: none; } }
 
 /* ======================================================================
    Connected page transitions (DESIGN.md: Motion, Page transitions)
@@ -472,6 +522,27 @@ html[data-nav="nav-back"]::view-transition-old(.auto-nav) {
 html[data-nav="nav-back"]::view-transition-new(.auto-nav) {
   animation: vt-in-from-left 360ms var(--ease-out) both;
 }
+
+/* Home is the map: leaving it fades the Home UI while the map zooms in; returning reverses it. */
+::view-transition-old(.map-enter),
+html[data-nav="map-enter"]::view-transition-old(.auto-nav) {
+  animation: vt-fade-out 240ms var(--ease-in) both;
+}
+::view-transition-new(.map-enter),
+html[data-nav="map-enter"]::view-transition-new(.auto-nav) {
+  animation: vt-fade-in 320ms var(--ease-out) 280ms both;
+}
+::view-transition-old(.map-exit),
+html[data-nav="map-exit"]::view-transition-old(.auto-nav) {
+  animation: vt-fade-out 240ms var(--ease-in) both;
+}
+::view-transition-new(.map-exit),
+html[data-nav="map-exit"]::view-transition-new(.auto-nav) {
+  animation: vt-fade-in 320ms var(--ease-out) 200ms both;
+}
+/* Home has no header: it fades in with the page, and out on the way back. */
+::view-transition-new(site-header):only-child { animation: vt-fade-in 320ms var(--ease-out) 280ms both; }
+::view-transition-old(site-header):only-child { animation: vt-fade-out 240ms var(--ease-in) both; }
 
 /* Theme flavors: the destination decides the enter; the exit stays directional. */
 ::view-transition-new(.to-design),
@@ -578,24 +649,42 @@ html[data-nav="zoom-jump-out"]::view-transition-new(.auto-nav) {
 @keyframes vt-jump-old-out { to { opacity: 0; transform: scale(0.94); } }
 @keyframes vt-jump-new-out { from { opacity: 0; transform: scale(1.06); } }
 
-/* Reduced motion: instant page swap, no morph, no slide. The stack zoom keeps a 120ms crossfade. */
+/* Reduced motion: no morph, slide or zoom; every page change is a 120ms crossfade
+   (the map fades and shifts on its own, see GeoLayer). */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-  ::view-transition-old(.zoom-in),
-  ::view-transition-old(.zoom-out),
-  ::view-transition-old(.zoom-jump-in),
-  ::view-transition-old(.zoom-jump-out) {
-    animation: vt-fade-out 120ms linear both !important;
-  }
-  ::view-transition-new(.zoom-in),
-  ::view-transition-new(.zoom-out),
-  ::view-transition-new(.zoom-jump-in),
-  ::view-transition-new(.zoom-jump-out) {
-    animation: vt-fade-in 120ms linear both !important;
-  }
+  ::view-transition-group(*) { animation: none !important; }
+  ::view-transition-old(*) { animation: vt-fade-out 120ms linear both !important; }
+  ::view-transition-new(*) { animation: vt-fade-in 120ms linear both !important; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
   [data-section] { transition: none; }
+}
+
+/* ======================================================================
+   Home (DESIGN.md: Home)
+   ====================================================================== */
+/* Menu brackets open out 6px on hover and focus (transform only; none under reduced motion). */
+.menu-bracket {
+  color: var(--c-text-muted);
+  display: inline-block;
+  transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.menu-item:hover .menu-bracket,
+.menu-item:focus-visible .menu-bracket { color: var(--accent); }
+.menu-item:hover .menu-bracket-l,
+.menu-item:focus-visible .menu-bracket-l { transform: translateX(-6px); }
+.menu-item:hover .menu-bracket-r,
+.menu-item:focus-visible .menu-bracket-r { transform: translateX(6px); }
+.menu-card { animation: card-in var(--dur-fast) var(--ease-out); }
+@keyframes card-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .menu-card { animation: none; } }
+
+/* The "?" dialog: anchored near the name at md+, a bottom sheet below. */
+.about-dialog {
+  max-width: min(440px, calc(100% - 32px));
+  margin: 120px auto auto 48px;
+}
+.about-dialog::backdrop { background: var(--c-backdrop); }
+@media (max-width: 767.98px) {
+  .about-dialog { margin: auto 16px 16px; max-width: calc(100% - 32px); }
 }

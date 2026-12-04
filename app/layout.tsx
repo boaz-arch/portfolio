@@ -8,6 +8,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { InspectProvider } from "@/components/providers/InspectProvider";
 import { RouteEffects } from "@/components/nav/RouteEffects";
+import { GeoLayer } from "@/components/geo/GeoLayer";
 import "./globals.css";
 
 const sans = Atkinson_Hyperlegible_Next({
@@ -47,7 +48,10 @@ const PAGE_CLASSES = {
   "to-systems": "to-systems",
   "to-security": "to-security",
   "to-about": "to-about",
+  "to-hobbies": "to-hobbies",
   "to-contact": "to-contact",
+  "map-enter": "map-enter",
+  "map-exit": "map-exit",
   morph: "morph-page",
   "morph-back": "morph-page-back",
   "zoom-in": "zoom-in",
@@ -72,11 +76,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <SkipLink />
+        {/* The map and globe: one persistent layer, outside the page transition (BRIEF.md: Field coordinates). */}
+        <GeoLayer />
         <InspectProvider>
           <Header />
           {/* The page group: slides, morphs and zooms are chosen by the navigation types (DESIGN.md: Page transitions). */}
           <ViewTransition name="page" update={PAGE_CLASSES} default="none">
-            <div>
+            <div className="page-shell">
               <main id="main" tabIndex={-1}>
                 {children}
               </main>
