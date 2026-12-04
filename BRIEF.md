@@ -311,7 +311,7 @@ Accessibility for navigation:
 
 ## Extras
 
-- **Site terminal**: one global terminal on every page, opened with the backquote key (detected by `event.code === "Backquote"`, so it works on Hebrew and other layouts; ignored while focus is in an input, textarea or contenteditable) or an "Open terminal" button (Home's tools, the section header). A toggle in Home's tools and in the terminal's title bar turns the shortcut off. Home's tools stay on screen (sticky to the bottom) at every window size. The Security challenge runs as a mode inside this same terminal. See Site terminal below.
+- **Site terminal**: one global terminal on every page, opened with the backquote key (detected by `event.code === "Backquote"`, so it works on Hebrew and other layouts; ignored while focus is in an input, textarea or contenteditable) or an "Open terminal" button (the Tools panel, the section header). A toggle in the Tools panel and in the terminal's title bar turns the shortcut off. The Tools panel opens from a hammer button fixed at the bottom left of every page, always on screen. The Security challenge runs as a mode inside this same terminal. See Site terminal below.
 - Real security headers in production, shown in the System layer.
 - Fast: Lighthouse 95+ on performance, best practices and SEO; 100 on accessibility.
 
