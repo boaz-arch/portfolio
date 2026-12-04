@@ -41,7 +41,7 @@ Real routes, not one long page. Each page has its own `<title>`, one `<h1>` and 
 | `/` | Home: the world map and the section menu (see Home below). The menu on Home is the way into sections. |
 | `/work` | All projects (4–6), tagged Design / Development / Systems / Security, with discipline filters and lenses |
 | `/work/[slug]` | Case study, one per project in `content/site.ts`: problem → design decisions → how it's built → system architecture diagram → security (threat model, protections, testing) → outcome with numbers. Ends with Previous / Next project. |
-| `/security` | Security work: CTFs, lab write-ups, research, certs. Expandable summaries. |
+| `/security` | In order: the CV challenge (with the skip link first), write-ups, detection coverage (MITRE ATT&CK), practice (TryHackMe, HackTheBox, CTFs), certifications. See Security page below. |
 | `/systems` | Systems & infrastructure overview: the whole stack as a vertical depth gauge with an "Enter" button (see Descend the stack) |
 | `/systems/internet`, `/systems/edge`, `/systems/network`, `/systems/host`, `/systems/containers`, `/systems/os` | The six stack levels, one route each |
 | `/about` | "git log of me" (HEAD = now and what I'm looking for, commits as milestones, diff then ↔ now, certifications), How I work (research → design → build → secure → test, a real sequence, so numbering is OK here), Toolbox (grouped by area, no logo walls) |
@@ -195,6 +195,17 @@ Sending (secure by design):
 - Never reflects user input as HTML; returns generic error messages; logs no message bodies.
 - CSP `connect-src` changes only if needed.
 
+## Security page (`/security`, Moscow): order and blocks
+
+In this order on the page, all in the Vault theme and under the accessibility rules below:
+
+1. **`h1`, then "Skip the challenge, download CV (PDF)", then the target brief and the CV challenge** (as specified in Break in to get my CV).
+   - **Challenge engine.** The challenge's simulated machine sits behind a small interface (a filesystem, users, a current user and directory, sudo rules, command handlers), so the Linux OS simulator project can later replace it as the challenge engine without changing the challenge UI. The interface is documented in DESIGN.md (The vault → Challenge engine).
+2. **Write-ups** (classified-report style, redacted until "Declassify", severity as icon + text): "Pentesting this portfolio", "OWASP Juice Shop: 3 findings", "Attack and detect: SSH brute force". Each carries its status (see Project status); planned ones are hidden.
+3. **Detection coverage:** a MITRE ATT&CK grid (tactics as columns, techniques as cells) showing which techniques my detection lab catches: **Detected / Partial / Not yet**, each as icon + word + color. It is a real table, scrolls horizontally inside its own container, and has a summary line ("12 of 40 techniques detected"). A detected cell links to its detection rule on GitHub when a link is given. Data from `content/site.ts` (`attackCoverage`); placeholder data marked [PLACEHOLDER]. Until there is real data, the block shows a Coming soon panel, switched by `coverageStatus: 'coming-soon' | 'live'`.
+4. **Practice:** TryHackMe, HackTheBox and CTF results as a small stats block (platform, rank or level, rooms / machines, date), each linking to my profile.
+5. **Certifications:** name, issuer, status (earned / in progress, icon + word), date.
+
 ## Break in to get my CV (Security)
 
 A guided, fully simulated, client-side challenge on `/security`. No real vulnerabilities, nothing executes, no real credentials anywhere.
@@ -209,7 +220,7 @@ The stages (each teaches one real technique and has 3 progressive hints: nudge �
 2. **Enumeration:** "Every site tells crawlers where not to look." The comment points to `/robots.txt`, which disallows a hidden path (`/ops-7f3a`). That page is a fake "internal ops" login screen.
 3. **Traffic:** "Watch what the server whispers." Responses on `/ops-7f3a` carry a custom header `X-Ops-Hint` with a base64 string, visible in DevTools Network or in the site's Inspect → System layer, which lists the real response headers.
 4. **Decode:** "It's not encrypted, it's encoded." Decoding the base64 (the terminal's `decode` command, or any tool) gives a username and a passphrase hint.
-5. **Access:** in the site terminal (backquote or the footer "Open terminal" button): `ls`, `cat notes.txt`, `whoami`, `ssh boaz@ops`, which prompts for the passphrase. The correct passphrase grants a shell.
+5. **Access:** in the site terminal (backquote, or an "Open terminal" button in the header or Home's tools): `ls`, `cat notes.txt`, `whoami`, `ssh boaz@ops`, which prompts for the passphrase. The correct passphrase grants a shell.
 6. **Privilege escalation:** `sudo -l` reveals one allowed command; using it reads `/root/cv.pdf`. The terminal plays a short "ACCESS GRANTED" sequence, then the CV opens/downloads (static file at `/files/cv.pdf`), a completion card shows time, hints used and "What you just did" (one plain line per stage naming the real technique: source review, robots.txt enumeration, header inspection, base64 decoding, credential reuse, sudo misconfiguration, and how I defend against each), and a "Contact me" button.
 
 Also: `/.well-known/security.txt` as a real, valid file (RFC 9116), with a hidden comment line referencing the challenge as an easter egg.
@@ -217,7 +228,7 @@ Also: `/.well-known/security.txt` as a real, valid file (RFC 9116), with a hidde
 Terminal additions: `help`, `ls`, `cat`, `cd`, `pwd`, `whoami`, `decode <base64>`, `ssh`, `sudo -l`, `sudo <cmd>`, `hint`, `progress`, `clear`, `exit`, and `skip` (reveals the CV directly). Tab completion and up/down history. Wrong commands give in-character but helpful errors that point toward the next step.
 
 Must-haves (recruiters must never be blocked):
-- A plain "Skip the challenge, download CV (PDF)" link, always visible on `/security`, in the footer and on `/about`. The CV is never only behind the game.
+- A plain "Skip the challenge, download CV (PDF)" link, always visible on `/security` (directly under the `h1`), and the CV link on `/about`, in Home's "?" dialog and in the terminal (`cv`). The CV is never only behind the game.
 - The challenge is optional; the security write-ups below it work without playing.
 - No browser storage beyond `sessionStorage` progress; no tracking.
 

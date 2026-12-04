@@ -754,7 +754,7 @@ Theme: Off duty (rose accent, dot-grid motif in the outer margins). Content: `ho
 
 The Security theme's signature on `/security`, above the write-ups. Theme: The vault (amber accent, severity red for Critical / High only, redaction-bar motif and classification line).
 
-**Recruiter path first.** "Skip the challenge, download CV (PDF)" is a plain underlined link (with a document icon and "PDF, <size>") placed directly under the `/security` `h1`, before the target brief, so nobody has to read the game to get the file. The same link is in the footer on every page and on `/about`. The write-ups below the challenge never depend on it.
+**Recruiter path first.** "Skip the challenge, download CV (PDF)" is a plain underlined link (with a document icon and "PDF, <size>") placed directly under the `/security` `h1`, before the target brief, so nobody has to read the game to get the file. The CV link is also on `/about`, in Home's "?" dialog and in the terminal (`cv`); there is no footer. The write-ups below the challenge never depend on it.
 
 **Target brief.** A surface-1 panel, 1px border-strong, radius md, styled as a declassified document: the classification line at the top ("Classification: Public · Simulated engagement"), then a definition list (Objective: retrieve the file cv.pdf from this site · Authorization: authorized engagement · Environment: simulated, client-side, nothing real is attacked) in body type, then "Start engagement" (secondary button, 44px). The document feel comes from the layout and the classification line, not from a typewriter font.
 
@@ -787,6 +787,41 @@ The Security theme's signature on `/security`, above the write-ups. Theme: The v
 **Terminal additions** (the terminal itself is specified under Components): commands `help`, `ls`, `cat`, `cd`, `pwd`, `whoami`, `decode`, `ssh`, `sudo -l`, `sudo <cmd>`, `hint`, `progress`, `clear`, `exit`, `skip`, plus the site commands. Tab completes commands and file names; Up / Down walk history. Unknown or wrong commands answer in character and point to the next step ("Permission denied. Maybe check what you are allowed to run: sudo -l"). The passphrase prompt shows no characters and is a labeled input ("SSH passphrase").
 
 **Hygiene.** No real secrets: the passphrase is a game string in the client bundle by design. All output is rendered as React text nodes (no `innerHTML`, no `eval`, no `new Function`). The CSP does not change. Challenge pages (`/ops-7f3a`) are `noindex`; `robots.txt` disallows only the challenge path. `/.well-known/security.txt` is valid RFC 9116 (Contact, Expires, Preferred-Languages, Canonical) with one comment line as the easter egg. The public `cv.pdf` is checked for and stripped of author, producer, creator tool and XMP edit history before it ships.
+
+**Challenge engine** (the interface the challenge UI talks to; `lib/challenge/machine.ts`). The terminal's challenge mode and the mission tracker never touch game data directly; they call a `Machine`:
+
+```ts
+interface Machine {
+  // Session state
+  user(): string;                       // "guest", then "boaz", then "root" (via sudo)
+  host(): string;                       // "target", then "ops"
+  cwd(): string;
+  prompt(): string;                     // e.g. "guest@target:~$"
+  // Filesystem (absolute or cwd-relative paths; no real I/O)
+  list(path?: string): Entry[] | Err;   // Entry = { name, kind: "file" | "dir", mode: "rw-r--r--", owner }
+  read(path: string): string | Err;     // permission-checked against the current user
+  stat(path: string): Entry | Err;
+  chdir(path: string): void | Err;
+  // Users and privilege
+  sudoRules(): SudoRule[];              // what `sudo -l` prints for the current user
+  // Commands: the only entry point for anything the player types in challenge mode
+  exec(argv: string[], io: Io): Promise<Result>;
+}
+type Io = { print(node: ReactNode): void; askSecret(label: string): Promise<string> };  // askSecret = the labeled password input
+type Result = { code: number; event?: StageEvent };   // StageEvent advances the mission tracker
+```
+- The game's simulated machine (`lib/challenge/sim.ts`) implements it with a tiny in-memory filesystem (`/home/guest/notes.txt`, `/home/boaz/…`, `/root/cv.pdf`), two users, one sudo rule and the commands in Terminal additions. The Linux OS simulator project can later ship another `Machine` (real-ish scheduler, VFS, permissions) and be swapped in by changing one import; the terminal UI, the tracker, the hints and the completion card stay as they are.
+- Rules for any implementation: output is React text nodes only; no `eval`, `new Function` or `innerHTML`; no network; state lives in memory plus the tracker's `sessionStorage` progress.
+
+**Write-ups.** A list of write-up cards (one `article` each, `h3` title), each in classified-report style: the classification line ("Classification: Public · Write-up · <date>"), the target and scope as a definition list, then findings. Key details start redacted (solid bars over the real text, `aria-hidden` overlays; screen readers always read the full text); a "Declassify" toggle (`aria-pressed`) per write-up removes the bars with the Vault's scan-line unlock. Findings show **severity as icon + word** (Critical / High in muted severity red, Medium / Low in text-secondary; the word always present). In-progress write-ups carry the status badge and show only their finished parts. Planned ones are not rendered. A write-up with a full page links to it by title.
+
+**Detection coverage (MITRE ATT&CK).** `h2` "Detection coverage".
+- **Coming soon** (`coverageStatus: 'coming-soon'`, the current state): the Coming soon panel only ("Which ATT&CK techniques my detection lab catches", planned: the detection lab with Wazuh / Sigma rules, named as plain text).
+- **Live:** a summary line first (body, tabular: "12 of 40 techniques detected · 6 partial"), then a `<table>` with a `<caption>` ("Detection coverage by ATT&CK tactic"). Columns are tactics (`<th scope="col">`, small type, e.g. "Initial Access TA0001"); each cell below is one technique of that tactic (rows have no meaning of their own, so there are no row headers; empty cells are `<td>` with no content). A cell shows the technique name and ID (mono-annotation) and its state as **icon + word**: Detected (check, accent), Partial (half-filled circle, text-secondary), Not yet (hollow circle, text-muted). A detected cell with a rule link makes the technique name a link ("<name>: detection rule on GitHub", opens in a new tab with the usual hint). The table sits in a container with `overflow-x: auto`, `tabindex="0"`, `role="region"` and `aria-labelledby` the caption, so it scrolls inside itself (the page never scrolls sideways) and keyboard users can scroll it. Min cell width 160px. Placeholder data is labeled [PLACEHOLDER] in the caption.
+
+**Practice.** `h2` "Practice". A row of stat blocks (stacked below md), one per platform: platform name (subtitle), rank or level, rooms or machines completed, "as of <date>" (small, text-muted), and a link "<platform> profile" (new tab). Numbers tabular. Data from `content/site.ts` (`practice`).
+
+**Certifications.** `h2` "Certifications". A list: name (subtitle), issuer, status as icon + word (Earned: check; In progress: half-filled circle, plus the status badge's progress if given), date (`<time>`).
 
 ### The network: Descend the stack
 
