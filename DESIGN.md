@@ -498,9 +498,35 @@ One persistent client component in the root layout, **outside** every page's `<V
 
 **Persistence across transitions.** The geo layer has no `view-transition-name` of its own: it is part of the root snapshot, whose new image is live and not animated, so the canvases keep drawing through the whole page transition and the flight plays while content slides. (A named group would freeze its box at capture and stretch the globe while it resizes.)
 
+### Work city map (`/work` and case studies)
+
+**Camera.** `/work` flies (the normal section travel: zoom out, fly, zoom in) to `workCity` at `workCity.zoom` (street level: the bbox fills the map area). City zoom is in the thousands on the camera scale, so the flight's log-zoom interpolation does the "keep diving" in one move. Case studies: the camera zooms to `pinZoom` (2.5 × city zoom) on the project's `cityLocation`. Previous / Next pan and zoom across the city (a 600ms flight with no pull-out). These Work-internal moves run alongside the morph and never use the travel fade (`travelKind` stays null within Work).
+
+**Map placement.** At lg (≥ 1024px): the map is at full strength in columns 9–12 of `/work` (anchor at the centre of that area; the mask fades it out toward column 8, so the list in 1–8 stays clean). Case studies keep the normal faint section treatment (opacity .55, margin anchor). Below lg: a **map strip**, 200px tall (160px below md), full bleed, directly under the header and above the `h1`, with a 1px border-strong bottom edge; the canvas is drawn into the strip's box (the geo layer reads the strip's rect). The strip is `aria-hidden` like the canvas, and nothing in it is focusable.
+
+**City layer** (drawn only when `zoom ≥ cityZoom × 0.25`; its alpha ramps 0 → 1 between 0.25× and 0.6× city zoom, and the world graticule and degree labels ramp out over the same range):
+- Water: fill `--c-map-water` (dark `#0b1014`, light `#e6edf2`), no stroke.
+- Coastline: 1px `--c-map-line`.
+- Parks: fill `--c-map-park` (dark `#0c110e`, light `#e9efe8`).
+- Main roads (motorway, trunk, primary, secondary): 1px `--c-map-road` (dark `#1f262c`, light `#cfd6dd`); motorway and trunk 1.5px.
+- District names: mono 10px, tracking 0.08em, uppercase by CSS, `--c-map-label`, at their OSM label points; hidden where they would collide with a pin label.
+- Data from `public/geo/work-city.json`, fetched after first paint only when the visitor is on `/work` or a case study (or hovering Work on Home), same origin.
+
+**Pins.** Drawn on the map canvas, above the city layer:
+- Project: a 22px circle, 1px text-color edge, surface-1 fill, its number (mono 11px, tabular) centred. Experience: a 16px square, same edge and fill.
+- **Highlighted** (its row hovered or focused, or the open case study): fill and edge in the Work accent, number in on-accent, and its **label** (place name, mono 11px, text on a surface-3 plate with 1px border-strong, 4px from the pin). Only the highlighted pin shows a label.
+- **Dimmed** (its project doesn't match the filters): 30% opacity, no number. Filtered-out by lens content: unchanged (lenses change what a row shows, not which projects are listed).
+- **In progress:** a 2px dashed ring 4px outside the pin (the row's status badge carries the words).
+- Hover on a row pans the camera by at most 30% of the map width toward the pin (a 400ms ease-out move, cancelled when the pointer leaves; reduced motion: no pan, highlight only).
+- A small store (`lib/geo/pins.ts`: highlighted id, dimmed ids) is written by the list and read by the geo layer; pins redraw on change without a running animation loop.
+
+**Attribution.** "Map data © OpenStreetMap contributors" in small text-muted under the `/work` intro (a link to the OSM copyright page) and in the credits list on `/accessibility`.
+
+**Inspect on `/work`.** Columns 9–12 hold the map, so the UI and Code labels go to the legend (as on Systems levels); the film outlines and grid still draw.
+
 ### Section location line
 
-In every section page intro, under the `h1`: mono-annotation at 14px, text-muted, tabular: `About · Jerusalem, Israel · 31.78° N · 35.22° E`, the section word uppercase by CSS (exception) in the section accent. Plain text. Case studies show Work's line; Systems levels show Systems' line. `/accessibility` and 404 have none.
+In every section page intro, under the `h1`: mono-annotation at 14px, text-muted, tabular: `About · Jerusalem, Israel · 31.78° N · 35.22° E`, the section word uppercase by CSS (exception) in the section accent. Plain text. Case studies show the project's place in the Work city ("WORK · Old San Juan · 18.47° N · 66.12° W"); Systems levels show Systems' line. `/accessibility` and 404 have none.
 
 ### Project row (Selected work)
 Projects are a **list of rows**, not a grid of same-size cards.

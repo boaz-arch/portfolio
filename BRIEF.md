@@ -47,7 +47,7 @@ Real routes, not one long page. Each page has its own `<title>`, one `<h1>` and 
 | `/about` | "git log of me" (HEAD = now and what I'm looking for, commits as milestones, diff then ↔ now, certifications), How I work (research → design → build → secure → test, a real sequence, so numbering is OK here), Toolbox (grouped by area, no logo walls) |
 | `/hobbies` | Off duty: hobbies, each with its own achievements; located achievements are pins on the map (see Hobbies below) |
 | `/contact` | The handshake form plus a key card: email as plain text, PGP fingerprint, GitHub, LinkedIn, TryHackMe/HackTheBox |
-| `/accessibility` | Accessibility statement, linked from the footer on every page |
+| `/accessibility` | Accessibility statement, linked from the header of every inner page and from Home's "?" dialog; also lists the credits (map data) |
 
 **Footer.** No page has a footer. The Accessibility statement link is in the header of every inner page (and in Home's "?" dialog); the Open terminal button is in the header; the terminal shortcut toggle is in the terminal itself and in Home's tools; the CV link is in the "?" dialog, the terminal, `/about` and `/security`. Home has no footer either. On Home the Accessibility statement link, the CV link, GitHub and LinkedIn live in the "?" dialog; the bottom-left tools (Open terminal, Inspect, theme, Pause globe, shortcut toggle) are plain controls, not a footer.
 
@@ -173,6 +173,21 @@ Rules for all themes:
 - A project with no content for a lens shows "Not part of this project" in muted text instead of hiding, so the list doesn't jump.
 - Content: each project gets `lenses: { design?, code?, systems?, security? }`.
 - Clicking a row keeps the existing morph into the case study.
+
+### Work as a city map
+
+Entering Work, the map flies to the Caribbean and keeps zooming down to street level in one city (placeholder: San Juan, Puerto Rico). Each project and each work experience is a different place in that city.
+- **City config:** `workCity: { name, lat, lon, bbox, zoom }`, kept with the other places in `content/locations.ts` (the hand-edited places file) and exposed as `site.workCity`. Changing city means changing `workCity` and re-running the bake script.
+- **City layer:** coastline, water, parks and main roads, plus a few district names, drawn on the same persistent map canvas. It fades in as the zoom passes city level, so it reads as one continuous dive from the globe. The world grid and degree labels fade out at city zoom.
+- **City data:** `scripts/bake-city.mjs` takes the bbox, pulls OpenStreetMap data once from the Overpass API (run locally, never at runtime), simplifies it and writes `public/geo/work-city.json` (< 250 KB raw). Committed, self-hosted, no runtime fetches to anyone else, CSP unchanged. The "© OpenStreetMap contributors" attribution is shown on `/work` and in the credits on `/accessibility`.
+- **Places:** every project and experience gets `cityLocation: { name, lat, lon }` (a neighbourhood or landmark). Pins: projects are numbered circles matching their row numbers; experiences are squares. A pin's small label (the place name) appears when its row or pin is hovered or focused. In-progress items show their status on the pin too.
+- **List and map are linked:** hovering or focusing a row highlights its pin and gently pans the map toward it. Filters and lenses hide or dim the pins of projects that don't match.
+- **Opening a project:** the map zooms further onto its pin while the row morphs into the case-study header (the existing morph; no section-travel fade, since the place doesn't change). The case study keeps the map faint in the background with its pin at the map's anchor point (the margin, columns 9–12, at lg, as on every section page), and the place name in the location line ("WORK · Old San Juan · 18.47° N · 66.12° W"). Previous / Next travels across the city to the next pin. Back reverses all of it.
+- **Experiences** expand in place (as specified), and the map pans to their pin.
+- **Layout:** at lg the list stays in columns 1–8 and the city map shows at full strength in columns 9–12 (so on `/work` Inspect labels go to the legend, as on Systems levels). Below lg (< 1024px) a compact map strip at the top shows all pins, with the list below; tapping a row moves the map to its pin.
+- **Reduced motion:** no fly or zoom; the map jumps (with the usual fade and shift).
+- **Accessibility:** the canvas stays `aria-hidden`; every pin is mirrored by its row in the list, which is the keyboard and screen-reader route; place names are text in the rows. Pins are not separate tab stops.
+- **Performance:** city detail is drawn only at city zoom; idle means no frames.
 
 ## Contact: "The handshake" (`/contact`)
 
@@ -374,7 +389,7 @@ Behavior:
 
 Security: a pure JavaScript command parser with an allowlist of commands; no `eval`; no `innerHTML` with user input (text nodes only); links come only from `content/site.ts`, never from user input.
 
-Accessibility: a dialog labeled "Site terminal"; focus moves to the input on open and returns to the trigger on close; Escape closes it. Output is an `aria-live="polite"` log and command results are announced. The shortcut can be turned off in the footer (WCAG 2.1.4) and is documented on `/accessibility` with the command list. Every command has a normal on-page equivalent; nothing is terminal-only.
+Accessibility: a dialog labeled "Site terminal"; focus moves to the input on open and returns to the trigger on close; Escape closes it. Output is an `aria-live="polite"` log and command results are announced. The shortcut can be turned off in Home's tools and the terminal's title bar (WCAG 2.1.4) and is documented on `/accessibility` with the command list. Every command has a normal on-page equivalent; nothing is terminal-only.
 
 ## Accessibility (hard requirement, not polish)
 
@@ -383,7 +398,7 @@ Target: **WCAG 2.2 Level AA**, which also satisfies Israeli Standard **IS 5568**
 ### Structure & semantics
 
 - Correct `<html lang>`, one `<h1>` per page, no skipped heading levels.
-- Landmarks: header, nav, main, footer; `aria-label` on multiple navs.
+- Landmarks: header, nav, main (no footer); `aria-label` on multiple navs.
 - "Skip to main content" link, first focusable element, visible on focus.
 - Native elements first (`button`, `a`, `details`, `dialog`). ARIA only when no native element fits.
 - Unique, descriptive `<title>` per page.
