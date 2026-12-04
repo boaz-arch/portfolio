@@ -794,6 +794,13 @@ The Systems theme's signature is a descent through six levels of the stack, each
 
 **Routes and order.** `/systems` (overview, depth 0) → `internet` (1) → `edge` (2) → `network` (3) → `host` (4) → `containers` (5) → `os` (6), all under `/systems/`. In nav order they all count as Systems; between themselves, depth decides the transition.
 
+**Coming-soon levels** (`levelStatus: 'coming-soon'`, all six for now). Same layout, gauge, bottom controls, keyboard shortcuts and zoom transitions as a live level; the content column holds only:
+1. `h1` (page-title) and the description line ("Level 4 · Host: the machines everything runs on", lead type, text-secondary).
+2. The **outline diagram**: the level's diagram shapes as 1px border-strong outlines on bg, no labels, no buttons, no details (an `svg role="img"` titled "Outline of the <level> diagram, not yet documented"). The way-down shape is drawn with the accent dashed border and carries `level-frame-<next>`, so the zoom still grows out of it. Below md the outline is a vertical stack of 5 bars.
+3. The **Coming soon panel** (see Components), naming the planned projects for the level.
+- No details panel (columns 9–12 stay empty, so Inspect labels may use them again), no "Work at this level", no info blocks, and no "[stack] No work at level" warning for a coming-soon level.
+- In the gauge, coming-soon ticks are hollow squares with "Coming soon" in small text-muted after the level name (the current tick is still filled, as "You are here"). The overview (`/systems`) lists each level with its description and either "Live" (check icon) or "Coming soon" (clock icon).
+
 **Level page layout (lg and up).** Level pages use a wide layout and are the one place the Inspect margin is given up:
 - Columns 1–2: the **depth gauge**, sticky under the header (`top: header + 24px`). A 1px vertical rule in border-strong with 6 square ticks (10px), each a link with its level name (small type) beside it; the current tick is filled with the accent and marked with a "You are here" text label for screen readers via `aria-current="page"`. The overview (depth 0) is a link above the ticks ("Overview").
 - Columns 3–8: the level `h1` (page-title), a one-line description, the **diagram**, then "Work at this level", then the three info blocks.
@@ -825,7 +832,9 @@ The Systems theme's signature is a descent through six levels of the stack, each
 
 **Case study stack strip.** Under the case study meta: `nav aria-label="Stack depth"` with the levels the project touches as small linked ticks (square + level name), in depth order. Following one uses the zoom-in transition.
 
-**Trace a request** (on `/systems/internet`). A toggle button (`aria-pressed`) "Trace a request" reveals a vertical schematic of all six levels on this page (no route changes). A 6px square packet steps from the browser down through each level, pausing at each with one line (DNS lookup, TLS handshake, firewall check, reverse proxy, container, process), and "I worked here: <title>" with a link when that level has a featured item.
+**Trace a request** (on `/systems/internet`). A toggle button (`aria-pressed`) "Trace a request" reveals a vertical schematic on this page (no route changes), headed "Live path: this site" (a small filled-circle icon and the words; not color alone). Stops, each tagged with its level: 1 DNS lookup (Internet), 2 Vercel edge, TLS handshake (Edge), 3 Security headers attached (Edge), 4 Next.js route, prerendered page from the edge cache (Edge), 5 Response to the browser. A 6px square packet steps through them.
+- A stop at a **live** level shows its one line and, when that level has a featured item, "I worked here: <title>" with a link. A stop at a **coming-soon** level shows the level name and "Coming soon" (clock icon) instead, so with every level coming soon the trace is mostly "Coming soon" stops: honest, and it fills in as levels go live.
+- One line under the schematic: "This site runs on Vercel, so the homelab levels (Network, Host, Containers, OS) aren't on its path."
 - Advances every 3.5s. Visible controls: Pause / Play, Previous step, Next step (44px). Pauses on hover and while focus is inside the trace. The current step is announced in a polite live region ("Step 3 of 6: firewall check").
 - The packet moves with `transform: translateY` (240ms ease-out per step).
 - Reduced motion: no auto-advance and no packet movement; an ordered list of the six steps with the current one marked, and Previous / Next.

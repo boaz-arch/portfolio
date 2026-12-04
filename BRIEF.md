@@ -273,8 +273,22 @@ Navigation aids:
 - The OS level ends with "Back to surface" (zooms all the way out) and a link to the Security page: "See how I attack and defend this stack."
 - Case study pages show a small "Stack depth" strip with the levels the project touches, each linking to that level.
 
+**Level status (coming soon vs live).** Each level in `content/site.ts` has `levelStatus: 'coming-soon' | 'live'`. All six start as coming soon; switching a level to live is a one-value change once its content is ready.
+- **The dive always works:** all seven routes, the depth gauge, the zoom transitions, Go deeper / Go up and the stack keys work at every level, live or not. The gauge marks coming-soon levels with the words "Coming soon" beside the tick.
+- **A coming-soon level shows:** its `h1`, its one-line description ("Level 4 · Host: the machines everything runs on"), a simple **outline diagram** (shapes only, no node names or details, the way-down shape still marked so the zoom has somewhere to go), and a **Coming soon panel** (see DESIGN.md) saying what will be documented there and naming the project(s) planned for it. Nothing else: no placeholder text, no fake metrics, no empty "Work at this level", no info blocks.
+- **A live level shows** the full spec above (interactive diagram, details panel, Work at this level, the three info blocks). Its diagram uses that level's real components, and every metric (scores, grades, detection counts) comes from `content/site.ts` as data with a label and a unit, never typed into a component.
+- **Planned per level** (named in each Coming soon panel as plain text on the level; full content later):
+  - Internet: "This portfolio": domain, DNS, deployment.
+  - Edge: "This portfolio": TLS, CSP and security headers with their real grades (securityheaders.com, Mozilla Observatory); later the private CA and mTLS from the homelab.
+  - Network: "Zero-trust homelab": OPNsense, segmented VLANs, WireGuard; and "Network intrusion detector": a packet parser that detects port scans, ARP spoofing and DNS tunneling.
+  - Host: "Zero-trust homelab as code": Proxmox provisioned with Terraform and Ansible, CIS hardening, Lynis / OpenSCAP scores before and after.
+  - Containers: "Mini container runtime" (Go or Rust): namespaces, cgroups, pivot_root, seccomp, escape attempts.
+  - OS: "Linux OS simulator" (scheduler, virtual filesystem, users and permissions, sudo, cron, syscalls) and "Server hardening".
+
 "Trace a request" (signature moment), on `/systems/internet`:
-- A toggle, "Trace a request". A single packet travels from the browser down through every level to the OS process that serves it, pausing at each level with one line on what happens there (DNS lookup, TLS handshake, firewall check, reverse proxy, container, process). If the level has a featured work item, the pause also shows "I worked here: <title>" with a link.
+- A toggle, "Trace a request", marked **"Live path: this site"**. A single packet follows a real request to this portfolio: DNS lookup (Internet) → Vercel edge and TLS (Edge) → security headers (Edge) → Next.js route, served from the edge (Edge) → response back to the browser. Each stop is tagged with the level it really belongs to.
+- A stop shows its full step (one line on what happens there, and "I worked here: <title>" with a link when that level has a featured item) only when its level is live. At a coming-soon level the stop shows the level's name and "Coming soon".
+- This site is hosted on Vercel, so its live path never touches the Network, Host, Containers or OS levels (those belong to the homelab). The trace says so in one line under the schematic ("The homelab levels aren't on this site's path") rather than pretending a request passes through them. A second, homelab path can be added once those levels are live.
 - It advances by itself every few seconds, with visible Pause, Next and Previous controls (WCAG 2.2.2). Reduced motion: no animation, a stepped list with Next and Previous.
 
 Accessibility:
