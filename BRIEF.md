@@ -49,7 +49,7 @@ Real routes, not one long page. Each page has its own `<title>`, one `<h1>` and 
 | `/contact` | The handshake form plus a key card: email as plain text, PGP fingerprint, GitHub, LinkedIn, TryHackMe/HackTheBox |
 | `/accessibility` | Accessibility statement, linked from the footer on every page |
 
-**Footer.** Every page except Home gets a slim one-line footer with only: the Accessibility statement link, the CV (PDF) link, the Open terminal button and the terminal shortcut on/off toggle. Home has no footer at all. On Home the Accessibility statement link, the CV link, GitHub and LinkedIn live in the "?" dialog; the bottom-left tools (Open terminal, Inspect, theme, Pause globe, shortcut toggle) are plain controls, not a footer.
+**Footer.** No page has a footer. The Accessibility statement link is in the header of every inner page (and in Home's "?" dialog); the Open terminal button is in the header; the terminal shortcut toggle is in the terminal itself and in Home's tools; the CV link is in the "?" dialog, the terminal, `/about` and `/security`. Home has no footer either. On Home the Accessibility statement link, the CV link, GitHub and LinkedIn live in the "?" dialog; the bottom-left tools (Open terminal, Inspect, theme, Pause globe, shortcut toggle) are plain controls, not a footer.
 
 **Nav order** (sets the direction of section transitions): Home < Work < Security < Systems < About < Hobbies < Contact < Accessibility.
 
@@ -66,7 +66,7 @@ Each section is a real place. Locations live in `content/site.ts` as a `location
 | Hobbies | Eilat, Israel | 29.56° N, 34.95° E | Easy to change later |
 | Contact | Jerusalem, Israel (until chosen) | 31.78° N, 35.22° E | [PLACEHOLDER location] |
 
-Section names stay the same; the location is the "where" of each. Pages with no section of their own (`/accessibility`, 404, the challenge page `/ops-7f3a`) use Home's resting view. Case studies (`/work/[slug]`) use Work's place; every Systems level uses Systems' place.
+Section names stay the same; the location is the "where" of each. The places are edited by hand in **`content/locations.ts`** (one entry per section, six in total, with comments explaining every field). Pages with no section of their own (`/accessibility`, 404, the challenge page `/ops-7f3a`) use Home's resting view. Case studies (`/work/[slug]`) use Work's place; every Systems level uses Systems' place.
 
 **The geo layer.** One persistent layer in the root layout, outside the page transition, so it never reloads between pages:
 - **World map:** full-viewport `<canvas>`, equirectangular projection, thin coastlines in a low-contrast slate, a faint latitude/longitude graticule with small degree labels along the top and right edges, and a small crosshair on the current target point.
@@ -95,7 +95,7 @@ Home is the map (desktop layout; mobile below):
 
 "How this site works" (3–4 sentences, `content/site.ts`): each section is a real place on the map (Work, Security, Systems, About, Hobbies, Contact), reached from the menu; the Inspect buttons show how any page is built; the terminal is a shortcut to everything; the Security page hides a challenge, and breaking in gets the CV.
 
-**Hover and focus on a menu item:** the map flies to that section's place, the globe turns to face it, the coordinates line counts to the new values, the item takes its section's accent, and a short description card appears next to the item. Leaving the item drifts back to the resting point. The card follows WCAG 1.4.13: it appears on focus as well as hover, it stays while the pointer is over it, and Escape dismisses it.
+**Hover and focus on a menu item:** the map flies to that section's place, the globe turns to face it, the coordinates line counts to the new values, the item turns grey, and a short description card appears next to the item. Leaving the item drifts back to the resting point. The card follows WCAG 1.4.13: it appears on focus as well as hover, it stays while the pointer is over it, and Escape dismisses it.
 
 **Click or Enter:** the map zooms in on the point while the Home UI fades out, then the section page appears. This uses the existing view-transition system and replaces the old Home-to-section slide.
 
@@ -112,7 +112,8 @@ Inspect on Home: UI = the grid, spacing and type redlines on the name, coordinat
 ## Section pages on the map
 
 - On every section page the map stays as a very faint background centred on that section's place, with the point placed in the outer margin (columns 9–12 at lg) so the reading column stays clean, and the globe shrinks into the bottom-right corner showing where you are.
-- Moving between sections (header nav, terminal `cd`, Back/Forward) flies the map from one place to the other while the content transitions.
+- Moving between sections (header nav, terminal `cd`, Back/Forward) travels: the page fades out, the map zooms out to the world, flies to the new place, zooms in, and the new page appears.
+- Leaving Home for a section zooms in: the Home UI fades, the map zooms in on the place, then the page appears.
 - Each section keeps everything already specified: its theme and accent, Systems' Descend the stack, Security's CV challenge, Work's lenses, About's git log, Contact's handshake, Inspect and the terminal.
 - Inner pages keep the header nav (now including Hobbies), plus a small "← Return to map" link that flies back to Home's view.
 - Each section page intro shows its location line in mono, for example "About · Jerusalem · 31.78° N · 35.22° E" (the section word in capitals by CSS).

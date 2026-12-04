@@ -454,9 +454,9 @@ Every component's accessible role, name and state is listed in the Accessibility
 Home is the world map with the section menu over it. Theme: The Sheet. One screen tall (`100svh`, never less than its content), no header bar, no page scroll at desktop sizes.
 
 **Layout (md and up).** All placements sit on the 12-column grid inside the side margins.
-- **Name block** (top left, columns 1–5, 48px from the top): the `h1` "Boaz King" on two lines. "Boaz" in label type at 16px, tracked `0.32em`, text-secondary; "King" in display type at `clamp(4rem, 2rem + 6vw, 7.5rem)`, weight 600, line-height 0.9, tracking −0.03em, text. Both shown in capitals by `text-transform: uppercase` (Caps Rule); the source text is "Boaz King". The "?" button sits to the right of "King"'s cap height: 32×32 visible box (44×44 hit area), 1px border-strong, radius sm, the "?" in label type; accessible name "About this site".
+- **Name block** (top left, columns 1–5, 48px from the top): the `h1` "Boaz King" on two lines. "Boaz" in label type at 19.2px (1.2rem), tracked `0.32em`, text-secondary; "King" in display type at `clamp(4rem, 2rem + 6vw, 7.5rem)`, weight 600, line-height 0.9, tracking −0.03em, text. Both shown in capitals by `text-transform: uppercase` (Caps Rule); the source text is "Boaz King". The "?" button sits to the right of "King"'s cap height: 32×32 visible box (44×44 hit area), 1px border-strong, radius sm, the "?" in label type; accessible name "About this site".
 - **Coordinates line** (under the name, 16px gap): mono-annotation at 14px, text-secondary, tabular: `Jerusalem, Israel · 31.78° N · 35.22° E`. Updates as the map moves (counts during flights). Plain text, not a live region. Then the tagline in lead type, text-secondary, max 40ch: "I design, build and secure digital products."
-- **Section menu** (left, columns 1–4, 48px below the tagline): `<nav aria-label="Sections">` > `<ul>` of six links, each `[ Work ]`: headline type at `clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)`, weight 600, tracking 0.04em, uppercase by CSS, text color; the brackets are `aria-hidden` spans in text-muted. 8px between items, each at least 56px tall. Hover/focus: the label and brackets take the section's `--accent` (each item carries its `data-section`), the brackets move out 6px each side (`transform`, 120ms ease-out; none under reduced motion), and the map flies there. Focus also gets the standard ring.
+- **Section menu** (left, columns 1–4, 48px below the tagline): `<nav aria-label="Sections">` > `<ul>` of six links, each `[ Work ]`: `clamp(1.3125rem, 0.9rem + 1.2vw, 1.875rem)` (75% of the first build), weight 600, tracking 0.04em, uppercase by CSS, text color (white in dark theme), brackets included; the brackets are `aria-hidden` spans. 4px between items, each at least 48px tall. Hover/focus: the label and brackets turn grey (text-muted), the brackets move out 6px each side (`transform`, 120ms ease-out; none under reduced motion), and the map flies there. Focus also gets the standard ring.
 - **Description card** (to the right of the hovered/focused item, columns 5–8, vertically centred on it): surface-1, 1px border-strong, radius md, 16px padding, max 320px. Contents: place line in mono-annotation text-muted (`San Juan · 18.47° N · 66.11° W`), then the location's `description` (small, text-secondary, 2 lines max). Linked to the item with `aria-describedby` (the card text is always in the DOM; it is only visually hidden when inactive). Appears 120ms ease-out (opacity), instantly under reduced motion. WCAG 1.4.13: appears on hover and focus, stays while hovered, Escape hides it without moving focus.
 - **Globe** (bottom right, 32px inset): 180px square at lg, 140px at md.
 - **Tools** (bottom left, 32px inset, a `div role="group" aria-label="Site tools"`, not a footer: Home has no footer): one row, small and quiet, all 44px targets, label type at 14px, text-secondary: "Open terminal" (with the key cap hint "`"), the compact Inspect control (UI / Code / System), the theme toggle, "Pause globe" (`aria-pressed`, filled/hollow square), "Shortcut: on". Hidden without JavaScript.
@@ -608,7 +608,13 @@ One global **site terminal** on every page, mounted in the root layout. The Secu
 
 ### Footer
 
-Two variants, chosen by route. Both are a `<footer>` landmark in small type, text-secondary; all links underlined; external links name their destination and get no icon.
+**There is no footer on any page.** What the footer carried moved:
+- **Accessibility statement:** a link in the header on every inner page (an accessibility icon with the accessible name "Accessibility statement", 44×44; in the Menu panel below lg as text), and in Home's "?" dialog.
+- **CV (PDF):** Home's "?" dialog, the terminal `cv` command, `/about` and `/security`.
+- **Open terminal:** a header button on inner pages (terminal icon, accessible name "Open terminal") and Home's tools.
+- **Shortcut toggle:** inside the terminal's title bar ("Shortcut: on/off", `aria-pressed`) and in Home's tools.
+
+The rest of this section is the retired footer spec, kept for reference.
 
 - **Home: no footer.** The Accessibility statement, CV, GitHub and LinkedIn links are in the "?" dialog (and its no-JS section); the tools sit bottom left (see Home). The earlier full footer is retired.
 - **Slim footer, every other page.** A hairline top border. One line (wrapping onto two or three below md), 24px vertical padding, items separated by 24px gaps, no name, no summary, no nav list beyond this:
@@ -958,12 +964,12 @@ The camera is `{ lon, lat, zoom }`. A flight from A to B:
 | Flight | Lead | Duration | Relationship |
 |---|---|---|---|
 | Home hover / focus preview | Map centre + zoom; globe rotation; coordinates count | 700ms | Together; the card fades in at 120ms |
-| Home → section (`map-enter`) | Map zooms to `zoom × 2.5` on the point; Home UI opacity 1 → 0 over 240ms (ease-in) | 600ms | The page enters from 280ms (opacity 0 → 1, 320ms ease-out); the map then eases to the section framing (point in columns 9–12, 0.55 opacity) over the next 400ms |
-| Section → section | Map flies to the new place | 700ms | Together with the content slide (360ms); the slide finishes first, the map lands after |
+| Home → section (`map-enter`, **zoom in**) | The Home UI fades out (200ms) while the map flies to the place if needed and zooms in on the point to `zoom × 4` (700ms); then the page is navigated to and fades in while the map settles to the section framing | ≈ 1.1s | Sequential |
+| Section → section (**travel**) | 1. The page fades out (200ms) and the map comes up to full strength (Home look, no mask). 2. The map zooms out, flies to the new place and zooms back in (900ms, pull-out at least 2×). 3. The new page is navigated to; it fades in (320ms) while the map zooms in on the point and eases to the section framing (600ms). | ≈ 1.4s | Sequential: the URL changes at step 3. Used by the header nav, `cd`, "Return to map" and Back/Forward between different places. Same place (Work ↔ a case study): the normal morph, no travel. |
 | Section → Home (`map-exit`) | Map flies back to the resting view, opacity 0.55 → 1 | 600ms | The page fades out over 240ms; the Home UI fades in from 200ms over 320ms |
 | Idle globe turn (Home only) | Globe rotates 6°/s west to east | Continuous | Pauses while the pointer or focus is in the menu; "Pause globe" stops it; not on section pages |
 
-Flights run on the canvas, outside the view transition; the page transition never waits for a flight, and a click during a flight navigates at once.
+Flights run on the canvas, outside the view transition. Travel and zoom-in sequences hold the navigation until the map arrives (the brief asks for zoom out → fly → zoom in → page); a new click during a sequence starts a new one from wherever the map is. Under reduced motion there is no sequence: the page crossfades at once and the map fades and shifts.
 
 ### Tokens
 
