@@ -96,7 +96,8 @@
 @media (min-width: 1440px) { :root { --margin: 64px; --gutter: 32px; } }
 
 /* ---------- Tailwind theme mapping ---------- */
-@theme {
+/* static: every token is emitted as a CSS variable, so Inspect can map live values back to token names */
+@theme static {
   --color-*: initial;
   --spacing: initial;
   --spacing-*: initial;
@@ -681,12 +682,9 @@ html[data-nav="zoom-jump-out"]::view-transition-new(.auto-nav) {
    ====================================================================== */
 /* Menu brackets open out 6px on hover and focus (transform only; none under reduced motion). */
 .menu-bracket {
-  color: var(--c-text-muted);
   display: inline-block;
   transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.menu-item:hover .menu-bracket,
-.menu-item:focus-visible .menu-bracket { color: var(--accent); }
 .menu-item:hover .menu-bracket-l,
 .menu-item:focus-visible .menu-bracket-l { transform: translateX(-6px); }
 .menu-item:hover .menu-bracket-r,
@@ -703,4 +701,170 @@ html[data-nav="zoom-jump-out"]::view-transition-new(.auto-nav) {
 .about-dialog::backdrop { background: var(--c-backdrop); }
 @media (max-width: 767.98px) {
   .about-dialog { margin: auto 16px 16px; max-width: calc(100% - 32px); }
+}
+
+/* ======================================================================
+   Travel (DESIGN.md: Map travel). html[data-travel] is set while the map
+   zooms out, flies and zooms in; the page is hidden until it arrives,
+   and the map comes up to full strength with its Home ground and labels.
+   ====================================================================== */
+.page-shell { transition: opacity 320ms var(--ease-out); }
+html[data-travel] .page-shell { opacity: 0; transition: opacity 200ms var(--ease-in); }
+html[data-travel] .geo-map {
+  opacity: 1;
+  mask-image: none;
+  background: var(--c-map-bg);
+  transition: opacity 200ms var(--ease-in), background-color 200ms var(--ease-in);
+}
+/* The new page fades in by itself (the transition above), so its view-transition group does not animate. */
+::view-transition-old(.travel-in),
+html[data-nav="travel-in"]::view-transition-old(.auto-nav) { animation: none; opacity: 0; }
+::view-transition-new(.travel-in),
+html[data-nav="travel-in"]::view-transition-new(.auto-nav) { animation: none; }
+/* Pages leave room at the bottom now that there is no footer. */
+html[data-geo="section"] main { padding-bottom: var(--section-y); }
+
+/* The site terminal: bottom centre at md+, a bottom sheet below (DESIGN.md: Terminal). */
+.terminal-dialog {
+  width: min(720px, calc(100% - 32px));
+  max-width: none;
+  margin: auto auto 32px;
+}
+.terminal-dialog::backdrop { background: var(--c-backdrop); }
+@media (max-width: 767.98px) {
+  .terminal-dialog { width: 100%; margin: auto 0 0; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+}
+
+/* ---------- Inspect film (DESIGN.md: Inspect overlay spec, Motion) ---------- */
+@layer components {
+  .film {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .film-layer { position: relative; width: 100%; }
+  .film-leaving { animation: film-out 140ms var(--ease-out) both; }
+  .film-band { position: absolute; top: 0; background: var(--c-design-tint); }
+  .film-line { position: absolute; }
+  .film-node {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    background: var(--c-design);
+  }
+  /* 45° slash tick, 7px, at dimension-line ends */
+  .film-tick {
+    position: absolute;
+    width: 7px;
+    height: var(--film-line);
+    background: var(--c-design);
+    transform: rotate(-45deg);
+  }
+  .film-plate,
+  .film-tag,
+  .film-marker {
+    position: absolute;
+    min-height: 18px;
+    padding: 2px 6px;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-annotation);
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .film-plate { background: var(--c-design); color: var(--c-on-accent); }
+  .film-tag {
+    background: var(--c-surface-3);
+    color: var(--c-design);
+    border: 1px solid var(--c-design);
+  }
+  .film-marker {
+    min-width: 18px;
+    padding: 1px 3px;
+    text-align: center;
+    background: var(--c-design);
+    color: var(--c-on-accent);
+  }
+  .film-snippet {
+    position: absolute;
+    overflow: hidden;
+    border: 1px dashed var(--c-design);
+    background: var(--c-surface-2);
+    border-radius: 6px;
+  }
+  .film-snippet-head {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--c-border);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-annotation);
+    color: var(--c-text-muted);
+  }
+  .film-snippet-body {
+    margin: 0;
+    padding: 12px;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono-code);
+    line-height: 1.6;
+    color: var(--c-text);
+    white-space: pre;
+  }
+
+  /* System sheet reveal and diagram build */
+  .system-sheet { animation: film-reveal-left var(--dur-slow) var(--ease-out) both; }
+  .flow-node { animation: film-fade 120ms var(--ease-out) both; }
+  .flow-edge-h,
+  .flow-edge-v {
+    transform-box: fill-box;
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-plot);
+    animation-fill-mode: both;
+  }
+  .flow-edge-h { transform-origin: 0 50%; animation-name: film-draw-x; }
+  .flow-edge-v { transform-origin: 50% 0; animation-name: film-draw-y; }
+
+  @media (prefers-contrast: more) {
+    .film-band { background: transparent; }
+  }
+  @media (forced-colors: active) {
+    .film-line, .film-node, .film-tick { background: CanvasText !important; }
+    .film-plate, .film-marker { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+    .film-tag, .film-snippet { border-color: CanvasText; }
+  }
+}
+
+@keyframes film-draw-x { from { transform: scaleX(0); } }
+@keyframes film-draw-y { from { transform: scaleY(0); } }
+@keyframes film-fade { from { opacity: 0; } }
+@keyframes film-out { to { opacity: 0; } }
+@keyframes film-reveal { from { clip-path: inset(0 100% 0 0); } }
+@keyframes film-reveal-down { from { clip-path: inset(0 0 100% 0); } }
+@keyframes film-reveal-left { from { clip-path: inset(0 0 0 100%); } }
+
+/* Reduced motion: every film and diagram animation becomes its end state. */
+@media (prefers-reduced-motion: reduce) {
+  .film *,
+  .film-leaving,
+  .system-sheet,
+  .flow-node,
+  .flow-edge-h,
+  .flow-edge-v {
+    animation: none !important;
+  }
+}
+
+/* Home tools: always reachable (bottom left). A map-ground band keeps them legible over the menu when the window is short. */
+.home-tools {
+  bottom: var(--legend-h, 0px);
+  background: linear-gradient(to top, var(--c-map-bg) 70%, transparent);
+}
+/* From md the band fades out toward the right, so it never covers the globe (bottom right). */
+@media (min-width: 768px) {
+  .home-tools { mask-image: linear-gradient(to right, #000 60%, transparent 75%); }
 }

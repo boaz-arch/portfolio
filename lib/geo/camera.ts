@@ -40,6 +40,14 @@ type Flight = {
   interp: (t: number) => [number, number];
   k: number;
   idleFrom: number;
+  done: (arrived: boolean) => void;
+};
+
+export type FlyOptions = {
+  /** Flight time in ms (default 700). */
+  duration?: number;
+  /** Minimum pull-out at mid-flight (0 = none); long journeys pull out more anyway. */
+  minPullOut?: number;
 };
 
 export type GeoEvent = { type: "frame" } | { type: "jump"; dx: number; dy: number };
@@ -92,14 +100,18 @@ function reducedMotion() {
 
 /** Put the camera at a target with no motion (first paint, resize). */
 export function setCamera(t: Target) {
+  flight?.done(false);
   flight = null;
   target = t;
   cam = { lon: t.lon, lat: t.lat, zoom: t.zoom, ax: t.ax, ay: t.ay };
   emit({ type: "frame" });
 }
 
-/** Fly to a target (interruptible). Reduced motion: a jump the geo layer fades. */
-export function flyTo(t: Target) {
+/**
+ * Fly to a target (interruptible). Resolves true on arrival, false if a newer
+ * flight took over. Reduced motion: a jump the geo layer fades; resolves at once.
+ */
+export function flyTo(t: Target, opts: FlyOptions = {}): Promise<boolean> {
   const same =
     Math.abs(wrap(t.lon - target.lon)) < 1e-6 &&
     Math.abs(t.lat - target.lat) < 1e-6 &&
@@ -110,8 +122,9 @@ export function flyTo(t: Target) {
   target = t;
   if (same && !flight) {
     if (highlightChanged) emit({ type: "frame" });
-    return;
+    return Promise.resolve(true);
   }
+  flight?.done(false);
 
   if (reducedMotion()) {
     const dx = Math.sign(wrap(t.lon - cam.lon));
@@ -120,23 +133,27 @@ export function flyTo(t: Target) {
     cam = { lon: t.lon, lat: t.lat, zoom: t.zoom, ax: t.ax, ay: t.ay };
     idle = 0;
     emit({ type: "jump", dx, dy });
-    return;
+    return Promise.resolve(true);
   }
 
   const a: [number, number] = [cam.lon, cam.lat];
   const b: [number, number] = [t.lon, t.lat];
   const deg = (geoDistance(a, b) * 180) / Math.PI;
+  let done: (arrived: boolean) => void = () => {};
+  const promise = new Promise<boolean>((resolve) => (done = resolve));
   flight = {
     from: { ...cam },
     to: t,
     start: performance.now(),
-    duration: FLIGHT_MS,
+    duration: opts.duration ?? FLIGHT_MS,
     interp: geoInterpolate(a, b),
     // Long journeys pull out (up to 4× wider at mid-flight); short hops barely.
-    k: Math.min(Math.max(deg / 40, 0), 3),
+    k: Math.max(Math.min(Math.max(deg / 40, 0), 3), opts.minPullOut ?? 0),
     idleFrom: idle,
+    done,
   };
   start();
+  return promise;
 }
 
 /** The slow idle turn of the globe (Home only; off under reduced motion). */
@@ -178,7 +195,9 @@ function tick(now: number) {
     idle = flight.idleFrom * (1 - e);
     if (t >= 1) {
       cam = { lon: flight.to.lon, lat: flight.to.lat, zoom: flight.to.zoom, ax: flight.to.ax, ay: flight.to.ay };
+      const done = flight.done;
       flight = null;
+      done(true);
     }
   } else if (idleOn && !idleHold && !document.hidden) {
     idle = wrap(idle + IDLE_DEG_PER_S * dt);

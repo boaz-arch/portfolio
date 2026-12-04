@@ -19,7 +19,9 @@ export function InspectControl({ variant = "compact" }: { variant?: "hero" | "co
   function onToggle(layer: Layer, label: string) {
     const next = !layers[layer];
     toggle(layer);
-    setStatus(`${label} layer ${next ? "on" : "off"}`);
+    // "On" is announced by the film once it knows how many values it listed.
+    if (!next) setStatus(`${label} layer off`);
+    else if (layer === "system") setStatus("System layer on");
   }
 
   return (

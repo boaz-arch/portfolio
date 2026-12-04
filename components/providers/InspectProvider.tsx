@@ -65,7 +65,14 @@ export function InspectProvider({ children }: { children: React.ReactNode }) {
     [layers, anyOn, toggle, allOff, legendOpen, status, heroControlVisible, lastToggled],
   );
 
-  return <InspectContext.Provider value={value}>{children}</InspectContext.Provider>;
+  return (
+    <InspectContext.Provider value={value}>
+      {children}
+      <div aria-live="polite" className="sr-only">
+        {status}
+      </div>
+    </InspectContext.Provider>
+  );
 }
 
 export function useInspect() {

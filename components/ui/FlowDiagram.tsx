@@ -9,6 +9,12 @@ import { ShieldIcon } from "@/components/icons";
  * lists the same flow step by step (List Twin Rule).
  */
 
+/** System-layer build: nodes appear in request order with shrinking gaps (no uniform stagger). */
+function buildDelay(i: number, n: number) {
+  const t = n <= 1 ? 0 : i / (n - 1);
+  return 320 + Math.round(360 * (1 - (1 - t) * (1 - t)));
+}
+
 const NODE_GAP_H = 64;
 const NODE_GAP_V = 64;
 const LINE_H = 20;
@@ -37,10 +43,10 @@ function Arrowhead({ x, y, dir, security }: { x: number; y: number; dir: "right"
   return <polygon points={pts} className={security ? "fill-security" : "fill-text-secondary"} />;
 }
 
-function NodeBox({ n, x, y, w, h }: { n: FlowNode; x: number; y: number; w: number; h: number }) {
+function NodeBox({ n, x, y, w, h, delay }: { n: FlowNode; x: number; y: number; w: number; h: number; delay?: number }) {
   const lines = nodeLines(n);
   return (
-    <g>
+    <g className={delay !== undefined ? "flow-node" : undefined} style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}>
       <rect
         x={x}
         y={y}
@@ -75,7 +81,7 @@ function NodeBox({ n, x, y, w, h }: { n: FlowNode; x: number; y: number; w: numb
   );
 }
 
-function Horizontal({ d, titleId, descId }: { d: Flow; titleId: string; descId: string }) {
+function Horizontal({ d, titleId, descId, animate }: { d: Flow; titleId: string; descId: string; animate?: boolean }) {
   const W = 760;
   const n = d.nodes.length;
   const w = (W - (n - 1) * NODE_GAP_H) / n;
@@ -110,7 +116,7 @@ function Horizontal({ d, titleId, descId }: { d: Flow; titleId: string; descId: 
         const x1 = xOf(i) + w;
         const x2 = xOf(i + 1);
         return (
-          <g key={i}>
+          <g key={i} className={animate ? "flow-edge-h" : undefined} style={animate ? { animationDelay: `${buildDelay(i, n) + 80}ms` } : undefined}>
             <line x1={x1} y1={cy} x2={x2 - 1} y2={cy} className={e.security ? "stroke-security" : "stroke-text-secondary"} strokeWidth={1.5} />
             <Arrowhead x={x2} y={cy} dir="right" security={e.security} />
             {e.label ? (
@@ -137,10 +143,10 @@ function Horizontal({ d, titleId, descId }: { d: Flow; titleId: string; descId: 
         ) : null,
       )}
       {d.nodes.map((node, i) => (
-        <NodeBox key={node.id} n={node} x={xOf(i)} y={y} w={w} h={h} />
+        <NodeBox key={node.id} n={node} x={xOf(i)} y={y} w={w} h={h} delay={animate ? buildDelay(i, n) : undefined} />
       ))}
       {d.response ? (
-        <g>
+        <g className={animate ? "flow-node" : undefined} style={animate ? { animationDelay: `${buildDelay(n - 1, n) + 200}ms` } : undefined}>
           <path
             d={`M ${xOf(n - 1) + w / 2} ${bottom} V ${bottom + 52} H ${w / 2} V ${bottom + 9}`}
             className="fill-none stroke-text-secondary"
@@ -157,7 +163,7 @@ function Horizontal({ d, titleId, descId }: { d: Flow; titleId: string; descId: 
   );
 }
 
-function Vertical({ d, titleId, descId }: { d: Flow; titleId: string; descId: string }) {
+function Vertical({ d, titleId, descId, animate }: { d: Flow; titleId: string; descId: string; animate?: boolean }) {
   const W = 300;
   const x = 12;
   const w = d.response ? 224 : 260;
@@ -195,7 +201,7 @@ function Vertical({ d, titleId, descId }: { d: Flow; titleId: string; descId: st
         const y1 = ys[i] + hs[i];
         const y2 = ys[i + 1];
         return (
-          <g key={i}>
+          <g key={i} className={animate ? "flow-edge-v" : undefined} style={animate ? { animationDelay: `${buildDelay(i, n) + 80}ms` } : undefined}>
             <line x1={ax} y1={y1} x2={ax} y2={y2 - 1} className={e.security ? "stroke-security" : "stroke-text-secondary"} strokeWidth={1.5} />
             <Arrowhead x={ax} y={y2} dir="down" security={e.security} />
             {e.label ? (
@@ -208,10 +214,10 @@ function Vertical({ d, titleId, descId }: { d: Flow; titleId: string; descId: st
         );
       })}
       {d.nodes.map((node, i) => (
-        <NodeBox key={node.id} n={node} x={x} y={ys[i]} w={w} h={hs[i]} />
+        <NodeBox key={node.id} n={node} x={x} y={ys[i]} w={w} h={hs[i]} delay={animate ? buildDelay(i, n) : undefined} />
       ))}
       {d.response ? (
-        <g>
+        <g className={animate ? "flow-node" : undefined} style={animate ? { animationDelay: `${buildDelay(n - 1, n) + 200}ms` } : undefined}>
           <path
             d={`M ${x + w} ${ys[n - 1] + hs[n - 1] / 2} H ${x + w + 36} V ${ys[0] + hs[0] / 2} H ${x + w + 9}`}
             className="fill-none stroke-text-secondary"
@@ -228,7 +234,7 @@ function Vertical({ d, titleId, descId }: { d: Flow; titleId: string; descId: st
   );
 }
 
-export function FlowDiagram({ diagram, compact = false }: { diagram: Flow; compact?: boolean }) {
+export function FlowDiagram({ diagram, compact = false, animate = false }: { diagram: Flow; compact?: boolean; animate?: boolean }) {
   const d = diagram;
   const steps = d.edges.map((e, i) => {
     const from = d.nodes[i];
@@ -246,10 +252,10 @@ export function FlowDiagram({ diagram, compact = false }: { diagram: Flow; compa
       aria-labelledby={`${d.id}-cap`}
     >
       <div className="hidden @min-[760px]:block">
-        <Horizontal d={d} titleId={`${d.id}-h-title`} descId={`${d.id}-h-desc`} />
+        <Horizontal d={d} titleId={`${d.id}-h-title`} descId={`${d.id}-h-desc`} animate={animate} />
       </div>
       <div className="block @min-[760px]:hidden">
-        <Vertical d={d} titleId={`${d.id}-v-title`} descId={`${d.id}-v-desc`} />
+        <Vertical d={d} titleId={`${d.id}-v-title`} descId={`${d.id}-v-desc`} animate={animate} />
       </div>
 
       {/* compact (inside a /work row): the description stays for screen readers; legend and text version stay. */}

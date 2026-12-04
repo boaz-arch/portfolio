@@ -125,6 +125,15 @@ export const TerminalIcon = (p: IconProps) => (
   </Svg>
 );
 
+/** Accessibility: a figure with open arms in a circle. */
+export const AccessibilityIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="8" cy="8" r="6.5" />
+    <circle cx="8" cy="4.75" r="0.75" />
+    <path d="M4.75 6.75h6.5M8 6.75v3M8 9.75l-1.75 2.75M8 9.75l1.75 2.75" />
+  </Svg>
+);
+
 export const disciplineIcon = {
   design: PenIcon,
   development: BracketsIcon,

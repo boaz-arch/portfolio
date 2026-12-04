@@ -5,10 +5,12 @@ import { site } from "@/content/site";
 import { themeScript } from "@/components/theme/theme-script";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { InspectProvider } from "@/components/providers/InspectProvider";
 import { RouteEffects } from "@/components/nav/RouteEffects";
 import { GeoLayer } from "@/components/geo/GeoLayer";
+import { Terminal } from "@/components/terminal/Terminal";
+import { Film } from "@/components/inspect/Film";
+import { readSourceExcerpts } from "@/lib/sources";
 import "./globals.css";
 
 const sans = Atkinson_Hyperlegible_Next({
@@ -52,6 +54,7 @@ const PAGE_CLASSES = {
   "to-contact": "to-contact",
   "map-enter": "map-enter",
   "map-exit": "map-exit",
+  "travel-in": "travel-in",
   morph: "morph-page",
   "morph-back": "morph-page-back",
   "zoom-in": "zoom-in",
@@ -86,10 +89,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <main id="main" tabIndex={-1}>
                 {children}
               </main>
-              <Footer />
             </div>
           </ViewTransition>
           <RouteEffects />
+          <Terminal />
+          {/* Inspect: the film over the page, its legend and the System sheet (DESIGN.md: Inspect overlay). */}
+          <Film sources={readSourceExcerpts()} />
         </InspectProvider>
       </body>
     </html>

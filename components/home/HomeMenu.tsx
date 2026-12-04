@@ -56,8 +56,8 @@ export function HomeMenu() {
   function driftBack() {
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      // Never fly back after a navigation has already left Home.
-      if (location.pathname !== "/") return;
+      // Never fly back after a navigation has left Home or while one is travelling.
+      if (location.pathname !== "/" || document.documentElement.dataset.travel) return;
       setActive(null);
       setIdleHold(false);
       flyTo(restTarget());
@@ -69,7 +69,7 @@ export function HomeMenu() {
   return (
     <nav aria-label="Sections" data-inspect="HomeMenu" data-source="components/home/HomeMenu.tsx">
       <ul
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-1"
         onKeyDown={(e) => {
           if (e.key === "Escape") setDismissed(true);
         }}
@@ -90,10 +90,10 @@ export function HomeMenu() {
             </>
           );
           const itemClass = [
-            "menu-item group inline-flex min-h-14 items-center gap-[0.35em]",
-            "text-[clamp(1.75rem,1.2rem+1.6vw,2.5rem)] leading-none font-semibold tracking-[0.04em] uppercase",
-            "transition-colors duration-(--dur-fast) ease-out hover:text-accent focus-visible:text-accent",
-            active === loc.id || open === loc.id ? "text-accent" : "text-text",
+            "menu-item group inline-flex min-h-12 items-center gap-[0.35em]",
+            "text-[clamp(1.3125rem,0.9rem+1.2vw,1.875rem)] leading-none font-semibold tracking-[0.04em] uppercase",
+            "transition-colors duration-(--dur-fast) ease-out hover:text-text-muted focus-visible:text-text-muted",
+            active === loc.id || open === loc.id ? "text-text-muted" : "text-text",
           ].join(" ");
 
           return (

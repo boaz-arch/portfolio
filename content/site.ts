@@ -7,6 +7,9 @@
  * placeholder. Do not remove the marker until the real content is in.
  */
 
+import { locations, mapRest } from "./locations";
+export type { Location } from "./locations";
+
 export type Discipline = "design" | "development" | "systems" | "security";
 
 export const disciplines: { id: Discipline; label: string }[] = [
@@ -83,18 +86,6 @@ export type Project = {
   caseStudy?: CaseStudy;
 };
 
-export type Location = {
-  id: string;
-  section: string;
-  name: string;
-  region: string;
-  lat: number;
-  lon: number;
-  /** How close the map frames the place: 1 = whole world, higher = closer. */
-  zoom?: number;
-  description: string;
-  route: string;
-};
 
 export const site = {
   name: "Boaz King",
@@ -123,82 +114,10 @@ export const site = {
     ],
   },
 
-  /**
-   * Field coordinates (BRIEF.md): each section is a real place.
-   * Add or move places here; the map, globe, menu and location lines follow.
-   * `zoom` is how close the map frames the place (1 = whole world).
-   */
-  locations: [
-    {
-      id: "work",
-      section: "Work",
-      name: "San Juan", // [PLACEHOLDER city]
-      region: "The Caribbean",
-      lat: 18.47,
-      lon: -66.11,
-      zoom: 9,
-      description: "Projects across design, development, systems and security, with a case study for each.",
-      route: "/work",
-    },
-    {
-      id: "security",
-      section: "Security",
-      name: "Moscow", // [PLACEHOLDER city]
-      region: "Russia",
-      lat: 55.75,
-      lon: 37.62,
-      zoom: 9,
-      description: "Capture-the-flag write-ups, lab work and research. Somewhere in here is a way in to my CV.",
-      route: "/security",
-    },
-    {
-      id: "systems",
-      section: "Systems",
-      name: "Toronto", // [PLACEHOLDER city]
-      region: "Canada",
-      lat: 43.65,
-      lon: -79.38,
-      zoom: 9,
-      description: "The stack I run, from the internet edge down to the operating system, one level at a time.",
-      route: "/systems",
-    },
-    {
-      id: "about",
-      section: "About",
-      name: "Jerusalem",
-      region: "Israel",
-      lat: 31.78,
-      lon: 35.22,
-      zoom: 30,
-      description: "Where I'm from and how I got here, written as a commit history.",
-      route: "/about",
-    },
-    {
-      id: "hobbies",
-      section: "Hobbies",
-      name: "Eilat", // Easy to change: move this place anywhere
-      region: "Israel",
-      lat: 29.56,
-      lon: 34.95,
-      zoom: 20,
-      description: "Off duty: what I do when I'm not at a keyboard, and what I've done there.",
-      route: "/hobbies",
-    },
-    {
-      id: "contact",
-      section: "Contact",
-      name: "Jerusalem", // [PLACEHOLDER location] until chosen
-      region: "Israel",
-      lat: 31.78,
-      lon: 35.22,
-      zoom: 30,
-      description: "Get in touch through a three-step handshake, or copy my email and keys.",
-      route: "/contact",
-    },
-  ] as Location[],
+  /** Field coordinates: edit the places in content/locations.ts. */
+  locations,
+  mapRest,
 
-  /** Where Home's map rests (BRIEF.md: Home → Idle). */
-  mapRest: { name: "Jerusalem", region: "Israel", lat: 31.78, lon: 35.22, zoom: 9 },
 
   sections: {
     work: {
@@ -623,6 +542,38 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       phone: "Placeholder: phone number",
     },
     responseTime: "Placeholder: We reply within 5 working days.",
+  },
+
+  /**
+   * System layer. The request-flow diagram describes the intended hosting;
+   * provider names stay placeholders until the site is deployed. Header
+   * values are never typed here: the System layer reads them live.
+   */
+  hosting: {
+    requestFlow: {
+      id: "request-flow",
+      title: "How this site is served",
+      summary: "A visitor's request is resolved by DNS, reaches a CDN edge that terminates TLS, and is served as static HTML with security headers.",
+      description:
+        "The visitor's browser looks up the domain, connects to the nearest CDN edge over TLS, and receives prerendered HTML from the static host. Security headers are attached to every response.",
+      nodes: [
+        { id: "visitor", label: "Visitor" },
+        { id: "dns", label: "DNS", detail: "Placeholder: provider" },
+        { id: "edge", label: "CDN edge", detail: "TLS termination", security: true },
+        { id: "host", label: "Static host", detail: "Next.js build" },
+      ],
+      edges: [{ label: "Lookup" }, { label: "HTTPS", security: true }, { label: "Cache miss" }],
+      response: "Response + headers",
+    } satisfies FlowDiagram,
+    checkedHeaders: [
+      "Content-Security-Policy",
+      "Strict-Transport-Security",
+      "X-Content-Type-Options",
+      "Referrer-Policy",
+      "Permissions-Policy",
+      "Cross-Origin-Opener-Policy",
+      "X-Frame-Options",
+    ],
   },
 
   terminal: {

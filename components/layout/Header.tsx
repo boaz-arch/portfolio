@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { site } from "@/content/site";
-import { MenuIcon, CrossIcon } from "@/components/icons";
+import { AccessibilityIcon, CrossIcon, MenuIcon, TerminalIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { InspectControl } from "@/components/inspect/InspectControl";
 import { TransitionLink } from "@/components/nav/TransitionLink";
@@ -106,6 +106,24 @@ export function Header() {
             </div>
           ) : null}
 
+          <button
+            type="button"
+            onClick={(e) => window.dispatchEvent(new CustomEvent("terminal:open", { detail: { trigger: e.currentTarget } }))}
+            className="js-only inline-flex size-11 items-center justify-center rounded-sm text-text-secondary transition-colors duration-(--dur-fast) ease-out hover:bg-surface-1 hover:text-text"
+          >
+            <TerminalIcon size={20} />
+            <span className="sr-only">Open terminal</span>
+          </button>
+
+          <TransitionLink
+            href="/accessibility"
+            aria-current={pathname === "/accessibility" ? "page" : undefined}
+            className="hidden size-11 items-center justify-center rounded-sm text-text-secondary transition-colors duration-(--dur-fast) ease-out hover:bg-surface-1 hover:text-text lg:inline-flex"
+          >
+            <AccessibilityIcon size={20} />
+            <span className="sr-only">Accessibility statement</span>
+          </TransitionLink>
+
           <div className="js-only">
             <ThemeToggle />
           </div>
@@ -143,6 +161,16 @@ export function Header() {
                 </TransitionLink>
               </li>
             ))}
+            <li className="mt-2 border-t border-border pt-2">
+              <TransitionLink
+                href="/accessibility"
+                aria-current={pathname === "/accessibility" ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center text-small text-text-secondary underline"
+              >
+                Accessibility statement
+              </TransitionLink>
+            </li>
           </ul>
           {showCompactInspect ? (
             <div className="js-only col-full mt-4">

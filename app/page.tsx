@@ -17,7 +17,7 @@ export default function HomePage() {
         <div className="col-full md:col-span-8 lg:col-span-6" data-inspect="HomeName" data-source="app/page.tsx">
           <div className="flex items-end gap-4">
             <h1 className="text-text uppercase">
-              <span className="block text-[1rem] leading-[1.25] font-semibold tracking-[0.32em] text-text-secondary">{first}</span>{" "}
+              <span className="block text-[1.2rem] leading-[1.25] font-semibold tracking-[0.32em] text-text-secondary">{first}</span>{" "}
               <span className="block text-[clamp(3.5rem,2rem+8vw,5rem)] leading-[0.9] font-semibold tracking-[-0.03em] md:text-[clamp(4rem,2rem+6vw,7.5rem)]">
                 {rest.join(" ")}
               </span>
@@ -42,7 +42,8 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="wrap pt-12 pb-6 md:pb-8">
+      {/* Tools stay on screen: sticky to the bottom (above the Inspect legend when it is docked), never scrolled away. */}
+      <div className="home-tools wrap sticky z-20 mt-12 pt-3 pb-4 md:pb-6">
         <div className="col-full md:col-span-9">
           <HomeTools />
         </div>

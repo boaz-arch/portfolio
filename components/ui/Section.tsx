@@ -28,7 +28,8 @@ export function Section({
           </h2>
           {intro ? <p className="mt-3 text-body text-text-secondary">{intro}</p> : null}
         </div>
-        <div className="col-full mt-10 grid grid-cols-subgrid">{children}</div>
+        {/* Content stays in columns 1–8 from lg; 9–12 are the Inspect margin (DESIGN.md Margin Rule). */}
+        <div className="col-full mt-10 grid grid-cols-subgrid lg:col-span-8">{children}</div>
       </div>
     </section>
   );

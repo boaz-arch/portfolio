@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { clean, themeFor, transitionTypes } from "@/lib/routes";
+import { travelArrived, travelBefore, travelKind } from "@/lib/nav/travel";
 
 type ReplayEvent = PopStateEvent & { __vtReplay?: true };
 
@@ -36,7 +37,8 @@ export function RouteEffects() {
 
       const from = previous.current;
       const to = location.pathname;
-      const types = transitionTypes(from, to);
+      const travel = travelKind(from, to);
+      const types = travel ? ["travel-in"] : transitionTypes(from, to);
       html.dataset.nav = types.find((t) => !t.startsWith("to-")) ?? "";
       html.dataset.enter = types.find((t) => t.startsWith("to-"))?.slice(3) ?? "";
 
@@ -45,11 +47,19 @@ export function RouteEffects() {
 
       e.stopImmediatePropagation();
       const state = history.state;
-      setTimeout(() => {
-        const replay = new PopStateEvent("popstate", { state }) as ReplayEvent;
-        replay.__vtReplay = true;
-        window.dispatchEvent(replay);
-      }, 0);
+      const replay = () => {
+        const ev = new PopStateEvent("popstate", { state }) as ReplayEvent;
+        ev.__vtReplay = true;
+        window.dispatchEvent(ev);
+      };
+      // Back/Forward travel too: the map zooms out, flies and zooms in before the page changes.
+      if (travel) {
+        void travelBefore(from, to).then((go) => {
+          if (go && location.pathname === to) replay();
+        });
+      } else {
+        setTimeout(replay, 0);
+      }
     };
 
     window.addEventListener("popstate", onPop, { capture: true });
@@ -60,6 +70,8 @@ export function RouteEffects() {
     const html = document.documentElement;
     html.dataset.section = themeFor(pathname);
     previous.current = pathname;
+    // A travel sequence hid the old page; the new one is in place, so let it fade in.
+    travelArrived();
 
     if (first.current) {
       first.current = false;

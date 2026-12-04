@@ -60,3 +60,16 @@ export function targetForPath(path: string): Target {
     theme: themeFor(path),
   };
 }
+
+/**
+ * Where the map goes during a travel sequence (lib/nav/travel.ts), before
+ * the page changes: the new place at the viewport centre, at its own zoom
+ * ("travel"), closer in ("zoom-in", leaving Home), or Home's rest ("home").
+ */
+export function travelTarget(path: string, kind: "travel" | "zoom-in" | "home"): Target {
+  if (kind === "home" || path === "/") return restTarget();
+  const loc = locationFor(path);
+  if (!loc) return restTarget();
+  const base = previewTarget(loc);
+  return { ...base, theme: themeFor(path), zoom: base.zoom * (kind === "zoom-in" ? 2.5 : 1) };
+}

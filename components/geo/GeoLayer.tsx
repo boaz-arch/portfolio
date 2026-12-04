@@ -34,6 +34,8 @@ type Colors = {
   crossArm: string;
   /** The globe keeps its own line color (DESIGN.md: Globe canvas). */
   globeLine: string;
+  /** Solid fill of the globe disk, so the map never shows through it. */
+  globeFill: string;
   accent: (theme: string) => string;
 };
 
@@ -97,6 +99,7 @@ export function GeoLayer() {
             crossRing: "CanvasText",
             crossArm: "CanvasText",
             globeLine: "CanvasText",
+            globeFill: "Canvas",
             accent: () => "CanvasText",
           }
         : {
@@ -108,6 +111,7 @@ export function GeoLayer() {
             crossRing: v("--c-map-cross-ring"),
             crossArm: v("--c-map-cross-arm"),
             globeLine: v("--c-globe-line"),
+            globeFill: v("--c-map-bg"),
             mark: v("--c-text-secondary"),
             strong: v("--c-border-strong"),
             accent: (theme) => v(`--acc-${theme}`) || v("--c-text-secondary"),
@@ -266,7 +270,7 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
   const target = getTarget();
   const { projection, kx, ky } = mapProjection(w, h);
   const path = geoPath(projection, ctx);
-  const home = document.documentElement.dataset.geo === "home";
+  const home = document.documentElement.dataset.geo === "home" || !!document.documentElement.dataset.travel;
   const light = document.documentElement.dataset.theme === "light";
 
   // Graticule: the finest step whose meridians stay ≥ 64px apart (5° at the resting zoom).
@@ -390,6 +394,12 @@ function drawGlobe(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: num
     .scale(r)
     .translate([w / 2, h / 2]);
   const path = geoPath(projection, ctx);
+
+  // Opaque disk: the globe reads as a solid object over the map, not a see-through wireframe.
+  ctx.fillStyle = col.globeFill;
+  ctx.beginPath();
+  path({ type: "Sphere" });
+  ctx.fill();
 
   ctx.lineWidth = 1;
   ctx.strokeStyle = col.globeLine;
