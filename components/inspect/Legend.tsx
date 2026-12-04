@@ -16,10 +16,17 @@ export type LegendEntry = {
   n?: number;
 };
 
+const LG = "(min-width: 1024px)";
+
+/**
+ * True from lg up. Read synchronously on the first client render: the
+ * legend and System sheet only mount after an Inspect toggle (never during
+ * SSR), and starting from false flashed the mobile legend bar on desktop.
+ */
 export function useIsLg() {
-  const [lg, setLg] = useState(false);
+  const [lg, setLg] = useState(() => typeof window !== "undefined" && window.matchMedia(LG).matches);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia(LG);
     const on = () => setLg(mq.matches);
     on();
     mq.addEventListener("change", on);
