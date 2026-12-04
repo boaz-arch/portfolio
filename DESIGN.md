@@ -16,6 +16,8 @@ colors:
   security-accent: "#e8ad4a"
   focus-ring: "#9cc4fa"
   on-accent: "#0f141b"
+  map-line: "#334050"
+  map-grid: "#1d2531"
   # Light theme
   light-bg: "#f4f6f8"
   light-surface-1: "#ffffff"
@@ -30,6 +32,8 @@ colors:
   light-security-accent: "#8a5300"
   light-focus-ring: "#1c5ac2"
   light-on-accent: "#ffffff"
+  light-map-line: "#c3cbd5"
+  light-map-grid: "#e3e7ec"
 typography:
   display:
     fontFamily: "Atkinson Hyperlegible Next, ui-sans-serif, system-ui, sans-serif"
@@ -223,7 +227,8 @@ The empty space has a job. At ≥1024px, columns 9–12 of each content section 
 - One sans for all content. Mono only inside Inspect, the terminal and code panels.
 - Depth from surface steps and 1px borders. A shadow only on floating layers.
 - Square drafting geometry for Inspect, small 2–6px radii for the interface, nothing fully rounded.
-- A two-part motion system: connected page transitions (the site is one continuous sheet) and the film drawing itself in. Everything else stays still.
+- A three-part motion system: connected page transitions (the site is one continuous sheet), map travel (the geo layer flying between the places that sections live in), and the film drawing itself in. Everything else stays still.
+- **Field coordinates:** every section is a real place. Home is a dark world map; the map and a small wireframe globe persist under every page (see Geo layer).
 
 ## Colors
 
@@ -351,9 +356,9 @@ All ratios are WCAG 2.x relative-luminance contrast, computed from the hex value
 - All sizes are in `rem` so browser text zoom scales everything. All line heights are unitless so text-spacing overrides (line-height 1.5, paragraph spacing 2em, letter-spacing 0.12em, word-spacing 0.16em) reflow without clipping. Text containers never set a fixed `height`, and plates and chips use `min-height`.
 
 ### Named Rules
-**The Mono Boundary Rule.** Mono appears only inside the three Inspect layers, the Inspect legend, the terminal, code panels, and commit hashes on About (they are code text). Case studies may include code panels; prose never does. Inline technical terms in prose (`Content-Security-Policy`, `nginx`) use the sans on a surface-2 tint with radius xs.
+**The Mono Boundary Rule.** Mono appears only inside the three Inspect layers, the Inspect legend, the terminal, code panels, commit hashes on About (they are code text), and geographic data: the coordinates line on Home, the location line in each section intro, and the map's degree labels (coordinates are data). Case studies may include code panels; prose never does. Inline technical terms in prose (`Content-Security-Policy`, `nginx`) use the sans on a surface-2 tint with radius xs.
 
-**The Sentence Case Rule.** No all-caps text anywhere: no uppercase eyebrows, labels, buttons or nav. Text never carries a label above its heading.
+**The Sentence Case Rule.** No all-caps text anywhere: no uppercase eyebrows, labels, buttons or nav. Text never carries a label above its heading. **Scoped exception (Field coordinates):** the Home name ("Boaz" / "King"), the Home section menu and the section word in each location line are shown in capitals with `text-transform: uppercase` only; the source text stays in normal case, so screen readers read words, not letters. Nowhere else.
 
 ## Layout
 
@@ -418,12 +423,12 @@ Flat by default. Depth comes from the slate steps and 1px borders, as in Linear'
 Every component's accessible role, name and state is listed in the Accessibility section.
 
 ### Header and nav
-- **Structure:** `<header>` sticky at the top, 64px tall, solid bg, a hairline `border` bottom only after scrolling 8px. It holds a wordmark link (the name in subtitle type, links home), the primary nav, the theme toggle, and (on pages other than home, or on home once the hero is out of view) the compact Inspect control.
-- **Nav links:** Work (`/work`), Security (`/security`), Systems (`/systems`), About (`/about`), Contact (`/contact`). These are real routes, in this order; the order also sets the direction of section transitions. Label type, text-secondary, 44px tall hit area. Hover: text color. Current page: text color and `aria-current="page"` (a case study marks Work as current with `aria-current="true"`).
-- **Active indicator:** a single 2px bar in text color under the current link (not accent: the Two Signals Rule). It has its own `view-transition-name: nav-indicator`, so on navigation it slides and resizes to the new link instead of disappearing and reappearing. On Home and `/accessibility` no link is current and there is no bar.
+- **Structure:** `<header>` sticky at the top, 64px tall, solid bg, a hairline `border` bottom only after scrolling 8px. It holds a wordmark link (the name in subtitle type, links home), a "Return to map" link (small text-secondary, a 16px drawn globe icon before it, `aria-hidden`; no arrow glyph; it flies back to Home's view), the primary nav, the theme toggle and the compact Inspect control. **Home has no header:** its section menu is the nav (see Home).
+- **Nav links:** Work (`/work`), Security (`/security`), Systems (`/systems`), About (`/about`), Hobbies (`/hobbies`), Contact (`/contact`). These are real routes, in this order; the order also sets the direction of section transitions. Label type, text-secondary, 44px tall hit area. Hover: text color. Current page: text color and `aria-current="page"` (a case study marks Work as current with `aria-current="true"`).
+- **Active indicator:** a single 2px bar in text color under the current link (not accent: the Two Signals Rule). It has its own `view-transition-name: nav-indicator`, so on navigation it slides and resizes to the new link instead of disappearing and reappearing. On `/accessibility` no link is current and there is no bar (Home has no header).
 - **Header persistence:** the header has `view-transition-name: site-header` with no animation, so it, the compact Inspect control and the theme toggle never re-animate between pages.
 - **Without JavaScript:** the Menu button is hidden and the mobile nav list is shown open below the header, so every route stays reachable. The panel is closed by a class that only applies under `html.js` (not the `hidden` attribute, which Tailwind's preflight forces to `display: none !important`).
-- **Below lg (1024px):** the links collapse behind a `Menu` button (five links, the Inspect mirror and the theme toggle do not fit one row below 1024px) that opens a panel directly below the header (not full screen, not a modal). Escape or a second press closes it and returns focus to the button.
+- **Below lg (1024px):** the links collapse behind a `Menu` button (six links, the Inspect mirror and the theme toggle do not fit one row below 1024px) that opens a panel directly below the header (not full screen, not a modal). Escape or a second press closes it and returns focus to the button.
 - **Labels:** `<nav aria-label="Primary">`; the footer nav is `aria-label="Footer"`; the case study's on-page list is `aria-label="On this page"`.
 
 ### Skip link
@@ -444,22 +449,50 @@ Every component's accessible role, name and state is listed in the Accessibility
 
 ### Home
 
-A minimal entry point. The header nav is the way into sections; Home has no intro paragraph, no Explore links and no featured projects.
+Home is the world map with the section menu over it. Theme: The Sheet. One screen tall (`100svh`, never less than its content), no header bar, no page scroll at desktop sizes.
 
-**Header on Home.** The full section nav stays in the header (and only there). On Home each nav item carries its destination theme (`data-section`) and takes that section accent on hover and focus, as a preview of the world it leads to (Work stays neutral: its accent follows the lens). No item is current, so there is no indicator; it appears and then slides once the visitor enters a section.
+**Layout (md and up).** All placements sit on the 12-column grid inside the side margins.
+- **Name block** (top left, columns 1–5, 48px from the top): the `h1` "Boaz King" on two lines. "Boaz" in label type at 16px, tracked `0.32em`, text-secondary; "King" in display type at `clamp(4rem, 2rem + 6vw, 7.5rem)`, weight 600, line-height 0.9, tracking −0.03em, text. Both shown in capitals by `text-transform: uppercase` (Sentence Case Rule exception); the source text is "Boaz King". The "?" button sits to the right of "King"'s cap height: 32×32 visible box (44×44 hit area), 1px border-strong, radius sm, the "?" in label type; accessible name "About this site".
+- **Coordinates line** (under the name, 16px gap): mono-annotation at 14px, text-secondary, tabular: `Jerusalem, Israel · 31.78° N · 35.22° E`. Updates as the map moves (counts during flights). Plain text, not a live region. Then the tagline in lead type, text-secondary, max 40ch: "I design, build and secure digital products."
+- **Section menu** (left, columns 1–4, 48px below the tagline): `<nav aria-label="Sections">` > `<ul>` of six links, each `[ Work ]`: headline type at `clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)`, weight 600, tracking 0.04em, uppercase by CSS, text color; the brackets are `aria-hidden` spans in text-muted. 8px between items, each at least 56px tall. Hover/focus: the label and brackets take the section's `--accent` (each item carries its `data-section`), the brackets move out 6px each side (`transform`, 120ms ease-out; none under reduced motion), and the map flies there. Focus also gets the standard ring.
+- **Description card** (to the right of the hovered/focused item, columns 5–8, vertically centred on it): surface-1, 1px border-strong, radius md, 16px padding, max 320px. Contents: place line in mono-annotation text-muted (`San Juan · 18.47° N · 66.11° W`), then the location's `description` (small, text-secondary, 2 lines max). Linked to the item with `aria-describedby` (the card text is always in the DOM; it is only visually hidden when inactive). Appears 120ms ease-out (opacity), instantly under reduced motion. WCAG 1.4.13: appears on hover and focus, stays while hovered, Escape hides it without moving focus.
+- **Globe** (bottom right, 32px inset): 180px square at lg, 140px at md.
+- **Tool cluster** (bottom left, 32px inset, a `<footer>`): one row, small and quiet, all 44px targets, label type at 14px, text-secondary: "Open terminal" (with the key cap hint "`"), the compact Inspect control (UI / Code / System), the theme toggle, "Pause globe" (`aria-pressed`, filled/hollow square), then a second line in small type: "Accessibility statement" · "CV (PDF)" · "Shortcut: on". Without JavaScript only the two links show.
+- **Crosshair:** a 12px square crosshair (two 1px lines with a 4px gap at the centre) at the target point, text-secondary; the hovered section's accent while previewing.
 
-**Layout.** From lg: the photo in columns 1–5, the text and controls in columns 7–12, vertically centred against each other, with section-y space above and below. Below lg: stacked, photo first at a smaller size (max 280px wide at base, 360px at md), then the text and controls. Theme: The Sheet.
+**Layout below md.** The map shows coastlines only (no graticule labels, graticule at 30°); the globe moves to the top right (88px, 16px inset), clear of the name. The name block spans the width ("King" at `clamp(3.5rem, 2rem + 8vw, 5rem)`); the menu is full-width rows (56px). With JavaScript, each row is a `<button aria-expanded aria-controls>` named by the section; pressing it opens its card *under* the row (pushes content down, no overlap) and flies the map; the card contains the description and a primary "Enter Work" link (44px, full width). Opening one closes the others. Without JavaScript the rows are plain links. The tool cluster follows the menu in the flow (no longer pinned), so nothing covers the menu at 320px or 200% zoom.
 
-- **Photo:** 4:5 frame, radius md, 1px border. Until the real file exists (`/public/images/boaz.jpg`), a neutral placeholder: surface-1 fill with the hatch, and a clear "[PLACEHOLDER PHOTO]" label (small, text-muted, on a surface-1 plate). The placeholder is `role="img"` with the same alt text the photo will have. The real photo is served with `next/image`: explicit width and height (from `content/site.ts`), `sizes` matching the layout (`(min-width: 1024px) 40vw, (min-width: 768px) 360px, 280px`), `priority` (it is the LCP element), so there is no layout shift. Alt: "Boaz King" plus a short description, from `content/site.ts`. Never decorative, never inside a link.
-- **h1:** the name in display type. Under it the line "I design, build and secure digital products." in lead type, text-secondary.
-- **How this site works:** an `h2` in title type, then 3–4 sentences (body, max 60ch) from `content/site.ts`.
-- **Controls:** two groups, stacked with 32px between them, both large (min-height 56px, label type at 16px):
-  - **Open terminal:** a secondary button with the terminal icon, and beside it in small text-muted: "or press the ` key (left of 1)". The key is shown as an inline key cap (surface-2, 1px border, radius xs), in the sans, not mono. Without JavaScript the button and hint are hidden.
-  - **Inspect:** the visible label "Inspect this page" and three joined toggle segments **UI**, **Code**, **System** (each `aria-pressed`, accessible names "UI layer", "Code layer", "System layer"), each with its icon and the filled/hollow state square. This is the same control as the header's compact copy (one shared state); the header copy is hidden on Home while this one is on screen. Without JavaScript the group is hidden.
-- **On Home the layers explain Home:** UI draws the grid, spacing and type redlines on the photo and the text block; Code tags `<HomePhoto>`, `<HomeIntro>`, `<InspectControl>` and shows their real source; System opens the request flow and the real response headers of `/`.
-- **Inspect labels on Home:** the Margin Rule does not apply here (the text uses columns 7–12). From lg, plates sit in the free space around the two blocks: column 6 (the gap between photo and text), the space above the photo and text, and below the controls. Below lg, labels go to the legend as on every page.
+**The "?" dialog.** Native `<dialog>` opened with `showModal()`, `aria-labelledby` its `h2` "How this site works". Anchored to the "?" button at md+ (below-right of it, max 420px), a bottom sheet below md. Level 3 (surface-3, border-strong, overlay shadow, radius md, 24px padding). Contents: the photo (4:5, 160px wide, radius md, 1px border; placeholder frame with "[PLACEHOLDER PHOTO]" until real; `next/image` without `priority`, alt from `content/site.ts`), the `h2`, the four sentences (body, max 52ch), then links: "Download CV (PDF)", GitHub profile, LinkedIn profile. Close button (44×44, "Close"). Focus moves to the `h2` on open (it has `tabindex="-1"`) and returns to "?" on close; Escape and a backdrop click close it. **Without JavaScript** the dialog's content renders as a normal `<section>` after the menu (the "?" button is hidden), so the photo, the text and the CV link are all reachable.
 
-**The first draw-in is the signature moment of the site.** On Home the UI layer's first draw-in follows the standard choreography (Motion: The draw-in) with one addition: the photo is the lead outline (it traces first, at 0ms), the text block's type plates follow in reading order, and the grid sweep runs underneath both. It plays in full only the first time UI is turned on in a session; later toggles on Home use the shorter standard timing. Reduced motion: drawn at once.
+**Motion on Home** (see Motion: Map travel for the numbers): hover/focus flights, the slow idle globe turn, and the zoom-in exit. Nothing else moves on Home.
+
+**On Home the layers explain Home:** UI draws the grid, spacing and type redlines on the name block, coordinates line and menu; Code tags `<HomeName>`, `<HomeMenu>`, `<WorldMap>`, `<Globe>`, `<InspectControl>` and shows their real source; System opens the request flow and the real response headers of `/`, plus a **Map** block: projection (`geoEquirectangular` / `geoOrthographic`), data files with their real transfer sizes (from `PerformanceResourceTiming`), and the frame budget (16.7ms) beside the measured median draw time of the last flight. Values are read live, never typed.
+
+**Inspect labels on Home:** the Margin Rule does not apply; plates sit in the free map space right of the menu (columns 6–12) at lg; below lg labels go to the legend as on every page. **The first draw-in is still the signature moment of the site:** the name block is the lead outline (traces at 0ms), then the coordinates line and the menu items in reading order, with the grid sweep underneath. It plays in full only the first time UI is turned on in a session. Reduced motion: drawn at once.
+
+### Geo layer (map and globe)
+
+One persistent client component in the root layout, **outside** every page's `<ViewTransition>`, holding two `<canvas>` elements, both `aria-hidden="true"`. They never unmount on navigation.
+
+**Data.** `world-atlas` 110m `land` (coastlines) for the world view, plus a pre-cut 50m `land` file for the Israel region (bbox 33–37° E, 28–34° N), used when the map scale is above the regional threshold. Generated by `scripts/build-geo.mjs` (`topojson-client` to GeoJSON, the 50m rings clipped to the bbox, coordinates rounded to 3 decimals) into `/public/geo/land-110m.json` and `/public/geo/levant-50m.json`, committed. Fetched with `fetch()` after first paint (`requestIdleCallback`, 1s timeout fallback), same origin, so `connect-src 'self'` covers it. Until loaded, the canvas is blank bg: the name and menu never wait for it.
+
+**World map canvas.** Fixed, full viewport, `z-index` below `main`, `pointer-events: none` (except the Hobbies pin layer, below). Projection `geoEquirectangular`; the camera is `{ lon, lat, zoom }`, converted to `center` + `scale` each frame. Drawing order: graticule (`--map-grid`, 1px), land outlines (`--map-line`, 1px at dpr), location points (4px squares in `--map-line`; the target in text-secondary or the previewed section's accent), the crosshair. **Degree labels** along the top and right edges in mono-annotation (12px), text-muted (≥4.96:1 dark / ≥5.24:1 light on every surface, so they pass as informative text), drawn into the canvas *and* not needed by assistive tech (the coordinates line carries the same information as text). Graticule step: 2° when the visible span is under 30° of longitude, 10° under 120°, else 30°; labels only on lines on screen, never closer than 64px apart.
+
+**Two intensities.** Home: lines as specified (map-line ≤1.75:1 on bg; decorative). Section pages: the whole canvas at `opacity: 0.55` (≈1.3:1 at most), masked out behind columns 1–8 at lg (`mask-image` linear to transparent across columns 7–9) so it never sits behind body text, and with the section's point placed at the centre of columns 9–12 (at lg) or the top-right quarter (below lg). No degree labels on section pages.
+
+**Globe canvas.** `geoOrthographic`, rotation `[−lon, −lat]`, graticule every 30° and land at 110m, both in `--map-line`; the sphere outline in border-strong (1px). A 4px square dot per location, the active one 6px in the current section's accent with a 1px text-color edge. Home: 180px at lg, bottom right. Section pages: 72px, bottom right, 16px inset; it moves up above the Inspect legend when that is open (`bottom: calc(var(--legend-h) + 16px)`) and is hidden while the System sheet or the mission tracker overlaps it at the current width; on mobile section pages it is 56px at the top right of the content, below the header (never over the Menu button).
+
+**Rendering.** `requestAnimationFrame` only while a flight or the idle turn is running; otherwise no frames. Canvas size = CSS size × `devicePixelRatio` (capped at 2); a `ResizeObserver` redraws on resize (debounced to one frame). Paths are drawn with `geoPath(projection, context)`. Budget: each frame's draw ≤ 4ms on a mid-range laptop; the Code/System layers show the measured value.
+
+**Colors.** All from tokens read via `getComputedStyle` on theme change: `--map-line`, `--map-grid`, `--text-muted`, `--text-secondary`, the current `--accent`. Theme switch redraws once.
+
+**Forced colors / `prefers-contrast: more`.** The map canvas is hidden. The globe draws once, statically, in `CanvasText` (sphere and land only), and never turns.
+
+**Persistence across transitions.** The geo layer has `view-transition-name: geo-map` and `geo-globe` with no animation on the group and the old snapshot hidden, so the live canvas shows through the whole page transition and the flight plays while content slides.
+
+### Section location line
+
+In every section page intro, under the `h1`: mono-annotation at 14px, text-muted, tabular: `About · Jerusalem, Israel · 31.78° N · 35.22° E`, the section word uppercase by CSS (exception) in the section accent. Plain text. Case studies show Work's line; Systems levels show Systems' line. `/accessibility` and 404 have none.
 
 ### Project row (Selected work)
 Projects are a **list of rows**, not a grid of same-size cards.
@@ -545,8 +578,9 @@ One global **site terminal** on every page, mounted in the root layout. The Secu
 | Info | `contact` | Email (plain text), PGP fingerprint, profile links. `contact --copy email` copies the email and prints "Copied" | Key card on `/contact` |
 | Info | `projects` | Numbered list: number, title (link), tags, one-line outcome | `/work` |
 | Navigate | `open <n\|slug>` | Opens that case study with the morph | Project rows |
-| Navigate | `cd <page>` | `work`, `security`, `systems`, `about`, `contact`, `~` (home); `cd ..` goes up one level (a case study → `/work`, a Systems level → its parent level or `/systems`, a section → home) | Nav links, stack gauge |
-| Navigate | `ls` | The pages as a directory listing (`work/  security/  systems/  about/  contact/  accessibility`), each a link | Nav |
+| Navigate | `cd <page>` | `work`, `security`, `systems`, `about`, `hobbies`, `contact`, `~` (home); the map flies with the page transition; `cd ..` goes up one level (a case study → `/work`, a Systems level → its parent level or `/systems`, a section → home) | Nav links, stack gauge |
+| Navigate | `ls` | The pages as a directory listing (`work/  security/  systems/  about/  hobbies/  contact/  accessibility`), each a link | Nav |
+| Info | `hobbies` | Each hobby with its number of achievements and the newest one's title, each a link to `/hobbies#<id>` | `/hobbies` |
 | Navigate | `systems <level>` | Jumps to that Systems level (zoom transition) | Depth gauge |
 | Site | `theme dark\|light` | Switches theme | Theme toggle |
 | Site | `inspect on\|off\|ui\|code\|system` | `on` turns on UI; `off` turns all off; a layer name toggles that layer | Inspect control |
@@ -566,14 +600,10 @@ One global **site terminal** on every page, mounted in the root layout. The Secu
 
 ### Footer
 
-Two variants, chosen by route. Both are a `<footer>` landmark with a hairline top border, in small type, text-secondary; all links underlined; external links name their destination and get no icon.
+Two variants, chosen by route. Both are a `<footer>` landmark in small type, text-secondary; all links underlined; external links name their destination and get no icon.
 
-- **Full footer, Home only.** 64px top / 48px bottom padding:
-  1. the name and a one-line summary, and the CV link ("Download CV (PDF, size)");
-  2. `<nav aria-label="Footer">` with Accessibility statement (`/accessibility`), Contact, GitHub profile, LinkedIn profile;
-  3. the "Open terminal" button and the terminal shortcut toggle;
-  4. "Last updated" with a `<time>`.
-- **Slim footer, every other page.** One line (wrapping onto two or three below md), 24px vertical padding, items separated by 24px gaps, no name, no summary, no nav list beyond this:
+- **Home: the tool cluster** (see Home). It is Home's `<footer>`: Open terminal, the Inspect control, the theme toggle, Pause globe, then `<nav aria-label="Footer">` with "Accessibility statement" and "CV (PDF)", and the shortcut toggle. No hairline border (it floats over the map). The earlier full footer (name, summary, GitHub, LinkedIn, last updated) is retired: name and summary are Home's `h1` and tagline; GitHub and LinkedIn are in the "?" dialog and on `/contact`.
+- **Slim footer, every other page.** A hairline top border. One line (wrapping onto two or three below md), 24px vertical padding, items separated by 24px gaps, no name, no summary, no nav list beyond this:
   - "Accessibility statement" link (`/accessibility`; on that page it is still shown, with `aria-current="page"`),
   - "CV (PDF)" link (download),
   - "Open terminal" button,
@@ -591,6 +621,7 @@ Two variants, chosen by route. Both are a `<footer>` landmark with a hairline to
   - Standard (WCAG 2.2 AA / IS 5568)
   - What we made accessible
   - Keyboard shortcuts (the terminal shortcut and how to turn it off, the Systems stack keys, Escape for Inspect) and the full terminal command list with each command's on-page equivalent
+  - The map (what the map and globe show, that they are decoration, the "Pause globe" control, that every place, pin and coordinate is also in the page text, and that the map is hidden under forced colors and increased contrast)
   - Known limitations
   - Tested with (a table of assistive technology × browser × date)
   - Accessibility coordinator (a `<dl>` of name, email and phone, all from `content/site.ts`)
@@ -603,7 +634,7 @@ Two variants, chosen by route. Both are a `<footer>` landmark with a hairline to
 Each subject is its own world inside one system. **Never changes between themes:** fonts, the 12-column grid, the header, the spacing scale, radii, type scale, surface and text colors, focus ring, the Inspect film. **Each theme changes only four things:** its accent color, a faint background motif, one signature interactive element, and the flavor of its page transition.
 
 ### Mechanism
-- Each page's content wrapper carries `data-section="home | design | development | systems | security | about | contact"`, server-rendered, so themes work without JavaScript. The root layout mirrors the current section onto `<html data-section>` on navigation, so the header (nav indicator) can use it too.
+- Each page's content wrapper carries `data-section="home | design | development | systems | security | about | hobbies | contact"`, server-rendered, so themes work without JavaScript. The root layout mirrors the current section onto `<html data-section>` on navigation, so the header (nav indicator) can use it too.
 - Theme tokens are CSS custom properties scoped by that attribute: `--accent`, `--accent-tint` (accent at 8–10% for fills behind accent text), `--motif` (the motif's line color), plus scoped state colors where a theme has them (`--signal-up`, `--severity`).
 - `--accent` is registered with `@property { syntax: "<color>"; inherits: true }`, so it can animate. During a page transition the old snapshot carries the old accent and the new snapshot the new one, so the accent crossfades as the user crosses into the new space; the nav indicator (its own transition group) shifts color while it slides. When `/work` changes filter in place, `--accent` transitions over 300ms ease-out (instant under reduced motion).
 - **Case studies take the theme of their primary tag** (the first tag in `content/site.ts`).
@@ -622,12 +653,13 @@ Each subject is its own world inside one system. **Never changes between themes:
 
 | Theme | Where | Accent (dark / light) | Motif | Signature | Transition flavor (enter) |
 |---|---|---|---|---|---|
-| **The Sheet** | `/`, `/work` unfiltered, `/accessibility` | Neutral: `#e7eaef` / `#121821` (the text color) | None | Section links preview where they lead: each link has a 12px square in that section's accent before its label | The default directional slide |
+| **The Sheet** | `/`, `/work` unfiltered, `/accessibility` | Neutral: `#e7eaef` / `#121821` (the text color) | None (on Home the map is the ground) | On Home each menu item takes its section's accent on hover and focus while the map flies to that section's place | Home → section: map zoom-in with the Home UI fading out (see Map travel) |
 | **Drafting table** | Design work: `/work` filtered to Design, case studies whose primary tag is Design | Blueprint blue `#78aef5` / `#1c5ac2` | Faint fine grid like cutting-mat graph paper: 8px minor lines, 40px major lines, `--motif` | Hovering or focusing a project row draws its measurement redlines: the UI layer scoped to that row only (outline, size plate, padding dimensions) | Content drops into registration: `translate(−6px, −6px) → 0`, opacity 0 → 1, 320ms ease-out, while four 12px registration crosshairs at the content corners fade in and out (decoration) |
 | **The editor** | Development: `/work` filtered to Development, case studies whose primary tag is Development | Cyan-teal `#4fc6bd` / `#0a7069` | Faint line numbers down the left page margin of long pages (md and up; the margin is too narrow below md) | Case study code panels show the real component, and a "View source" toggle (`aria-pressed`) on each section reveals the JSX behind the section you are reading, in a code panel under its heading | Lines in: the new content is revealed top to bottom in steps of one line height (`clip-path` with `steps()`), 360ms total. Whole lines, never characters: no typewriter |
 | **The network** | `/systems`, case studies whose primary tag is Systems | Steel blue-grey `#9db2c7` / `#45607a`. Signal green `#74c69d` / `#196b42` **only** for healthy / up states, always with a check icon and the word "Up" | A faint static topology map (nodes and links) in the outer margins | Interactive architecture diagram: each node is a focusable button; hover or focus highlights its links and shows a spec card (OS, role, ports). Optional slow packet along one route (6px square, 4s per pass), paused on hover and focus, with a visible "Pause animation" button (WCAG 2.2.2), removed under reduced motion | Connects in along the diagram lines: content reveals from the left edge (`clip-path: inset(0 100% 0 0) → inset(0)`), 380ms ease-out |
 | **The vault** | `/security`, case studies whose primary tag is Security | Amber `#e8ad4a` / `#8a5300`. Muted severity red `#ec8a83` / `#b02f27` **only** for Critical / High labels, always text + icon | Faint redaction bars in the outer margins, and a document-classification line at the top of the page ("Classification: Public · Portfolio record · Updated <date>") in small text-muted type | Write-ups start with key details redacted by solid bars. A "Declassify" button (`aria-pressed`) per write-up reveals them. The bars are `aria-hidden` overlays on the real text, so screen readers always get the full text. Severity: text + icon + color | Unlock: a single 1px accent scan line passes top to bottom while the content clips in behind it, 360ms ease-out |
 | **The workbench** | `/about` | Warm off-white `#e6dccb` / `#5f5140`, used as the highlight | None: the calmest page, so the person stands out | "git log of me" (see below). Below it, "How I work" is a horizontal sequence of the five steps. It fills step by step as the reader scrolls it into view or tabs through it: each reached step gets a filled square and the accent rule under it. This is the one scroll-linked element on the site, and it changes state rather than moving anything | The default directional slide |
+| **Off duty** | `/hobbies` | Rose `#f095b4` / `#a8335e` | A faint field-notebook dot grid (2px squares every 24px, `--motif`) in the outer margins, not tied to any one hobby | Achievements with a place become pins on the map; selecting the achievement in the list, or its pin, flies the map there; choosing a hobby fits the map to all its pins (see Off duty below) | The default directional slide |
 | **The handshake** | `/contact` | Blueprint blue `#78aef5` / `#1c5ac2` | None | The three-step handshake form, beside a "key card" (see below) | The default directional slide |
 
 **How flavor and direction combine.** The exit is always the directional slide (old content leaves along the grid axis in nav order, 240ms), so pages still feel like neighbours on one sheet. The destination theme decides the enter. The project morph (`morph`, `morph-back`) overrides both, whatever the themes.
@@ -674,6 +706,18 @@ Layout at lg: the form in columns 1–5 and the key card in columns 6–8, so th
 - **Key card:** surface-1, 1px border-strong, radius md: the email as plain selectable text, PGP fingerprint in grouped 4-character blocks (tabular), then GitHub, LinkedIn, TryHackMe, HackTheBox. Each row has a copy button ("Copy email address", "Copy PGP fingerprint", "Copy GitHub URL"...) that announces "Copied" in a polite live region.
 
 **`/api/contact` (the only server code).** POST only; accepts JSON or form-encoded. zod schema with trimmed, length-limited fields and a fixed topic enum. Honeypot check. Rate limit: 5 requests per IP per 10 minutes, kept in memory (best effort: it resets per server instance; a shared store such as Upstash is the upgrade if abuse appears). Sends with a server-side `fetch` to the Resend API using `RESEND_API_KEY`, to `CONTACT_TO_EMAIL`, with the visitor's email as `reply_to` and the message as plain text only. Responses are JSON with generic messages (`{ ok: true }`, `{ error: "invalid", fields: [...] }`, `{ error: "rate_limited" }`, `{ error: "not_configured" }`, `{ error: "failed" }`); field errors name the field and the rule, never echo input. Logs record outcome and status only, never names, emails or bodies. CSP: unchanged (`connect-src 'self'` already covers `/api/contact`; Resend is called from the server).
+
+### Off duty: Hobbies (`/hobbies`)
+
+Theme: Off duty (rose accent, dot-grid motif in the outer margins). Content: `hobbies` in `content/site.ts` (see BRIEF). Reading column 1–8; at lg the map's pins live in columns 9–12.
+
+- **Intro:** `h1` "Hobbies", the location line (`Hobbies · Eilat, Israel · 29.56° N · 34.95° E`), one lead sentence.
+- **Hobby filter:** `div role="group" aria-label="Show hobbies"` with toggle buttons: "All" plus one per hobby (filter-button style, `aria-pressed`, filled/hollow square, 44px). Single select. A visible small text-muted line and a polite live region say "Showing 2 achievements in Hiking" / "Showing all 3 hobbies, 5 achievements". Choosing a hobby fits the map to all its located achievements (`fitExtent` into the pin area); "All" returns to Eilat.
+- **Hobby section:** each hobby is a `<section aria-labelledby>` with an `h2` (headline), "Since 2015" (small, text-muted, when `since` is set) and the description (body, max 60ch).
+- **Achievements:** a `<ul>` sorted newest first (dates in `content/site.ts`; sorted at build). Each `<li>` has an `h3` containing a `<button aria-expanded aria-controls>`: title (title type), then the date (`<time>`, small, text-muted) and, when located, a place line (small, text-muted, map-pin icon + "Mount Hermon · 33.42° N · 35.86° E"). Below the button, always visible: the stats as a `<dl>` in a row (label small text-muted, value label type, `tabular-nums`). Expanded: the full description (body), an optional photo (16:10 frame, radius md, alt; placeholder frame until real) and an optional link named by its destination. Panel height animation 200ms; instant under reduced motion.
+- **Selecting a located achievement** (expanding it, or focusing its button for 400ms) flies the map to its location and highlights its pin. The place line already carries the coordinates as text, so nothing extra is announced.
+- **Pins (lg and up only):** a pin layer above the map and below `main`'s content, confined to columns 9–12 (the map is fitted so every pin lands there). Each pin is an absolutely positioned `<button tabindex="-1" aria-hidden="true">` (pointer only; the list is the keyboard and screen-reader route), 24×24 hit area, drawn as a 10px square with a 1px text-color edge, filled with the accent when active. Clicking a pin expands its achievement in the list, scrolls it into view and moves focus to its button. Below lg there are no pins (the map is too faint and too covered to be useful there).
+- **Reduced motion:** the map jumps; panels open instantly.
 
 ### The vault: Break in to get my CV
 
@@ -783,6 +827,14 @@ WCAG 2.x contrast of each accent against every surface. Requirements: text 4.5:1
 | Amber (The vault) | 9.25 / 8.65 / 8.00 / 7.22 | 7.22 | 5.84 / 6.33 / 5.49 / 5.05 | 5.05 |
 | Severity red (Security, Critical / High only) | 7.51 / 7.03 / 6.49 / 5.86 | 5.86 | 5.91 / 6.40 / 5.55 / 5.11 | 5.11 |
 | Warm (The workbench) | 13.61 / 12.74 / 11.78 / 10.63 | 10.63 | 7.08 / 7.67 / 6.65 / 6.12 | 6.12 |
+| Rose (Off duty) `#f095b4` / `#a8335e` | 8.50 / 7.96 / 7.36 / 6.64 | 6.64 | 5.87 / 6.36 / 5.52 / 5.08 | 5.08 |
+| map-line `#334050` / `#c3cbd5` (decorative) | 1.75 / 1.64 / 1.52 / 1.37 | — | 1.51 / 1.64 / 1.42 / 1.31 | — |
+| map-grid `#1d2531` / `#e3e7ec` (decorative) | 1.20 / 1.12 / 1.04 / 1.07 | — | 1.15 / 1.24 / 1.08 / 1.01 | — |
+| Degree labels and coordinates: text-muted | 6.35 / 5.94 / 5.49 / 4.96 | 4.96 | 6.06 / 6.56 / 5.69 / 5.24 | 5.24 |
+
+**Off duty accent.** Rose was chosen over a sunset orange (`#f2a06b` / `#9c4310`, min 6.89 / 5.20) because orange sits next to the vault's amber in both themes, and over coral, which reads as the severity red. Rose is the only pink on the site and stays clear of violet (hue ≈ 340°).
+
+Map lines are decorative: on Home they are at most 1.75:1; on section pages the canvas is at 0.55 opacity, so at most ≈1.3:1, the motif limit. Degree labels and the coordinates line are informative text and use text-muted, which passes 4.5:1 everywhere.
 
 Light-mode signal green was first drafted as `#1f7a4c`, which fails on surface-3 (4.25:1). It is `#196b42` instead.
 
@@ -835,7 +887,7 @@ General rules for all three layers:
 
 ## Motion
 
-A motion system with **two parts**: (1) connected page transitions, which make the site one continuous sheet, and (2) the film drawing itself in. Everything else stays still. Nothing animates because the page scrolled.
+A motion system with **three parts**: (1) connected page transitions, which make the site one continuous sheet, (2) map travel, the geo layer flying between places, and (3) the film drawing itself in. Everything else stays still. Nothing animates because the page scrolled.
 
 ### Page transitions
 
@@ -849,11 +901,13 @@ The navigation type decides the animation:
 
 | Type | When | Result |
 |---|---|---|
-| `nav-forward` | Target is to the right in nav order (Home < Work < Security < Systems < About < Contact < Accessibility) | Content slides left |
+| `nav-forward` | Target is to the right in nav order (Home < Work < Security < Systems < About < Hobbies < Contact < Accessibility) | Content slides left |
 | `nav-back` | Target is to the left in nav order | Content slides right |
 | `morph` | A project row (on `/work` or a Systems level), or Previous / Next opens a case study | Row morphs into the header |
 | `morph-back` | A case study goes back to the list or Home | Header morphs back into the row |
 | `zoom-in` / `zoom-out` / `zoom-jump` | Moving between Systems stack levels, or from a case study's stack strip to a level | See Descend the stack |
+| `map-enter` | Home → any page | Home UI fades out while the map zooms in on the point; then the page fades in (see Map travel) |
+| `map-exit` | Any page → Home | The page fades out while the map pulls back to the resting view; the Home UI fades in |
 
 Types are attached with `<Link transitionTypes>` (Next 16.4 passes them to `React.addTransitionType`). Every navigation also carries `to-<theme>` so the destination theme can choose the enter animation; React joins the classes of all matching types. Back and Forward (popstate) carry no types, so a popstate listener computes the same type from the previous and next URL and sets `html[data-nav]` and `html[data-enter]`; ViewTransitions without a matching type use their `default` class, which the CSS keys off those attributes. React also completes updates made *during* a trusted popstate event synchronously, with no view transition (so scroll restoration and native back gestures work), so the listener stops the real event in the capture phase and replays it to Next.js on the next task, where React runs it as a normal transition. Under reduced motion, or without View Transitions, the event passes straight through and Back is an instant swap.
 
@@ -881,7 +935,26 @@ Back and Forward buttons get their type from the same nav-order comparison, so t
 
 `morph-back` is the exact reverse: the header shrinks back into its row, the case study fades out over 250ms, and the list rises back in (`translateY(24px → 0)`, opacity 0 → 1, 280ms from 160ms).
 
-**What doesn't move:** the header and Inspect control (persistent chrome); the grid lines (they are the sheet); headings inside the new page (one entrance per container: the page carries them); the footer (part of the page snapshot).
+**What doesn't move:** the header and Inspect control (persistent chrome); the geo layer's elements as elements (the canvases keep drawing live through the transition; only their content travels); the grid lines (they are the sheet); headings inside the new page (one entrance per container: the page carries them); the footer (part of the page snapshot).
+
+### Map travel
+
+The camera is `{ lon, lat, zoom }`. A flight from A to B:
+- **Centre** follows the great circle: `geoInterpolate(A, B)(e(t))`. The globe's rotation follows the same interpolator, so both stay in step.
+- **Zoom** scales with distance `d` (great-circle angle): `zoom(t) = lerp(zA, zB, e(t)) / (1 + k · sin(π · e(t)))`, with `k = clamp(d / 40°, 0, 3)`: long journeys pull out (up to 4× wider at mid-flight) and come back in; short ones (Jerusalem ↔ Eilat, d ≈ 2.2°) barely pull out and instead end at a regional zoom where the 300km hop crosses about a third of the screen. When A equals B (About and Contact from Home's resting view), the flight is a zoom from the regional view to city level, so the movement is always visible.
+- **Timing:** 700ms, `ease-in-out` (`cubic-bezier(0.65, 0, 0.35, 1)`). The coordinates line counts with the same curve, updated every frame, rounded to 2 decimals.
+- **Interruptible:** a new target starts a new flight from the current camera, with the remaining time of the old one discarded. Flights are never queued. Hover targets are debounced by 60ms so sweeping the pointer down the menu doesn't start six flights.
+- **Hover drift back:** leaving a menu item (pointer leave and focus leaving the menu) flies back to the resting point after 150ms, unless another item takes over.
+
+| Flight | Lead | Duration | Relationship |
+|---|---|---|---|
+| Home hover / focus preview | Map centre + zoom; globe rotation; coordinates count | 700ms | Together; the card fades in at 120ms |
+| Home → section (`map-enter`) | Map zooms to `zoom × 2.5` on the point; Home UI opacity 1 → 0 over 240ms (ease-in) | 600ms | The page enters from 280ms (opacity 0 → 1, 320ms ease-out); the map then eases to the section framing (point in columns 9–12, 0.55 opacity) over the next 400ms |
+| Section → section | Map flies to the new place | 700ms | Together with the content slide (360ms); the slide finishes first, the map lands after |
+| Section → Home (`map-exit`) | Map flies back to the resting view, opacity 0.55 → 1 | 600ms | The page fades out over 240ms; the Home UI fades in from 200ms over 320ms |
+| Idle globe turn (Home only) | Globe rotates 6°/s west to east | Continuous | Pauses while the pointer or focus is in the menu; "Pause globe" stops it; not on section pages |
+
+Flights run on the canvas, outside the view transition; the page transition never waits for a flight, and a click during a flight navigates at once.
 
 ### Tokens
 
@@ -934,8 +1007,13 @@ Every animation has a reduced form, and every reduced form is the instant end st
 | Chevron rotate / panel height | Instant |
 | Menu panel / terminal open and close | Instant |
 | Smooth scrolling to anchors | `scroll-behavior: auto` |
-| Page slide (section → section) | Instant page swap |
-| Project morph and its reverse | Instant page swap |
+| Page slide (section → section) | 120ms crossfade |
+| Project morph and its reverse | 120ms crossfade |
+| Map flights (hover, navigation, pins) | The map and globe jump to the target in one frame |
+| Coordinates count-up | The new values appear at once |
+| Home → section zoom, section → Home | 120ms crossfade; the map jumps |
+| Idle globe turn | Not running; the globe faces the current point |
+| Menu bracket movement, description card fade | Instant |
 | Nav indicator slide | Moves instantly |
 | Theme crossfade | Instant |
 | Stack zoom in / out / jump | Instant swap with a 120ms crossfade |
@@ -981,6 +1059,15 @@ Target: WCAG 2.2 AA, which also satisfies IS 5568. Where accessibility and appea
 | Shortcut toggle | `button` | "Keyboard shortcut for terminal" | `aria-pressed` |
 | Copy email | `button` | "Copy email address" | "Email copied" (polite) |
 | Case study pager | `nav` | "Case studies" | Links named "Previous case study: X" |
+| Home menu | `nav` | "Sections" | List of six links (with JS below md: buttons with `aria-expanded`); each `aria-describedby` its description card |
+| Coordinates line | `p` | n/a | Plain text, never a live region |
+| "?" button | `button` | "About this site" | Opens the dialog; `aria-haspopup="dialog"` |
+| "?" dialog | `dialog` (modal) | "How this site works" (`aria-labelledby` its `h2`) | Focus to the `h2` on open, back to "?" on close |
+| Pause globe | `button` | "Pause globe" | `aria-pressed` |
+| Map and globe canvases | `canvas` | n/a | `aria-hidden="true"` |
+| Hobby filter | `div role="group"` | "Show hobbies" | Each `button` `aria-pressed`; count in `aria-live="polite"` |
+| Achievement | `h3` > `button` | The achievement title | `aria-expanded`, `aria-controls` the story panel |
+| Return to map | `a` | "Return to map" | Icon `aria-hidden` |
 
 ### Navigation
 - After every route change, focus moves to the new page's `h1` (`tabindex="-1"`, `focus({ preventScroll: true })`), and the new page title is announced. Implementation: Next.js's built-in route announcer (an `aria-live` region that reads `document.title` on every client navigation; it is `assertive`, not polite) does the announcing. A second, polite region would make every title be read twice, so none is added.
@@ -1025,15 +1112,15 @@ Target: WCAG 2.2 AA, which also satisfies IS 5568. Where accessibility and appea
 - **Don't** add glow: no colored halos, `box-shadow` without offset, glowing borders or neon text shadows.
 - **Don't** use mesh gradients, gradient text or any decorative gradient.
 - **Don't** use stock photos. Use real screenshots or a hatched placeholder frame.
-- **Don't** add shader, WebGL, canvas-noise or animated backgrounds.
+- **Don't** add shader, WebGL, canvas-noise or animated backgrounds. The one exception is the geo layer: 2D canvas line drawings of the map and globe that move only when travelling (user-started or navigation) and, on Home, a slow globe turn with a pause control. No other background moves.
 - **Don't** use all-caps text, including eyebrow labels above headings. There are no eyebrows at all.
 - **Don't** use mono outside Inspect, the legend, the terminal and code panels.
 - **Don't** use emoji, in content or as icons.
-- **Don't** append arrows (→, ↗, ›) to links. Only diagram edges have arrowheads.
+- **Don't** append or prepend arrows (→, ←, ↗, ›) to links. Only diagram edges have arrowheads. "Return to map" uses a small drawn globe icon instead.
 - **Don't** convey meaning with color alone.
 - **Don't** use fully rounded buttons, pills or circular icon buttons.
 - **Don't** build grids of same-size icon + heading + text cards, nest cards, or put side stripes (a colored bar down one edge) on any box.
-- **Don't** fade sections up on scroll, add parallax or scroll-jack. The draw-in is the only authored motion.
+- **Don't** fade sections up on scroll, add parallax or scroll-jack. The authored motion is the page transitions, map travel and the draw-in.
 - **Don't** number sections. The exceptions are How I work (research → design → build → secure → test) and project numbers (the order Previous / Next walks), where the number carries information.
 - **Don't** use logo walls in the Toolbox. Tools are grouped text lists.
 - **Don't** let the brand show through Linear's or Vercel's clothes: no lavender accent, black pill CTAs, Geist, mesh hero or near-black `#010102` ground.
