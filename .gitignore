@@ -15,3 +15,6 @@ next-env.d.ts
 # Local screenshots and skill caches
 shots/
 .taste-skill/
+
+# Downloaded source data (baked outputs in public/geo are committed)
+scripts/data/

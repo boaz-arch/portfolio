@@ -26,7 +26,9 @@ type ReplayEvent = PopStateEvent & { __vtReplay?: true };
 export function RouteEffects() {
   const pathname = usePathname();
   const previous = useRef(pathname);
-  const first = useRef(true);
+  // The path whose h1 was last handled. Starts at the first page, so first load (and React's
+  // dev-only second effect run) never moves focus; only a real change of path does.
+  const handled = useRef(pathname);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -73,10 +75,8 @@ export function RouteEffects() {
     // A travel sequence hid the old page; the new one is in place, so let it fade in.
     travelArrived();
 
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (handled.current === pathname) return;
+    handled.current = pathname;
 
     // Clear the popstate hints once the new page is in place.
     const clearHints = setTimeout(() => {

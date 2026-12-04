@@ -9,6 +9,7 @@ import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wr
 import { targetForPath } from "@/lib/geo/targets";
 import { useGlobePaused } from "@/lib/geo/globe-pause";
 import { recordFrame, setGeoData } from "@/lib/geo/stats";
+import { decode, type Encoded } from "@/lib/geo/decode";
 
 /**
  * The geo layer (DESIGN.md: Geo layer). One persistent layer in the root
@@ -21,7 +22,10 @@ import { recordFrame, setGeoData } from "@/lib/geo/stats";
  * turn); otherwise nothing runs. Geo data loads after first paint.
  */
 
-type GeoData = { box: [number, number, number, number]; outer: number[][][]; inner: number[][][]; detail: number[][][] };
+type Lines = number[][][];
+/** Decoded world.json (scripts/build-geo.mjs): coast layers, lakes (no rivers) and the globe's coarse set. */
+type GeoData = { box: [number, number, number, number]; outer: Lines; inner: Lines; detail: Lines; lakes: Lines; globe: Lines; globeLakes: Lines };
+type RawGeo = { box: [number, number, number, number] } & Record<"outer" | "inner" | "detail" | "lakes" | "globe" | "globeLakes", Encoded>;
 type Colors = {
   line: string;
   grid: string;
@@ -169,10 +173,18 @@ export function GeoLayer() {
     let cancelled = false;
     const load = () =>
       fetch(DATA_URL)
-        .then((r) => r.json() as Promise<GeoData>)
-        .then((d) => {
+        .then((r) => r.json() as Promise<RawGeo>)
+        .then((raw) => {
           if (cancelled) return;
-          data.current = d;
+          data.current = {
+            box: raw.box,
+            outer: decode(raw.outer),
+            inner: decode(raw.inner),
+            detail: decode(raw.detail),
+            lakes: decode(raw.lakes),
+            globe: decode(raw.globe),
+            globeLakes: decode(raw.globeLakes),
+          };
           setGeoData(DATA_URL);
           draw();
         })
@@ -303,13 +315,14 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
   }
   ctx.stroke();
 
-  // Coastlines: 110m everywhere; 50m inside the Israel box when zoomed in close.
+  // Coastlines: 50m everywhere; 10m inside the Israel box when zoomed in close. Lakes as outlines (no rivers).
   if (data) {
     ctx.strokeStyle = col.line;
     ctx.lineJoin = "round";
     ctx.beginPath();
     path(multi(data.outer));
     path(multi(cam.zoom >= DETAIL_ZOOM ? data.detail : data.inner));
+    path(multi(data.lakes));
     ctx.stroke();
   }
 
@@ -412,8 +425,8 @@ function drawGlobe(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: num
   if (data) {
     ctx.strokeStyle = col.globeLine;
     ctx.beginPath();
-    path(multi(data.outer));
-    path(multi(data.inner));
+    path(multi(data.globe));
+    path(multi(data.globeLakes));
     ctx.stroke();
   }
 
