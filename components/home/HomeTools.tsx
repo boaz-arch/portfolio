@@ -2,6 +2,8 @@
 
 import { InspectControl } from "@/components/inspect/InspectControl";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { TransitionLink } from "@/components/nav/TransitionLink";
+import { AccessibilityIcon } from "@/components/icons";
 import { FooterTools } from "@/components/layout/FooterTools";
 import { setGlobePaused, useGlobePaused } from "@/lib/geo/globe-pause";
 
@@ -21,6 +23,13 @@ export function HomeTools() {
     >
       <InspectControl variant="compact" />
       <ThemeToggle />
+      <TransitionLink
+        href="/accessibility"
+        className="inline-flex size-11 items-center justify-center rounded-sm text-text-secondary transition-colors duration-(--dur-fast) ease-out hover:bg-surface-1 hover:text-text"
+      >
+        <AccessibilityIcon size={20} />
+        <span className="sr-only">Accessibility statement</span>
+      </TransitionLink>
       <button
         type="button"
         aria-pressed={paused}
