@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { site, disciplines } from "@/content/site";
+import { site, disciplines, visibleProjects, statusText } from "@/content/site";
 import { NAV, clean, sectionOf, stackDepth } from "@/lib/routes";
 import { projectNumber } from "@/content/site";
 
@@ -189,14 +189,14 @@ export const COMMANDS: Record<string, Command> = {
     help: "Every project, numbered",
     run: (_a, ctx) => (
       <ol>
-        {site.projects.map((p) => (
+        {visibleProjects().map((p) => (
           <li key={p.slug} className="grid grid-cols-[4ch_1fr] gap-x-2">
             <span className="text-text-muted tabular-nums">{projectNumber(p.slug)}</span>
             <span>
               {ctx.link(`/work/${p.slug}`, p.title)}
               <span className="text-text-secondary">
                 {" "}
-                · {p.tags.map((t) => disciplines.find((d) => d.id === t)?.label).join(", ")} · {p.outcome}
+                · {p.tags.map((t) => disciplines.find((d) => d.id === t)?.label).join(", ")} · {statusText(p) ?? p.outcome}
               </span>
             </span>
           </li>
@@ -216,7 +216,7 @@ export const COMMANDS: Record<string, Command> = {
     help: "Open a project's case study",
     run: (args, ctx) => {
       const q = (args[0] ?? "").toLowerCase();
-      const p = site.projects.find((x, i) => x.slug === q || String(i + 1) === q.replace(/^0+/, "") || projectNumber(x.slug) === q);
+      const p = visibleProjects().find((x) => x.slug === q || projectNumber(x.slug) === q.padStart(2, "0"));
       if (!p) return <p>No project &quot;{args[0] ?? ""}&quot;. Try &apos;projects&apos; for the list.</p>;
       ctx.navigate(`/work/${p.slug}`);
       return <p>Opening {p.title}…</p>;
@@ -398,7 +398,7 @@ export function complete(input: string): string[] {
     cmd === "cd"
       ? [...Object.keys(PAGES).filter((p) => p !== "home"), ".."]
       : cmd === "open"
-        ? site.projects.map((p) => p.slug)
+        ? visibleProjects().map((p) => p.slug)
         : cmd === "systems"
           ? LEVELS
           : cmd === "theme"

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { site } from "@/content/site";
+import { site, visibleProjects } from "@/content/site";
 import { WorkList } from "@/components/work/WorkList";
 import { LocationLine } from "@/components/ui/LocationLine";
 
@@ -21,7 +21,7 @@ export default function WorkPage() {
           </p>
         </div>
         <div className="col-full mt-12 grid grid-cols-subgrid lg:col-span-8">
-          <WorkList projects={site.projects} />
+          <WorkList projects={visibleProjects()} />
         </div>
       </div>
     </div>

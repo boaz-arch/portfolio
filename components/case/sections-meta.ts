@@ -6,4 +6,6 @@ export const CASE_SECTIONS = [
   { id: "system-architecture", title: "System architecture", fn: "CaseArchitecture", lens: "systems" },
   { id: "security", title: "Security", fn: "CaseSecurity", lens: "security" },
   { id: "outcome", title: "Outcome", fn: "CaseOutcome", lens: null },
+  // In-progress projects show the build log in place of the outcome (BRIEF.md: Project status).
+  { id: "build-log", title: "Build log", fn: "CaseBuildLog", lens: null },
 ] as const;

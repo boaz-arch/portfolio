@@ -4,6 +4,7 @@ import { ViewTransition } from "react";
 import { LocationLine } from "@/components/ui/LocationLine";
 import { projectNumber, stackLevels, type CaseStudy, type Project } from "@/content/site";
 import { TagList } from "@/components/ui/Tag";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TransitionLink } from "@/components/nav/TransitionLink";
 import { CASE_SECTIONS } from "@/components/case/sections-meta";
 
@@ -31,6 +32,7 @@ export function CaseHeader({ project, cs }: { project: Project; cs: CaseStudy })
               </h1>
             </ViewTransition>
             <LocationLine id="work" />
+            <StatusBadge item={project} className="mt-3" />
             <p className="mt-4 text-lead text-text-secondary">{cs.lead}</p>
           </div>
           <div className="col-text">
@@ -67,7 +69,7 @@ export function CaseHeader({ project, cs }: { project: Project; cs: CaseStudy })
 
           <nav aria-label="On this page" className="col-text mt-2 border-t border-border pt-6">
             <ul className="flex flex-wrap gap-x-6 gap-y-1">
-              {CASE_SECTIONS.map((s) => (
+              {CASE_SECTIONS.filter((s) => (project.status === "in-progress" ? s.id !== "outcome" : s.id !== "build-log")).map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-label text-text-secondary underline hover:text-text">
                     {s.title}

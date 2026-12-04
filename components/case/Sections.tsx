@@ -1,4 +1,4 @@
-import type { CaseStudy } from "@/content/site";
+import type { CaseStudy, Project } from "@/content/site";
 import { FlowDiagram } from "@/components/ui/FlowDiagram";
 import { CodePanel } from "@/components/ui/CodePanel";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
@@ -166,6 +166,34 @@ export function CaseOutcome({ cs, source }: SectionProps) {
           rows={cs.outcome.map((o) => [o.metric, o.before, o.after, o.method])}
           numeric={[1, 2]}
         />
+      </div>
+    </CaseSection>
+  );
+}
+
+/** In-progress projects: dated build log, newest first, in place of the outcome (DESIGN.md: Build log). */
+export function CaseBuildLog({ project }: { project: Project }) {
+  const log = [...(project.buildLog ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+  const p = project.progress;
+  return (
+    <CaseSection id="build-log">
+      <div className="col-text">
+        <ol className="relative space-y-6 border-l border-border-strong pl-6">
+          {log.map((e) => (
+            <li key={e.date + e.text} className="relative">
+              <span aria-hidden="true" className="absolute top-1.5 -left-[27px] size-1.5 bg-text-muted" />
+              <time dateTime={e.date} className="font-mono text-mono-annotation text-text-muted tabular-nums">
+                {e.date}
+              </time>
+              <p className="mt-1 text-body text-text">{e.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 text-small text-text-muted tabular-nums">
+          {project.startedAt ? <>Started <time dateTime={project.startedAt}>{project.startedAt}</time></> : null}
+          {project.startedAt && p ? " · " : null}
+          {p ? `${p.unit[0].toUpperCase()}${p.unit.slice(1)} ${p.current} of ${p.total}` : null}
+        </p>
       </div>
     </CaseSection>
   );

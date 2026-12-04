@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { caseStudyFor, site } from "@/content/site";
+import { caseStudyFor, visibleProjects } from "@/content/site";
 import { themeFor } from "@/lib/routes";
 import { functionExcerpt } from "@/lib/source-excerpt";
 import { CaseHeader } from "@/components/case/CaseHeader";
@@ -9,6 +9,7 @@ import { LensScroll } from "@/components/case/LensScroll";
 import { CASE_SECTIONS } from "@/components/case/sections-meta";
 import {
   CaseArchitecture,
+  CaseBuildLog,
   CaseBuilt,
   CaseDecisions,
   CaseOutcome,
@@ -18,14 +19,15 @@ import {
 
 /** One case study page per project in content/site.ts. */
 export function generateStaticParams() {
-  return site.projects.map((p) => ({ slug: p.slug }));
+  // Planned projects have no page (they 404) unless the dev flag shows them.
+  return visibleProjects().map((p) => ({ slug: p.slug }));
 }
 
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const p = site.projects.find((x) => x.slug === slug);
+  const p = visibleProjects().find((x) => x.slug === slug);
   if (!p) return {};
   return { title: `${p.title}: case study`, description: p.summary };
 }
@@ -34,7 +36,7 @@ const SECTION_FILE = "components/case/Sections.tsx";
 
 export default async function CaseStudyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const all = site.projects;
+  const all = visibleProjects();
   const index = all.findIndex((p) => p.slug === slug);
   if (index === -1) notFound();
   const project = all[index];
@@ -55,7 +57,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
       <CaseBuilt cs={cs} source={s.CaseBuilt} />
       <CaseArchitecture cs={cs} source={s.CaseArchitecture} />
       <CaseSecurity cs={cs} source={s.CaseSecurity} />
-      <CaseOutcome cs={cs} source={s.CaseOutcome} />
+      {project.status === "in-progress" ? <CaseBuildLog project={project} /> : <CaseOutcome cs={cs} source={s.CaseOutcome} />}
       <ProjectPager prev={prev} next={next} />
       <LensScroll />
     </article>

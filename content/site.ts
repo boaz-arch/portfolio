@@ -71,7 +71,23 @@ export type ProjectLenses = {
   security?: { threat: string; protection: string };
 };
 
-export type Project = {
+/**
+ * Project status (BRIEF.md: Project status). Shipped shows normally; in progress
+ * shows a badge and a build log; planned is hidden from visitors (shown only with
+ * NEXT_PUBLIC_SHOW_PLANNED=1 in local builds).
+ */
+export type Status = "planned" | "in-progress" | "shipped";
+export type Progress = { current: number; total: number; unit: "week" | "stage" };
+export type BuildLogEntry = { date: string; text: string };
+export type StatusFields = {
+  status: Status;
+  progress?: Progress;
+  startedAt?: string;
+  shippedAt?: string;
+  buildLog?: BuildLogEntry[];
+};
+
+export type Project = StatusFields & {
   slug: string;
   title: string;
   summary: string;
@@ -150,6 +166,8 @@ export const site = {
   projects: [
     {
       slug: "placeholder-project-one",
+      status: "shipped",
+      shippedAt: "2026-10-01",
       title: "Placeholder: Project one",
       summary: "Placeholder: one line on what this product does and who it is for.",
       outcome: "Placeholder: one-line outcome with a number.",
@@ -295,6 +313,8 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-two",
+      status: "shipped",
+      shippedAt: "2026-06-15",
       title: "Placeholder: Project two",
       summary: "Placeholder: one line on a design-led project.",
       outcome: "Placeholder: one-line outcome with a number.",
@@ -309,6 +329,8 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-three",
+      status: "shipped",
+      shippedAt: "2026-03-20",
       title: "Placeholder: Project three",
       summary: "Placeholder: one line on a full-stack build.",
       outcome: "Placeholder: one-line outcome with a number.",
@@ -336,6 +358,15 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-four",
+      status: "in-progress",
+      progress: { current: 3, total: 4, unit: "week" },
+      startedAt: "2026-11-16",
+      buildLog: [
+        { date: "2026-12-07", text: "Placeholder: what got finished this week, in one or two lines." },
+        { date: "2026-11-30", text: "Placeholder: a decision made or a problem solved." },
+        { date: "2026-11-23", text: "Placeholder: first working version of the core piece." },
+        { date: "2026-11-16", text: "Placeholder: started; the goal and the plan in one line." },
+      ],
       title: "Placeholder: Project four",
       summary: "Placeholder: one line on an infrastructure project.",
       outcome: "Placeholder: one-line outcome with a number.",
@@ -367,6 +398,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-five",
+      status: "planned",
       title: "Placeholder: Project five",
       summary: "Placeholder: one line on a security assessment.",
       outcome: "Placeholder: one-line outcome with a number.",
@@ -591,8 +623,31 @@ export function isPlaceholder(text: string) {
 }
 
 /** Two-digit project number from its order in site.projects ("01"). */
+/** Planned items are shown only in local builds with NEXT_PUBLIC_SHOW_PLANNED=1. */
+export const showPlanned = process.env.NEXT_PUBLIC_SHOW_PLANNED === "1";
+
+/** Whether a visitor sees this item (BRIEF.md: Project status). */
+export function isVisible(item: { status: Status }) {
+  return item.status !== "planned" || showPlanned;
+}
+
+/** The projects a visitor sees, in content order. Every list, pager, pin and terminal command uses this. */
+export function visibleProjects(): Project[] {
+  return site.projects.filter(isVisible);
+}
+
+/** "01", "02", … counted among the visible projects only, so there are never gaps. "" if hidden. */
 export function projectNumber(slug: string) {
-  return String(site.projects.findIndex((p) => p.slug === slug) + 1).padStart(2, "0");
+  const i = visibleProjects().findIndex((p) => p.slug === slug);
+  return i === -1 ? "" : String(i + 1).padStart(2, "0");
+}
+
+/** "In progress · week 3 of 4" (or "Planned"); null for shipped. */
+export function statusText(item: StatusFields) {
+  if (item.status === "shipped") return null;
+  if (item.status === "planned") return "Planned";
+  const p = item.progress;
+  return p ? `In progress · ${p.unit} ${p.current} of ${p.total}` : "In progress";
 }
 
 /**

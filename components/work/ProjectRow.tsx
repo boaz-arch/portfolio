@@ -2,6 +2,7 @@
 
 import { ViewTransition } from "react";
 import { projectNumber, type Project } from "@/content/site";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TransitionLink } from "@/components/nav/TransitionLink";
 import { TagList } from "@/components/ui/Tag";
 import { PlaceholderFrame } from "@/components/ui/Placeholder";
@@ -74,6 +75,7 @@ export function ProjectRow({
               </TransitionLink>
             </ViewTransition>
           </Heading>
+          <StatusBadge item={project} className="self-start" />
           <p className="text-body text-text-secondary">{project.summary}</p>
           <ViewTransition name={`project-tags-${slug}`} share={SHARE} default="none">
             <div>

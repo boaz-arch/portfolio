@@ -1,4 +1,4 @@
-import { site, type Discipline, type Location } from "@/content/site";
+import { site, visibleProjects, type Discipline, type Location } from "@/content/site";
 
 /**
  * Route model shared by links, the popstate patch and the terminal:
@@ -50,7 +50,7 @@ export function orderOf(path: string) {
 export const isCaseStudy = (path: string) => /^\/work\/[^/]+$/.test(clean(path));
 
 export function projectBySlug(slug: string) {
-  return site.projects.find((p) => p.slug === slug);
+  return visibleProjects().find((p) => p.slug === slug);
 }
 
 /** Depth in the Systems stack: /systems = 0, /systems/internet = 1 … /systems/os = 6. */
