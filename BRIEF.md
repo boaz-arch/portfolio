@@ -44,9 +44,9 @@ Real routes, not one long page. Each page has its own `<title>`, one `<h1>` and 
 | `/security` | In order: the CV challenge (with the skip link first), write-ups, detection coverage (MITRE ATT&CK), practice (TryHackMe, HackTheBox, CTFs), certifications. See Security page below. |
 | `/systems` | Systems & infrastructure overview: the whole stack as a vertical depth gauge with an "Enter" button (see Descend the stack) |
 | `/systems/internet`, `/systems/edge`, `/systems/network`, `/systems/host`, `/systems/containers`, `/systems/os` | The six stack levels, one route each |
-| `/about` | "git log of me" (HEAD = now and what I'm looking for, commits as milestones, diff then ↔ now, certifications), How I work (research → design → build → secure → test, a real sequence, so numbering is OK here), Toolbox (grouped by area, no logo walls) |
-| `/hobbies` | Off duty: hobbies, each with its own achievements; located achievements are pins on the map (see Hobbies below) |
-| `/contact` | The handshake form plus a key card: email as plain text, PGP fingerprint, GitHub, LinkedIn, TryHackMe/HackTheBox |
+| `/about` | "git log of me" (HEAD = now and what I'm looking for, commits as milestones, diff then ↔ now, certifications once there are any), How I work (research → architect → prototype → design and refine → test every layer → launch, a real sequence, so numbering is OK here), Toolbox (grouped by area, no logo walls) |
+| `/hobbies` | Off duty: hobbies, each with its own achievements; located achievements are pins on the map, and a selected hike draws its trail on the map (see Hobbies below) |
+| `/contact` | The handshake form plus a key card: email as plain text, GitHub, and the PGP fingerprint, LinkedIn and TryHackMe/HackTheBox once each exists (rows without a value are hidden) |
 | `/accessibility` | Accessibility statement, linked from the header of every inner page and from Home's "?" dialog; also lists the credits (map data) |
 
 **Footer.** No page has a footer. The Accessibility statement link is in the header of every inner page (and in Home's "?" dialog); the Open terminal button is in the header; the terminal shortcut toggle is in the terminal itself and in Home's tools; the CV link is in the "?" dialog, the terminal, `/about` and `/security`. Home has no footer either. On Home the Accessibility statement link, the CV link, GitHub and LinkedIn live in the "?" dialog; the bottom-left tools (Open terminal, Inspect, theme, Pause globe, shortcut toggle) are plain controls, not a footer.
@@ -64,7 +64,7 @@ Each section is a real place. Locations live in `content/site.ts` as a `location
 | Systems | Canada: Toronto | 43.65° N, 79.38° W | [PLACEHOLDER city] |
 | About | Jerusalem, Israel | 31.78° N, 35.22° E | Final |
 | Hobbies | Eilat, Israel | 29.56° N, 34.95° E | Easy to change later |
-| Contact | Helsinki, Finland (until chosen) | 60.16° N, 24.93° E | [PLACEHOLDER location] |
+| Contact | Helsinki, Finland | 60.16° N, 24.93° E | Final |
 
 Section names stay the same; the location is the "where" of each. The places are edited by hand in **`content/locations.ts`** (one entry per section, six in total, with comments explaining every field). Pages with no section of their own (`/accessibility`, 404, the challenge page `/ops-7f3a`) use Home's resting view. Case studies (`/work/[slug]`) use Work's place; every Systems level uses Systems' place.
 
@@ -91,7 +91,7 @@ Home is the map (desktop layout; mobile below):
 - **Left column:** the section menu, a vertical list of large bracketed items: [ Work ] [ Security ] [ Systems ] [ About ] [ Hobbies ] [ Contact ] (shown in capitals by CSS; the brackets are `aria-hidden`). This list IS the main nav on Home: `<nav aria-label="Sections">` with a list of real links. There is no header bar on Home.
 - **Bottom right:** the globe.
 - **Bottom left:** small and quiet: "Open terminal" and the Inspect toggles (UI / Code / System), plus the theme toggle, Pause globe and the terminal shortcut toggle. Not a footer; Home has none.
-- **The "?" button** opens a small dialog: "How this site works" (the four sentences, updated to mention the map), the CV link, GitHub, LinkedIn and the Accessibility statement link. No photo on Home.
+- **The "?" button** opens a small dialog: "How this site works" (the four sentences, updated to mention the map), the CV link, GitHub, LinkedIn (once added) and the Accessibility statement link. No photo on Home.
 
 "How this site works" (3–4 sentences, `content/site.ts`): each section is a real place on the map (Work, Security, Systems, About, Hobbies, Contact), reached from the menu; the Inspect buttons show how any page is built; the terminal is a shortcut to everything; the Security page hides a challenge, and breaking in gets the CV.
 
@@ -116,12 +116,12 @@ Inspect on Home: UI = the grid, spacing and type redlines on the name, coordinat
 ### City maps on section pages
 
 Every section lives in its own city, shown at street level beside the content, the way `/work` does. Home stays the world map with the globe, unchanged.
-- **Cities:** one per location. Each entry in `content/locations.ts` gets `city: { name, lat, lon, bbox, zoom? }`, and the city is the section's own place (the client's hand-edited places win over earlier drafts): Work → Buccoo, Security → Chernyshevka, Systems → Toronto, About → Jerusalem, Hobbies → Eilat, Contact → Helsinki (until chosen). `/accessibility`, `/ops-7f3a` and 404 have no city and keep the world view.
+- **Cities:** one per location. Each entry in `content/locations.ts` gets `city: { name, lat, lon, bbox, zoom? }`, and the city is the section's own place (the client's hand-edited places win over earlier drafts): Work → Buccoo, Security → Chernyshevka, Systems → Toronto, About → Jerusalem, Hobbies → Eilat, Contact → Helsinki. `/accessibility`, `/ops-7f3a` and 404 have no city and keep the world view.
 - **Layout from 1024px:** the city map fills the right side of the page (columns 7–12, from under the header to the bottom of the viewport, behind nothing) at full strength, and the page content sits on the left (columns 1–6) on a solid page-background panel, so text never sits on the map. Pages that need full width keep their content full width with the city as a faint layer behind: Systems level pages and case studies. The ATT&CK table on `/security` stays inside the panel and scrolls within itself.
 - **Below 1024px:** the city is a strip at the top of the page (30% of the viewport height, under the header), content below; the strip scrolls away with the page. This applies to every page with a city, including Systems levels and case studies.
-- **What the map shows:** streets (main and fainter minor), coastline and water, parks, and a few place names (English where OSM has them), in the light and dark theme greys. No section accents on the map. No pins, project labels or interactive markers on any page except Work's and Hobbies' pins (both neutral, pointer shortcuts only; specified with each page).
+- **What the map shows:** streets (main and fainter minor), coastline and water, parks, and a few place names (English where OSM has them), in the light and dark theme greys. No section accents on the map, with one exception: the hike line on Hobbies (see Hobbies → Trail map). No pins, project labels or interactive markers on any page except Work's and Hobbies' pins (both neutral, pointer shortcuts only; specified with each page).
 - **Decorative:** canvas `aria-hidden`, nothing on it focusable; the city name and coordinates are text in the page's location line.
-- **Transitions:** Home → section flies from the world to the city and zooms to street level, then the content appears. Section → section zooms out from the city, flies, and zooms into the next city; short hops (Jerusalem ↔ Eilat) only pull out to the regional view, long ones further. Within a section (Systems levels, case studies, write-ups) the city stays; it may pan or zoom in, but never pulls out to the world. The one exception is Hobbies: its achievements happen anywhere, so selecting one flies the map to its place (a regional view when it is outside Eilat), choosing a hobby fits its places, and "All" returns to Eilat. Reduced motion: an instant swap to the new city, no flight.
+- **Transitions:** Home → section flies from the world to the city and zooms to street level, then the content appears. Section → section zooms out from the city, flies, and zooms into the next city; short hops (Jerusalem ↔ Eilat) only pull out to the regional view, long ones further. Within a section (Systems levels, case studies, write-ups) the city stays; it may pan or zoom in, but never pulls out to the world. The one exception is Hobbies: its achievements happen anywhere, so selecting one flies the map to its place (a regional view when it is outside Eilat), choosing a hobby fits its places, selecting a hike fits its whole trail and draws it, and "All" returns to Eilat. Reduced motion: an instant swap to the new city, no flight.
 - **Data:** `scripts/bake-city.mjs` bakes every city (`public/geo/cities/<id>.json`, < 250 KB each), committed and self-hosted; no runtime fetches to anyone else, CSP unchanged. Only the current city's file loads; the destination city's file is prefetched on hover or focus of its nav link and during the flight.
 - **Attribution:** "Map data © OpenStreetMap contributors" as one small line at the end of every page that shows a city (a plain paragraph, not a footer landmark: the site has no footer), and on `/accessibility`.
 - **Inspect:** on split pages the right side is map, so UI and Code labels go to the legend (as on `/work` and Systems levels).
@@ -142,7 +142,7 @@ Each subject feels like its own world while the site stays one system: same font
 - **Systems, "The network"** (`/systems`): steel blue-grey, with a soft signal green only for healthy/up states, never as a general accent (no hacker look). Motif: a faint static topology map. Signature: an interactive architecture diagram; hover/focus a node to highlight its connections and show specs (OS, role, ports). Optional slow packet along one route, paused on hover and removed under reduced motion. Transition: the new page connects in along the diagram lines.
 - **Security, "The vault"** (`/security`): amber, with a muted red only for severity labels (critical/high). Motif: faint redaction bars and a document-classification header like a declassified report. Signature: write-ups start with key details redacted; "Declassify" (click or keyboard) reveals them. Severity as text + icon + color. Screen readers always get the full text; redaction is visual only. Transition: content unlocks with a short scan line passing over it.
 - **About, "The workbench"** (`/about`): warm neutral (the off-white of the text, used as a highlight). No motif. Signature: "How I work" is a horizontal sequence that fills step by step as you scroll or tab through it.
-- **Hobbies, "Off duty"** (`/hobbies`): a warm rose accent, distinct from every other section (see DESIGN.md for values and contrast). Motif: a faint field-notebook dot grid in the outer margins (decorative, not tied to any one hobby). Signature: achievements with a place are pins on the map; selecting an achievement in the list (or its pin) flies the map there. Transition: the default directional slide.
+- **Hobbies, "Off duty"** (`/hobbies`): a warm rose accent, distinct from every other section (see DESIGN.md for values and contrast). Motif: a faint field-notebook dot grid in the outer margins (decorative, not tied to any one hobby). Signature: achievements with a place are pins on the map; selecting an achievement in the list (or its pin) flies the map there; a hike draws its trail. Transition: the default directional slide.
 - **Contact, "The handshake"** (`/contact`): blueprint blue. Signature: the PGP fingerprint and email shown as a "key card"; copy buttons confirm with a live "Copied" announcement.
 
 Rules for all themes:
@@ -161,14 +161,17 @@ Rules for all themes:
 - A "Diff: then ↔ now" toggle shows skills as a before/after comparison: two columns on desktop, stacked on mobile, changed lines marked.
 - Branch lines on the left connect the commits (decorative SVG, `aria-hidden`). Where the path forked (design → development → security), the history shows a merge, labeled in text.
 - "How I work" and the toolbox stay on this page, below the log.
-- Content: `aboutLog: { hash, date, message, story, photo?, alt?, added[] }[]`, plus `head` and `skillsThen[]` / `skillsNow[]` in `content/site.ts`. Placeholders marked [PLACEHOLDER].
+- Content: `aboutLog: { hash, date, message, story, photo?, alt?, link?, added[], lane?, merge? }[]`, plus `head` and `skillsThen[]` / `skillsNow[]` in `content/site.ts`. `merge` is the merge line in text ("Merge: hands-on IT into Computer Science"), shown with the commit's own message. A commit with no added skills shows no diff lines. Placeholders marked [PLACEHOLDER].
+- HEAD also lists the languages I speak (Hebrew, English); the Toolbox's "Languages" are programming languages.
 - A real `<ol>` of commits, each with a heading. Hashes in mono (allowed as code text). Reduced motion: commits expand instantly.
 
 ## Hobbies: "Off duty" (`/hobbies`)
 
 - Content in `content/site.ts`. Hobbies are general and each holds its own achievements:
-  - `hobbies: { id, name, description, since?, icon?, achievements: Achievement[] }[]`
-  - `Achievement: { id, title, date, description (2–4 sentences), photo?, alt?, link?, stats?: { label, value }[], location?: { name, lat, lon } }`
+  - `hobbies: { id, name, description, since?, icon?, specialties?: string[], next?: { text, route? }, achievements: Achievement[] }[]`
+  - `Achievement: { id, title, date, period?, description? (2–4 sentences), photo?, alt?, link?, stats?: { label, value }[], location?: { name, lat, lon }, route?: Route, completions?: { time, with, fastest? }[] }`
+  - `date` is the sort key and the `<time>`; `period` ("2025–2026") is shown instead when a hike spans years. Equal dates keep content order.
+  - `Route: { id, source: 'osm' | 'gpx', start: { name, lat, lon }, end: { name, lat, lon } }`. A hike done several times is one achievement with one route and its `completions`.
   - `stats` are free-form so they fit any hobby (hiking: "Distance: 62 km"; a race: "Time: 3:42:10"; a CTF: "Rank: 12th of 300").
   - Placeholders marked [PLACEHOLDER]: three example hobbies (hiking plus two unrelated ones) with 1–2 achievements each.
 - Layout: each hobby is a section with an `h2`, a short description and its achievements as a real list, newest first, each with an `h3`. Each achievement expands with a button (`aria-expanded`) for the full story and photo.
@@ -176,6 +179,21 @@ Rules for all themes:
 - Stats are text with labels, in tabular numbers (a `<dl>`).
 - Map tie-in: achievements with a `location` get a pin on the background map; selecting the achievement (or its pin) flies the map there. Achievements without a location have no pin. Choosing a hobby in the filter shows all of its pins (the map fits them). Pins are mirrored by the HTML lists; the list is the keyboard and screen-reader route.
 - Reduced motion: the map fades and shifts instead of flying; content appears instantly.
+
+### Trail map (hikes on `/hobbies`)
+
+- **Selecting a hike** (its row's expand button, or its pin) pulls the map out from Eilat's street level, fits the whole trail into the map area (with padding), then draws the route as a line from start to finish (about 1.2s, ease-in-out, the stroke traced along the path). Start and finish get small markers; their names are text in the hike's card ("Eilat → Timna Park").
+- The line is the one section accent on any map: the Hobbies accent at full strength, on top of the map dimmed under it; the rest of the map stays quiet.
+- Selecting another hike flies straight to the next trail (no return to Eilat in between) and draws its line. Closing the hike, choosing a hobby without hikes, "All", or leaving the page returns the map to Eilat.
+- Hikes done several times (Sea to Sea, Golan Trail) have one line; the card lists every completion, the fastest marked in words.
+- **Next up:** the planned full Israel National Trail (Eilat to Kibbutz Dan) can be shown as a dashed line in a quieter grey, labelled "Planned" on the map and in the text.
+- **Route data**, baked once like the city maps: `scripts/bake-trails.mjs` takes the hiking route relations from OpenStreetMap via Overpass (Israel National Trail, Golan Trail, Sea to Sea), run locally, never at runtime. INT sections (Eilat → Timna, Jisr az-Zarqa → Tel Aviv, Tel Aviv → Jerusalem) are clipped from the INT relation between their start and end; the bake fails if a named point is more than 2 km from the trail. Each line is simplified to < 60 KB and saved as `public/geo/trails/<id>.json`, committed and self-hosted; the CSP is unchanged.
+- **Own GPX (optional):** a hike with `source: 'gpx'` uses my own track instead. The raw GPX stays out of the repo and out of `/public` (`scripts/data/routes/<id>.gpx`, git-ignored); the bake keeps only coordinates (no timestamps or other metadata) and trims the first and last 200 m, so no home address is published.
+- "© OpenStreetMap contributors" stays credited on `/hobbies`.
+- **Accessibility:** the map and line stay decorative (`aria-hidden`). Every fact is text in the card: start, finish, time or days, completions, with whom. Selecting a hike from the keyboard does the same as a click; focus stays in the list.
+- **Reduced motion:** no flight and no trace: the map jumps to the fitted view and the full line appears at once.
+- **Mobile:** the strip fits the trail the same way, with a thicker line.
+- **Performance:** a trail file loads only when its hike is selected, prefetched on hover or focus of its row. Frames are drawn only while flying or tracing.
 
 ## Work: "Lenses" (`/work`)
 
@@ -210,8 +228,8 @@ Entering Work, the map flies to the Caribbean and keeps zooming down to street l
   1. ClientHello: "Who are you" (name, email).
   2. Negotiate: "What's this about" (large radio buttons: Job opportunity / Freelance project / Collaboration / Just saying hi).
   3. Key exchange: "Your message" (textarea).
-- On success, a short handshake diagram completes (client ↔ server arrows) and shows: "Connection established. Message received. I'll reply within 48 hours." No emoji. Reduced motion: static diagram and message.
-- Next to the form, a "key card": email as plain text (always visible, selectable), PGP fingerprint, GitHub, LinkedIn, TryHackMe/HackTheBox, each with a copy button that announces "Copied" via `aria-live`.
+- On success, a short handshake diagram completes (client ↔ server arrows) and shows: "Connection established. Message received. I'll reply within a few days." No emoji. The reply time is one string in `content/site.ts` (`contact.replyTime`). Reduced motion: static diagram and message.
+- Next to the form, a "key card": email as plain text (always visible, selectable), PGP fingerprint, GitHub, LinkedIn, TryHackMe/HackTheBox (a row shows only once it has a real value), each with a copy button that announces "Copied" via `aria-live`.
 
 Form behavior and accessibility:
 - The steps are progressive enhancement. Without JavaScript it is one normal form with all three fields.
@@ -235,7 +253,7 @@ In this order on the page, all in the Vault theme and under the accessibility ru
 2. **Write-ups** (classified-report style, redacted until "Declassify", severity as icon + text): "Pentesting this portfolio", "OWASP Juice Shop: 3 findings", "Attack and detect: SSH brute force". Each carries its status (see Project status); planned ones are hidden.
 3. **Detection coverage:** a MITRE ATT&CK grid (tactics as columns, techniques as cells) showing which techniques my detection lab catches: **Detected / Partial / Not yet**, each as icon + word + color. It is a real table, scrolls horizontally inside its own container, and has a summary line ("12 of 40 techniques detected"). A detected cell links to its detection rule on GitHub when a link is given. Data from `content/site.ts` (`attackCoverage`); placeholder data marked [PLACEHOLDER]. Until there is real data, the block shows a Coming soon panel, switched by `coverageStatus: 'coming-soon' | 'live'`.
 4. **Practice:** TryHackMe, HackTheBox and CTF results as a small stats block (platform, rank or level, rooms / machines, date), each linking to my profile.
-5. **Certifications:** name, issuer, status (earned / in progress, icon + word), date.
+5. **Certifications:** name, issuer, status (earned / in progress, icon + word), date. Hidden (here and on `/about`) while the list is empty.
 
 ## Break in to get my CV (Security)
 
@@ -463,7 +481,8 @@ Target: **WCAG 2.2 Level AA**, which also satisfies Israeli Standard **IS 5568**
 
 - The map section: what the map shows, that it is decorative, how to pause the globe, and that every place and pin is available in the page text.
 - Standard followed (WCAG 2.2 AA / IS 5568), what was made accessible, known limitations, date last updated, assistive tech and browsers tested.
-- Accessibility coordinator: name, email, phone (placeholders in `content/site.ts`).
+- Accessibility coordinator: name and email (and phone, only if one is given), from `content/site.ts`.
+- "Tested with" lists only tests that really ran.
 - How to report a problem.
 
 Do NOT install an accessibility overlay/widget plugin. Build it accessible instead.
@@ -485,6 +504,6 @@ Use clearly marked placeholders. Keep ALL content (name, bio, projects, links, c
 
 ## Tech
 
-Map: `d3-geo` (projections, `geoInterpolate`) and `topojson-client`, with `world-atlas` 110m data from npm, self-hosted under `/public/geo` (no external fetch; the CSP stays strict). The 10m land data is used only where the map zooms in close (the Israel region), pre-cut. Lakes (not rivers) come from Natural Earth 10m lakes (public domain), downloaded once and baked into the same file, so small water bodies like the Dead Sea and the Sea of Galilee are on the map. Geo data loads lazily after first paint, so the name and menu appear instantly. Canvases draw with `requestAnimationFrame` only while animating (idle = no frames, except the slow globe turn), respect `devicePixelRatio`, and resize with the viewport. Map colors come from theme tokens (dark and light); the map and globe use white and greys only, never section accents (places, crosshair and the globe's active dot included).
+Map: `d3-geo` (projections, `geoInterpolate`) and `topojson-client`, with `world-atlas` 110m data from npm, self-hosted under `/public/geo` (no external fetch; the CSP stays strict). The 10m land data is used only where the map zooms in close (the Israel region), pre-cut. Lakes (not rivers) come from Natural Earth 10m lakes (public domain), downloaded once and baked into the same file, so small water bodies like the Dead Sea and the Sea of Galilee are on the map. Geo data loads lazily after first paint, so the name and menu appear instantly. Canvases draw with `requestAnimationFrame` only while animating (idle = no frames, except the slow globe turn), respect `devicePixelRatio`, and resize with the viewport. Map colors come from theme tokens (dark and light); the map and globe use white and greys only, never section accents (places, crosshair and the globe's active dot included). The one exception is the hike line on Hobbies (Hobbies → Trail map).
 
 Next.js (App Router) + TypeScript + Tailwind. Static where possible: every page is prerendered; the only server code is the `/api/contact` route handler. Because of that route (and because security headers come from `next.config` `headers()`, which a static export ignores), the site deploys to a host that runs Next.js server functions (for example Vercel), not to plain static file hosting. The folder already has `package.json`, `.claude/`, `.agents/` and `.impeccable/`: set Next.js up inside this existing folder later and never delete those.
