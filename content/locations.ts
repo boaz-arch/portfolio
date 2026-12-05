@@ -37,22 +37,22 @@ export const locations: Location[] = [
   {
     id: "work",
     section: "Work",
-    name: "San Juan", // [PLACEHOLDER city]
+    name: "Buccoo", // [PLACEHOLDER city]
     region: "The Caribbean",
-    lat: 18.47,
-    lon: -66.11,
-    zoom: 9,
+    lat: 11.167,
+    lon: -60.80,
+    zoom: 30,
     description: "Projects across design, development, systems and security, with a case study for each.",
     route: "/work",
   },
   {
     id: "security",
     section: "Security",
-    name: "Moscow", // [PLACEHOLDER city]
+    name: "Chernyshvka", // [PLACEHOLDER city]
     region: "Russia",
-    lat: 55.75,
-    lon: 37.62,
-    zoom: 9,
+    lat: 55.96,
+    lon: 49.29,
+    zoom: 15,
     description: "Capture-the-flag write-ups, lab work and research. Somewhere in here is a way in to my CV.",
     route: "/security",
   },
@@ -63,7 +63,7 @@ export const locations: Location[] = [
     region: "Canada",
     lat: 43.65,
     lon: -79.38,
-    zoom: 9,
+    zoom: 15,
     description: "The stack I run, from the internet edge down to the operating system, one level at a time.",
     route: "/systems",
   },
@@ -85,17 +85,17 @@ export const locations: Location[] = [
     region: "Israel",
     lat: 29.56,
     lon: 34.95,
-    zoom: 20,
+    zoom: 30,
     description: "Off duty: what I do when I'm not at a keyboard, and what I've done there.",
     route: "/hobbies",
   },
   {
     id: "contact",
     section: "Contact",
-    name: "Jerusalem", // [PLACEHOLDER location] until chosen
-    region: "Israel",
-    lat: 31.78,
-    lon: 35.22,
+    name: "Helsinki", // [PLACEHOLDER location] until chosen
+    region: "Finland",
+    lat: 60.16,
+    lon: 24.93,
     zoom: 30,
     description: "Get in touch through a three-step handshake, or copy my email and keys.",
     route: "/contact",
