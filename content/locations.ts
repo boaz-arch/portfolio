@@ -59,14 +59,14 @@ export const locations: Location[] = [
   {
     id: "security",
     section: "Security",
-    name: "Chernyshvka", // [PLACEHOLDER city]
+    name: "Chernyshevka", // [PLACEHOLDER city]
     region: "Russia",
     lat: 55.96,
     lon: 49.29,
     zoom: 15,
     description: "Capture-the-flag write-ups, lab work and research. Somewhere in here is a way in to my CV.",
     route: "/security",
-    city: { name: "Chernyshvka", lat: 55.96, lon: 49.29, bbox: [49.265, 55.947, 49.315, 55.973] },
+    city: { name: "Chernyshevka", lat: 55.96, lon: 49.29, bbox: [49.265, 55.947, 49.315, 55.973] },
   },
   {
     id: "systems",
