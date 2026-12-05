@@ -876,3 +876,10 @@ html[data-geo="section"] main { padding-bottom: var(--section-y); }
 }
 ::view-transition-old(.level-frame) { animation: film-out 180ms var(--ease-out) both; }
 ::view-transition-new(.level-frame) { animation: film-fade 240ms var(--ease-out) 120ms both; }
+
+/* Write-up redaction: visual only (aria-hidden bars over real text), and only with JavaScript, since Declassify needs it. */
+html:not(.js) .redaction-bar { display: none; }
+
+/* Mission tracker: bottom left, above the Inspect legend; on Home it sits above the tools row. */
+.mission-tracker { bottom: calc(var(--legend-h, 0px) + 16px); }
+.mission-tracker-home { bottom: calc(var(--legend-h, 0px) + 88px); }

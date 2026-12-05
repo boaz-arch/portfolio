@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useInspect, type Layer } from "@/components/providers/InspectProvider";
 import type { SourceExcerpt } from "@/lib/sources";
 import { highlight } from "@/components/ui/highlight";
+import { getProgress, reach } from "@/lib/challenge/progress";
 import {
   easedDelay,
   readGaps,
@@ -288,6 +289,27 @@ function FilmLayer({ d, layer, leaving }: { d: Drawing; layer: "ui" | "code"; le
   );
 }
 
+/**
+ * Security challenge, stage 1: the Code layer lists the page's HTML comment
+ * (it is in the served HTML anyway). Reading it completes stage 1, but only
+ * for a player already on that stage; it never starts the challenge.
+ */
+function challengeComment(entries: LegendEntry[]) {
+  const el = document.querySelector<HTMLElement>("[data-challenge-comment]");
+  const text = el?.dataset.challengeComment?.trim();
+  if (!text) return;
+  const code = `<!-- ${text} -->`;
+  entries.push({
+    layer: "code",
+    label: "HTML comment in this page",
+    value: "Left in the served HTML. Comments ship to every visitor.",
+    code: { name: "comment", path: `${location.pathname} (served HTML)`, start: 1, total: 1, code },
+    n: entries.length + 1,
+  });
+  const p = getProgress();
+  if (p.started && p.stage === 1) reach(2);
+}
+
 export function Film({ sources }: { sources: Record<string, SourceExcerpt> }) {
   const { layers, anyOn, allOff, lastToggled, setStatus } = useInspect();
   const [drawings, setDrawings] = useState<Partial<Record<"ui" | "code", Drawing>>>({});
@@ -306,6 +328,7 @@ export function Film({ sources }: { sources: Record<string, SourceExcerpt> }) {
       if (!layers[layer]) continue;
       const fresh = !!freshRef.current[layer];
       const { drawing, entries } = build(layer, grid, sources, fresh);
+      if (layer === "code") challengeComment(entries);
       nextD[layer] = drawing;
       nextE[layer] = entries;
       if (fresh) {

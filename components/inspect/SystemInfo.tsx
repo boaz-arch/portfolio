@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { site } from "@/content/site";
 import { FlowDiagram } from "@/components/ui/FlowDiagram";
+import { OPS_PATH } from "@/lib/challenge/constants";
+import { getProgress, reach } from "@/lib/challenge/progress";
 import { CheckIcon, CrossIcon, ShieldIcon } from "@/components/icons";
 
 type HeaderState = { status: "loading" } | { status: "error" } | { status: "ok"; headers: Record<string, string | null>; extra: Record<string, string | null> };
@@ -35,7 +37,13 @@ export function SystemInfo({ headingLevel = 3, animate = false }: { headingLevel
             res.headers.get("x-cache") ??
             res.headers.get("x-nextjs-cache"),
           age: res.headers.get("age"),
+          opsHint: res.headers.get("x-ops-hint"),
         };
+        // Security challenge, stage 3: reading the ops page's headers here completes it.
+        if (extra.opsHint && location.pathname === OPS_PATH) {
+          const p = getProgress();
+          if (p.started && p.stage === 3) reach(4);
+        }
         setState({ status: "ok", headers, extra });
       })
       .catch((e) => {
@@ -91,6 +99,13 @@ export function SystemInfo({ headingLevel = 3, animate = false }: { headingLevel
               );
             })}
           </dl>
+        ) : null}
+        {state.status === "ok" && state.extra.opsHint ? (
+          <div className="mt-4 border-b border-border pb-2">
+            <p className="font-mono text-mono-annotation text-text">X-Ops-Hint</p>
+            <p className="mt-1 font-mono text-mono-annotation break-all text-text-secondary">{state.extra.opsHint}</p>
+            <p className="mt-1 text-small text-text-muted">A custom header on this page only. It looks encoded.</p>
+          </div>
         ) : null}
         {unsafeInline ? (
           <div className="mt-4 rounded-sm border border-security bg-security-tint p-4">

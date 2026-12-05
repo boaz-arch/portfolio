@@ -1,6 +1,16 @@
 // Behaviour check for the map Home: flights, cards, navigation, Back/Forward, dialog, mobile, reduced motion.
 // node scripts/check-map.mjs <outDir>   (needs the dev or production server running)
 import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
+// Expected places come from content/locations.ts (hand-edited), not hard-coded names.
+const placeOf = (id) => {
+  const src = readFileSync(new URL("../content/locations.ts", import.meta.url), "utf8");
+  const block = src.slice(src.indexOf(`id: "${id}"`)).split("route:")[0];
+  const get = (k) => block.match(new RegExp(`${k}: "?([^",\n]+)`))[1].trim();
+  return { name: get("name"), lat: Math.abs(+get("lat")).toFixed(2), lon: Math.abs(+get("lon")).toFixed(2) };
+};
+const WORK = placeOf("work");
+const SECURITY = placeOf("security");
 
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const out = process.argv[2] ?? ".";
@@ -35,7 +45,7 @@ const coords = (page) => page.locator("[data-inspect=CoordsLine]").textContent()
   await page.waitForTimeout(700);
   const end = await coords(page);
   ok("hover flies (mid-flight values differ)", mid !== rest && mid !== end, mid);
-  ok("hover lands on San Juan", end.includes("San Juan") && end.includes("18.47") && end.includes("66.11"), end);
+  ok(`hover lands on ${WORK.name}`, end.includes(WORK.name) && end.includes(WORK.lat) && end.includes(WORK.lon), end);
   const card = await page.locator(".menu-card").count();
   ok("description card shown on hover", card === 1);
   const desc = await work.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby"))?.textContent ?? "");
@@ -56,7 +66,7 @@ const coords = (page) => page.locator("[data-inspect=CoordsLine]").textContent()
   // Keyboard: focus shows the card; Escape hides it
   await page.getByRole("link", { name: "Security" }).focus();
   await page.waitForTimeout(900);
-  ok("focus flies to Moscow", (await coords(page)).includes("Moscow"));
+  ok(`focus flies to ${SECURITY.name}`, (await coords(page)).includes(SECURITY.name));
   ok("card on focus", (await page.locator(".menu-card").count()) === 1);
   await page.keyboard.press("Escape");
   ok("Escape hides card", (await page.locator(".menu-card").count()) === 0);
@@ -152,7 +162,7 @@ const coords = (page) => page.locator("[data-inspect=CoordsLine]").textContent()
   await btn.tap();
   await page.waitForTimeout(900);
   ok("mobile: tap expands", (await btn.getAttribute("aria-expanded")) === "true");
-  ok("mobile: tap previews (map flies)", (await coords(page)).includes("San Juan"));
+  ok("mobile: tap previews (map flies)", (await coords(page)).includes(WORK.name));
   await page.screenshot({ path: `${out}/mobile-preview-375.png` });
   await page.getByRole("link", { name: "Enter Work" }).tap();
   await page.waitForURL("**/work");

@@ -103,7 +103,7 @@ export function About() {
             <li key={i} className="flex flex-wrap justify-between gap-x-4 border-b border-border py-3 text-body">
               <span className="text-text">{c.name}</span>
               <span className="text-text-muted">
-                {c.issuer} · {c.year}
+                {c.issuer} · {c.date}
               </span>
             </li>
           ))}

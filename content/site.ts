@@ -80,6 +80,29 @@ export type SystemsLevel = {
 /** A stop on "Trace a request" (this site's live path), tagged with the level it belongs to. */
 export type TraceStop = { level: StackLevel; title: string; text: string };
 
+/** Security write-ups (DESIGN.md: The vault → Write-ups). Words in `redact` start hidden under bars until "Declassify". */
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
+export type Writeup = StatusFields & {
+  id: string;
+  title: string;
+  date: string;
+  target: string;
+  scope: string;
+  summary: string;
+  findings: { title: string; severity: Severity; text: string }[];
+  redact: string[];
+  href?: string;
+};
+
+/** MITRE ATT&CK detection coverage (DESIGN.md: Detection coverage). */
+export type CoverageState = "detected" | "partial" | "not-yet";
+export type AttackCoverage = {
+  coverageStatus: "coming-soon" | "live";
+  comingSoon: ComingSoon;
+  placeholder: boolean;
+  tactics: { id: string; name: string; techniques: { id: string; name: string; state: CoverageState; rule?: string }[] }[];
+};
+
 /** What each /work lens shows for a project. A missing lens shows "Not part of this project". */
 export type ProjectLenses = {
   design?: { alt: string; image?: string };
@@ -471,8 +494,95 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
   ],
 
   certifications: [
-    { name: "Placeholder: Certification name", issuer: "Placeholder: Issuer", year: "2026" },
-    { name: "Placeholder: Certification name", issuer: "Placeholder: Issuer", year: "2025" },
+    { name: "Placeholder: Certification name", issuer: "Placeholder: Issuer", status: "earned", date: "2026-06" },
+    { name: "Placeholder: Certification name", issuer: "Placeholder: Issuer", status: "in-progress", date: "2027-03" },
+  ] as { name: string; issuer: string; status: "earned" | "in-progress"; date: string }[],
+
+  /** Security page: write-ups, in the order shown. Planned ones are hidden (BRIEF.md: Project status). */
+  writeups: [
+    {
+      id: "pentest-portfolio",
+      title: "Pentesting this portfolio",
+      status: "in-progress",
+      progress: { current: 1, total: 4, unit: "stage" },
+      startedAt: "2026-12-01",
+      date: "2026-12",
+      target: "This site (boaz-king portfolio), production build",
+      scope: "Every public route, the contact form API and the response headers. No third-party services.",
+      summary: "[PLACEHOLDER] A black-box test of this site, then a white-box review of the code, with every finding fixed and re-tested.",
+      findings: [
+        { title: "[PLACEHOLDER] script-src allows 'unsafe-inline'", severity: "medium", text: "[PLACEHOLDER] Needed for prerendered pages; documented trade-off, mitigated by no user-controlled HTML." },
+        { title: "[PLACEHOLDER] Contact form rate limiting", severity: "low", text: "[PLACEHOLDER] Burst requests were accepted from one address; fixed with a per-IP limit." },
+      ],
+      redact: ["unsafe-inline", "per-IP limit"],
+    },
+    {
+      id: "juice-shop",
+      title: "OWASP Juice Shop: 3 findings",
+      status: "in-progress",
+      progress: { current: 2, total: 3, unit: "stage" },
+      startedAt: "2026-11-20",
+      date: "2026-11",
+      target: "OWASP Juice Shop, local Docker instance",
+      scope: "The whole application, in a lab on my own machine.",
+      summary: "[PLACEHOLDER] Three findings from the deliberately vulnerable shop, each with how it was found, the impact and the fix.",
+      findings: [
+        { title: "[PLACEHOLDER] SQL injection in login", severity: "critical", text: "[PLACEHOLDER] The email field reached the query unparameterised: admin login without a password." },
+        { title: "[PLACEHOLDER] Stored XSS in product reviews", severity: "high", text: "[PLACEHOLDER] Review text was rendered as HTML for every visitor of the product page." },
+      ],
+      redact: ["unparameterised", "rendered as HTML"],
+    },
+    {
+      id: "ssh-brute-force",
+      title: "Attack and detect: SSH brute force",
+      status: "planned",
+      date: "2027-01",
+      target: "Homelab Linux host",
+      scope: "A brute-force attack from one lab VM against another, and the detection rule that catches it.",
+      summary: "[PLACEHOLDER] Attack and detection side by side.",
+      findings: [],
+      redact: [],
+    },
+  ] satisfies Writeup[] as Writeup[],
+
+  /** Detection coverage: shows Coming soon until coverageStatus is "live" (data below is placeholder). */
+  attackCoverage: {
+    coverageStatus: "coming-soon",
+    comingSoon: {
+      documents: "Which MITRE ATT&CK techniques my detection lab catches: detected, partial or not yet, with a link to each detection rule.",
+      planned: [{ name: "Detection lab", text: "Wazuh and Sigma rules tested against real attack simulations." }],
+    },
+    placeholder: true,
+    tactics: [
+      {
+        id: "TA0001",
+        name: "Initial Access",
+        techniques: [
+          { id: "T1078", name: "Valid Accounts", state: "partial" },
+          { id: "T1190", name: "Exploit Public-Facing Application", state: "not-yet" },
+        ],
+      },
+      {
+        id: "TA0006",
+        name: "Credential Access",
+        techniques: [
+          { id: "T1110", name: "Brute Force", state: "detected", rule: "https://github.com/" },
+          { id: "T1003", name: "OS Credential Dumping", state: "not-yet" },
+        ],
+      },
+      {
+        id: "TA0007",
+        name: "Discovery",
+        techniques: [{ id: "T1046", name: "Network Service Discovery", state: "detected", rule: "https://github.com/" }],
+      },
+    ],
+  } satisfies AttackCoverage as AttackCoverage,
+
+  /** Practice platforms (DESIGN.md: Practice). [PLACEHOLDER] values until real. */
+  practice: [
+    { platform: "TryHackMe", rank: "[PLACEHOLDER] Top 5%", completed: "[PLACEHOLDER] 120 rooms", asOf: "2026-12", href: "https://tryhackme.com/" },
+    { platform: "HackTheBox", rank: "[PLACEHOLDER] Hacker", completed: "[PLACEHOLDER] 30 machines", asOf: "2026-12", href: "https://www.hackthebox.com/" },
+    { platform: "CTFs", rank: "[PLACEHOLDER] 3 events", completed: "[PLACEHOLDER] Best: 12th of 400", asOf: "2026-11", href: "https://ctftime.org/" },
   ],
 
   systems: {

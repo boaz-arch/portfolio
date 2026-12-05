@@ -25,6 +25,8 @@ export type Ctx = {
   clear: () => void;
   link: (href: string, label: string) => ReactNode;
   external: (href: string, label: string) => ReactNode;
+  /** Enter the CV challenge's terminal mode (lib/challenge). */
+  challenge: () => ReactNode;
 };
 
 type Command = {
@@ -289,13 +291,8 @@ export const COMMANDS: Record<string, Command> = {
   ctf: {
     group: "Site",
     usage: "ctf",
-    help: "Break in to get my CV",
-    run: (_a, ctx) => (
-      <p>
-        The challenge opens with the Security page, which isn&apos;t built yet. Until then &apos;cv&apos; gets you the file.{" "}
-        {ctx.link("/security", "Security")}
-      </p>
-    ),
+    help: "Break in to get my CV (start or resume)",
+    run: (_a, ctx) => ctx.challenge(),
   },
   decode: {
     group: "Site",

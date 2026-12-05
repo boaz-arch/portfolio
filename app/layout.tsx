@@ -10,6 +10,7 @@ import { RouteEffects } from "@/components/nav/RouteEffects";
 import { GeoLayer } from "@/components/geo/GeoLayer";
 import { Terminal } from "@/components/terminal/Terminal";
 import { Film } from "@/components/inspect/Film";
+import { MissionTracker } from "@/components/security/MissionTracker";
 import { readSourceExcerpts } from "@/lib/sources";
 import "./globals.css";
 
@@ -93,6 +94,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </ViewTransition>
           <RouteEffects />
           <Terminal />
+          <MissionTracker />
           {/* Inspect: the film over the page, its legend and the System sheet (DESIGN.md: Inspect overlay). */}
           <Film sources={readSourceExcerpts()} />
         </InspectProvider>

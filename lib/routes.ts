@@ -1,4 +1,5 @@
 import { site, visibleProjects, type Discipline, type Location } from "@/content/site";
+import { OPS_PATH } from "@/lib/challenge/constants";
 
 /**
  * Route model shared by links, the popstate patch and the terminal:
@@ -40,6 +41,8 @@ export function clean(path: string) {
 export function sectionOf(path: string) {
   const p = clean(path);
   if (p === "/") return "/";
+  // The challenge's hidden ops page belongs to Security (its theme and its place on the map).
+  if (p === OPS_PATH) return "/security";
   return "/" + p.split("/")[1];
 }
 

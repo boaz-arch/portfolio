@@ -74,6 +74,20 @@ export function InspectControl({ variant = "compact" }: { variant?: "hero" | "co
         </div>
       </div>
 
+      {anyOn && !hero ? (
+        // Compact copy (header, Home tools): from lg only; below lg the legend is docked anyway.
+        <button
+          type="button"
+          aria-expanded={legendOpen}
+          aria-controls="inspect-legend"
+          onClick={() => setLegendOpen(!legendOpen)}
+          className="hidden min-h-11 items-center gap-2 rounded-sm px-2 text-label text-text-secondary transition-colors duration-(--dur-fast) ease-out hover:bg-surface-2 hover:text-text lg:inline-flex"
+        >
+          <ListIcon size={16} className="shrink-0" />
+          <span className="sr-only xl:not-sr-only">{legendOpen ? "Hide values list" : "Show values as list"}</span>
+          <span className="sr-only"> (Inspect values)</span>
+        </button>
+      ) : null}
       {anyOn && hero ? (
         <button
           type="button"

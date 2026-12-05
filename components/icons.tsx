@@ -163,3 +163,19 @@ export const ClockIcon = (p: IconProps) => (
     <path d="M8 4.5V8l2.5 1.5" />
   </Svg>
 );
+
+/** Locked (mission tracker stages). */
+export const LockIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="7" width="10" height="7.5" />
+    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+  </Svg>
+);
+
+/** Severity (write-up findings): a warning triangle. */
+export const AlertIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 1.75l6.5 12.5h-13z" />
+    <path d="M8 6.5v3.5M8 11.75v.5" />
+  </Svg>
+);

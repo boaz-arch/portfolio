@@ -1,0 +1,8 @@
+# Security contact for this portfolio (RFC 9116).
+# Placeholder values until the site is deployed on its real domain.
+Contact: mailto:boaz@example.com
+Expires: 2027-12-31T23:00:00.000Z
+Preferred-Languages: en, he
+Canonical: https://example.com/.well-known/security.txt
+
+# Looking for something to break? The CV is behind a door on /security. Start the engagement there.

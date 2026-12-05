@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { OPS_HINT, OPS_PATH } from "./lib/challenge/constants";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -45,9 +46,21 @@ export const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Dev only: bottom-left belongs to the mission tracker and the Home tools row.
+  devIndicators: { position: "bottom-right" },
   reactStrictMode: true,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // CV challenge, stage 3: the hint header exists on the hidden ops page only; the page is never indexed.
+      {
+        source: OPS_PATH,
+        headers: [
+          { key: "X-Ops-Hint", value: OPS_HINT },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
   },
 };
 
