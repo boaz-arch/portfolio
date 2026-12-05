@@ -192,7 +192,7 @@ const water = (page) =>
   // Travel: Jerusalem → Eilat pulls out to the region, not the world; Eilat → Toronto shows the world.
   await page.goto(base + "/about", { waitUntil: "load" });
   await page.waitForTimeout(2000);
-  // Recorded on the test side: /hobbies is not built yet, so its 404 page loads in full.
+  // Recorded on the test side, so a full page load mid-trip cannot lose it.
   let zs = [];
   await page.exposeFunction("__rec", (z) => zs.push(z));
   const trip = async (name) => {

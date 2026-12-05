@@ -13,7 +13,7 @@ import { mapRect, viewport } from "@/lib/geo/layout";
 
 export type Pin = {
   id: string;
-  kind: "project" | "experience";
+  kind: "project" | "experience" | "achievement";
   /** "01", … for projects; "" for experiences. */
   num: string;
   place: CityLocation;
@@ -31,8 +31,27 @@ export function pins(): Pin[] {
 }
 
 /** hot: the pin under the pointer on the map (its row shows its hover state). */
-type State = { highlighted: string | null; hot: string | null; dimmed: ReadonlySet<string> };
-let state: State = { highlighted: null, hot: null, dimmed: new Set() };
+/** Hobbies: located achievements, "a:<id>" (DESIGN.md: Off duty → Pins). */
+export function hobbyPins(): Pin[] {
+  const out: Pin[] = [];
+  for (const h of site.hobbies)
+    for (const a of h.achievements) if (a.location) out.push({ id: `a:${a.id}`, kind: "achievement", num: "", place: a.location, inProgress: false });
+  return out;
+}
+
+/** The pins a page shows: Work's on /work and case studies, Hobbies' on /hobbies; none elsewhere. */
+export function pinsFor(path: string): Pin[] {
+  if (path === "/work" || path.startsWith("/work/")) return pins();
+  if (path === "/hobbies") return hobbyPins();
+  return [];
+}
+
+/** Drawn half-size of a pin (circle radius or square half-side). */
+export const pinR = (kind: Pin["kind"]) => (kind === "project" ? 11 : kind === "experience" ? 8 : 7);
+
+/** selected: a pin chosen in the list (Hobbies); it stays highlighted while nothing is hovered. */
+type State = { highlighted: string | null; hot: string | null; selected: string | null; dimmed: ReadonlySet<string> };
+let state: State = { highlighted: null, hot: null, selected: null, dimmed: new Set() };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 
@@ -47,6 +66,12 @@ export function subscribePins(fn: () => void) {
 export function highlightPin(id: string | null) {
   if (state.highlighted === id) return;
   state = { ...state, highlighted: id };
+  emit();
+}
+
+export function selectPin(id: string | null) {
+  if (state.selected === id) return;
+  state = { ...state, selected: id };
   emit();
 }
 

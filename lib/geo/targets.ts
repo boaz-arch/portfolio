@@ -1,6 +1,7 @@
 import { site, type Location } from "@/content/site";
 import { clean, locationFor, projectBySlug, themeFor } from "@/lib/routes";
 import { PIN_ZOOM, cityFrame } from "@/lib/geo/city";
+import { hobbyFraming } from "@/lib/geo/hobbies";
 import type { Target } from "@/lib/geo/camera";
 
 /**
@@ -55,6 +56,9 @@ export function targetForPath(path: string): Target {
   if (frame) {
     const label = `${frame.loc.name}, ${frame.loc.region}`;
     const pin = p.startsWith("/work/") ? projectBySlug(p.slice("/work/".length))?.cityLocation : undefined;
+    // Hobbies: the camera follows the selected hobby or achievement (the one section that leaves its city).
+    const hobby = p === "/hobbies" ? hobbyFraming() : null;
+    if (hobby) return { ...hobby, highlight: frame.loc.id, theme: themeFor(p) };
     if (pin)
       return { lon: pin.lon, lat: pin.lat, zoom: frame.zoom * PIN_ZOOM, ax: frame.ax, ay: frame.ay, label: `${pin.name}, ${frame.city.name}`, highlight: frame.loc.id, theme: themeFor(p) };
     return { lon: frame.city.lon, lat: frame.city.lat, zoom: frame.zoom, ax: frame.ax, ay: frame.ay, label, highlight: frame.loc.id, theme: themeFor(p) };

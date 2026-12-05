@@ -9,7 +9,7 @@ import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wr
 import { cityAlpha, isWorkPath, loadCity, loadedCities, onCityLoaded, type CityData } from "@/lib/geo/city";
 import { cityFor, layoutKind, usesStrip, viewport } from "@/lib/geo/layout";
 import { pxPerDegree } from "@/lib/geo/scale";
-import { drawnPinsInViewport, getPins, pins, setDrawnPins, subscribePins, type Pin } from "@/lib/geo/pins";
+import { drawnPinsInViewport, getPins, pinR, pinsFor, setDrawnPins, subscribePins, type Pin } from "@/lib/geo/pins";
 import { targetForPath } from "@/lib/geo/targets";
 import { useGlobePaused } from "@/lib/geo/globe-pause";
 import { recordFrame, setGeoData } from "@/lib/geo/stats";
@@ -420,21 +420,12 @@ function drawMap(
   }
   ctx.globalAlpha = 1;
 
-  let pinsDrawn = false;
-  for (const { c, a } of shown) {
-    // Pins only on Work's city, and only on Work's pages.
-    const laid = c.id === "work" && isWorkPath(location.pathname) ? layoutPins(projection, ctx) : null;
-    drawCity(ctx, projection, path, c, col, a, home ? col.ground : col.bg, laid?.boxes ?? []);
-    if (laid) {
-      drawPins(ctx, laid, col, a);
-      // Hit targets for the list link (only once the pins are clearly there).
-      if (a > 0.5) {
-        setDrawnPins(ctx.canvas, laid.list.map((p) => ({ id: p.id, x: p.x, y: p.y, r: p.kind === "project" ? 11 : 8 })));
-        pinsDrawn = true;
-      }
-    }
-  }
-  if (!pinsDrawn) setDrawnPins(null, []);
+  // The page's pins (DESIGN.md: Work city map → Pins; Off duty → Pins). Work's belong to its city and fade with it;
+  // Hobbies' are places anywhere, so they draw at every zoom.
+  const pagePins = home ? [] : pinsFor(location.pathname);
+  const pinA = !pagePins.length ? 0 : isWorkPath(location.pathname) ? (shown.find((s) => s.c.id === "work")?.a ?? 0) : 1;
+  const laid = pinA > 0 ? layoutPins(projection, ctx, pagePins) : null;
+  for (const { c, a } of shown) drawCity(ctx, projection, path, c, col, a, home ? col.ground : col.bg, laid?.boxes ?? []);
 
   // Degree labels (Home): meridians along the top, parallels at the right edge.
   if (home && world > 0) {
@@ -477,8 +468,8 @@ function drawMap(
 
   ctx.globalAlpha = 1;
 
-  // Crosshair at the target: dot, ring, and four arms outside the ring. At city zoom the pins replace it.
-  const tp = ca > 0.5 ? null : projection([target.lon, target.lat]);
+  // Crosshair at the target: dot, ring, and four arms outside the ring. At city zoom, or wherever pins show, the pins replace it.
+  const tp = ca > 0.5 || laid ? null : projection([target.lon, target.lat]);
   if (tp) {
     const [x, y] = [Math.round(tp[0]) + 0.5, Math.round(tp[1]) + 0.5];
     ctx.lineWidth = 1;
@@ -503,6 +494,13 @@ function drawMap(
     ctx.arc(x, y, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  if (laid) {
+    drawPins(ctx, laid, col, pinA);
+    // Hit targets for the list link, only once the pins are clearly there.
+    if (pinA > 0.5) setDrawnPins(ctx.canvas, laid.list.map((p) => ({ id: p.id, x: p.x, y: p.y, r: pinR(p.kind) })));
+    else setDrawnPins(null, []);
+  } else setDrawnPins(null, []);
 }
 
 /**
@@ -609,19 +607,19 @@ const PIN_FONT = (ctx: CanvasRenderingContext2D) => {
  * case study's project is highlighted unless a row says otherwise.
  * Returns the boxes place names must avoid.
  */
-function layoutPins(projection: GeoProjection, ctx: CanvasRenderingContext2D) {
-  const { highlighted, dimmed } = getPins();
+function layoutPins(projection: GeoProjection, ctx: CanvasRenderingContext2D, source: Pin[]) {
+  const { highlighted, selected, dimmed } = getPins();
   const m = location.pathname.match(/^\/work\/([^/?#]+)/);
-  const hi = highlighted ?? (m ? `p:${m[1]}` : null);
+  const hi = highlighted ?? selected ?? (m ? `p:${m[1]}` : null);
   const w = ctx.canvas.clientWidth;
   const list: LaidPin[] = [];
   const boxes: Box[] = [];
   PIN_FONT(ctx);
-  for (const p of pins()) {
+  for (const p of source) {
     const xy = projection([p.place.lon, p.place.lat]);
     if (!xy) continue;
     const [x, y] = [Math.round(xy[0]) + 0.5, Math.round(xy[1]) + 0.5];
-    const r = p.kind === "project" ? 11 : 8;
+    const r = pinR(p.kind);
     const pin: LaidPin = { ...p, x, y, hi: p.id === hi, dim: dimmed.has(p.id) };
     boxes.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]);
     if (pin.hi) {
@@ -646,7 +644,7 @@ function drawPins(ctx: CanvasRenderingContext2D, laid: { list: LaidPin[] }, col:
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const p of laid.list) {
-    const r = p.kind === "project" ? 11 : 8;
+    const r = pinR(p.kind);
     const shape = (rr: number) => {
       ctx.beginPath();
       if (p.kind === "project") ctx.arc(p.x, p.y, rr, 0, Math.PI * 2);

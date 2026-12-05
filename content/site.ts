@@ -906,6 +906,86 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
   ] satisfies AboutCommit[] as AboutCommit[],
 
+  /**
+   * Hobbies, "Off duty" (BRIEF.md: Hobbies). Each hobby holds its achievements;
+   * located ones become pins on the map. [PLACEHOLDER] until real ones are added.
+   */
+  hobbies: [
+    {
+      id: "hiking",
+      name: "Hiking",
+      description: "Placeholder: what hiking is for you, and the kind of routes you go for.",
+      since: "2015",
+      achievements: [
+        {
+          id: "hermon-summit",
+          title: "[PLACEHOLDER] Winter ascent of Mount Hermon",
+          date: "2025-02",
+          description: "Placeholder: the route, the weather, and the moment you nearly turned back. Two to four sentences.",
+          photo: "placeholder",
+          alt: "Placeholder: the snowy ridge below the summit",
+          stats: [
+            { label: "Distance", value: "14 km" },
+            { label: "Ascent", value: "1,250 m" },
+          ],
+          location: { name: "Mount Hermon", lat: 33.416, lon: 35.857 },
+        },
+        {
+          id: "red-canyon",
+          title: "[PLACEHOLDER] The Red Canyon loop at dawn",
+          date: "2023-11",
+          description: "Placeholder: why this short canyon walk was worth the drive, and what the light did to the rock.",
+          stats: [{ label: "Distance", value: "6 km" }],
+          location: { name: "Red Canyon", lat: 29.733, lon: 34.917 },
+        },
+      ],
+    },
+    {
+      id: "freediving",
+      name: "Freediving",
+      description: "Placeholder: what you like about one breath and a long way down.",
+      since: "2019",
+      achievements: [
+        {
+          id: "north-beach-depth",
+          title: "[PLACEHOLDER] First 30 m dive",
+          date: "2024-06",
+          description: "Placeholder: the training block before it, the dive itself, and what you changed afterwards.",
+          stats: [
+            { label: "Depth", value: "30 m" },
+            { label: "Dive time", value: "1:42" },
+          ],
+          location: { name: "North Beach, Eilat", lat: 29.553, lon: 34.957 },
+        },
+        {
+          id: "blue-hole",
+          title: "[PLACEHOLDER] The Blue Hole arch",
+          date: "2022-10",
+          description: "Placeholder: the plan, the safety diver, and the view through the arch.",
+          link: { label: "Placeholder: dive log on a diving site", href: "#" },
+          location: { name: "Blue Hole, Dahab", lat: 28.572, lon: 34.537 },
+        },
+      ],
+    },
+    {
+      id: "photography",
+      name: "Film photography",
+      description: "Placeholder: one camera, one lens, and the slow way of looking it forces on you.",
+      achievements: [
+        {
+          id: "zine",
+          title: "[PLACEHOLDER] A small printed zine",
+          date: "2024-12",
+          description: "Placeholder: what the zine collects, and who it went to. No place, so no pin.",
+          stats: [
+            { label: "Copies", value: "40" },
+            { label: "Rolls shot", value: "12" },
+          ],
+        },
+      ],
+    },
+  ] satisfies Hobby[] as Hobby[],
+
   /** Diff: then ↔ now. [PLACEHOLDER] */
   skillsThen: ["Figma", "User research", "Prototyping", "HTML and CSS", "Photoshop"],
   skillsNow: ["Figma", "User research", "Prototyping", "HTML and CSS", "TypeScript", "React", "Next.js", "Linux", "Docker", "Threat modelling", "Burp Suite"],

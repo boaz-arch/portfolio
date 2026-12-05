@@ -22,14 +22,15 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rowFor = (id: string) => document.querySelector<HTMLElement>(`[data-pin="${CSS.escape(id)}"]`);
 
 /**
- * Pin → list on /work (DESIGN.md: Work city map → Pin → list). The geo layer
+ * Pin → list on /work and /hobbies (DESIGN.md: Work city map → Pin → list; Off duty → Pins). The geo layer
  * stays pointer-events: none and aria-hidden; this hit-tests the pointer
  * against the drawn pins. Hover: highlight the pin, mark its row, and at lg
  * bring the row into view after a short dwell. Click or tap: a project pin
- * opens its case study, an experience pin opens that experience.
+ * opens its case study, an experience pin opens that experience; a page can
+ * pass its own `open` (Hobbies expands the achievement).
  * Pointer shortcuts only: the list is the keyboard and screen-reader route.
  */
-export function usePinPointer() {
+export function usePinPointer(open?: (id: string) => void) {
   const router = useRouter();
 
   useEffect(() => {
@@ -66,6 +67,10 @@ export function usePinPointer() {
       if (!id) return;
       e.preventDefault();
       set(null);
+      if (open) {
+        open(id);
+        return;
+      }
       if (id.startsWith("p:")) {
         void go(router, `/work/${id.slice(2)}`);
         return;
@@ -89,5 +94,5 @@ export function usePinPointer() {
       html.style.cursor = "";
       if (hot) setHotPin(null);
     };
-  }, [router]);
+  }, [router, open]);
 }
