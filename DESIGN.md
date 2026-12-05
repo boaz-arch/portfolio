@@ -730,7 +730,7 @@ Each subject is its own world inside one system. **Never changes between themes:
 - Theme tokens are CSS custom properties scoped by that attribute: `--accent`, `--accent-tint` (accent at 8–10% for fills behind accent text), `--motif` (the motif's line color), plus scoped state colors where a theme has them (`--signal-up`, `--severity`).
 - `--accent` is registered with `@property { syntax: "<color>"; inherits: true }`, so it can animate. During a page transition the old snapshot carries the old accent and the new snapshot the new one, so the accent crossfades as the user crosses into the new space; the nav indicator (its own transition group) shifts color while it slides. When `/work` changes filter in place, `--accent` transitions over 300ms ease-out (instant under reduced motion).
 - **Case studies take the theme of their primary tag** (the first tag in `content/site.ts`).
-- **`/work`** follows the **lens**, not the filter: Overview is The Sheet; Design → Drafting table, Code → The editor, Systems → The network, Security → The vault. Filters only choose which projects are listed.
+- **`/work`** keeps one look (The Sheet) whatever the lens or filter: lenses are neutral (no section accent).
 
 ### Motif rules (all themes)
 - Decorative only: `aria-hidden`, CSS backgrounds, inline SVG or a 2D canvas, never an image file. Motifs may animate (Security's background, for example): slow, low contrast, transform/opacity or canvas only, stopped under reduced motion, paused while the tab is hidden, and with a visible pause control if they run longer than 5 seconds (WCAG 2.2.2). Never flashing.
@@ -768,7 +768,7 @@ Each subject is its own world inside one system. **Never changes between themes:
 
 ### Lenses (`/work`)
 
-- **Lens switch:** a native radio group (`fieldset` + `legend` "Lens", five `input type="radio"` styled as a segmented control: Overview, Design, Code, Systems, Security; 44px, radius sm outer corners, border-strong). Arrow keys move between options (native). Overview is the default and is the project row as designed. A filled square marks the selected segment (not color alone).
+- **Lens switch:** a native radio group (`fieldset` + `legend` "Lens", five `input type="radio"` styled as a segmented control: Overview, Design, Code, Systems, Security; 44px, radius sm outer corners, border-strong). Arrow keys move between options (native). Overview is the default and is the project row as designed. The selected segment: surface-3 fill, text color, and a filled square in the text color (no accent; shape and fill, not color, mark it). Under the legend, a one-line description (small, text-muted, linked with `aria-describedby`): "A lens changes what each project shows (its overview, design, code, systems or security), not which projects are listed."
 - **Filters** stay as designed and are a separate control below the lens switch. One polite live region announces both: "Showing 3 of 5 projects tagged Security, Systems lens."
 - **Per-row lens content** replaces the row's frame area (columns 1–5 at lg; above the text below md):
   - Design: the main screen or wireframe image (16:10, alt text; placeholder frame until real).
@@ -776,7 +776,7 @@ Each subject is its own world inside one system. **Never changes between themes:
   - Systems: a mini architecture diagram (the content diagram style, vertical layout, title + text version).
   - Security: "Threat model" (one line) and "Main protection" (one line, shield icon, amber accent), as a definition list.
   - Missing: "Not part of this project" in small text-muted, keeping the frame's height so the list doesn't jump.
-- **Transition:** each row's lens area is its own `<ViewTransition>`; switching lens runs in a transition typed `lens`, so the areas crossfade (old out 150ms, new in 200ms from 80ms, ease-out; total ≤ 300ms) and rows that change height morph. The accent (`--accent`) shifts to the lens's theme over the same 300ms. Reduced motion: instant swap.
+- **Transition:** each row's lens area is its own `<ViewTransition>`; switching lens runs in a transition typed `lens`, so the areas crossfade (old out 150ms, new in 200ms from 80ms, ease-out; total ≤ 300ms) and rows that change height morph. The accent does not change with the lens. Reduced motion: instant swap.
 - **URL:** the lens is mirrored to `?lens=design|code|systems|security` with `router.replace` (no history entry per click). The page is still prerendered: the server renders Overview; the client reads the parameter on hydration and applies it (lens controls are hidden without JavaScript, so a no-JS visitor sees Overview).
 - **Into the case study:** a row's link carries the lens (`/work/<slug>?lens=security`). The row still morphs into the case study header; when the morph finishes, the page scrolls to the matching section (Design → Design decisions, Code → How it's built, Systems → System architecture, Security → Security; smooth, or instant under reduced motion) and focus goes to that section's `h2` instead of the `h1`.
 
@@ -1010,7 +1010,6 @@ General rules for all three layers:
 - **Outlines:** 1px dashed (4 2) design-accent on the same component roots. Dashed versus solid tells it apart from the UI layer when both are on.
 - **Name tags:** at each outline's top-left, outside the box: a code-name-tag plate (surface-3 fill, 1px design-accent border, design-accent text): `<ProjectRow>`, `<InspectControl>`.
 - **Snippets:** one code panel per section, placed in the margin (columns 9–12) next to the section's `h2`. It shows the real source of that section's main component. At most one snippet per section, so the margin never fills up.
-- **Page source:** the page's complete code, in the Inspect legend under the Code layer (`h2` "Page source", "N files · M lines"). The files are the route's import graph, followed from its `page.tsx` and `app/layout.tsx` through `@/` and relative imports into `app/`, `components/`, `lib/` and `content/`, plus `app/globals.css`, grouped Page → Components → Libraries → Data → Layout and styles, each a `<details>` (summary: path · line count) holding a full code panel (rendered only when opened). Served by a static route handler (`/inspect-source/<page>`, prerendered at build from the real files, never retyped) and fetched only when the Code layer is first switched on. The CV challenge engine (`lib/challenge/`, the ops page and its console) is withheld and listed as "Withheld: the CV challenge's engine holds the answers". Never config, environment files or scripts. The Code layer's status says "Code layer on, N values listed; page source: M files in the values list".
 
 ### System layer (amber for security, neutral for infrastructure)
 - The System layer doesn't attach to page elements. It opens a **System sheet**: a level-3 non-modal panel docked to the right (columns 8–12 at lg, a bottom sheet below lg), `<aside aria-labelledby>` "How this site is served".

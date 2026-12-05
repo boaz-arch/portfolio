@@ -14,7 +14,7 @@ Personal portfolio for Boaz King, who designs, builds and secures digital produc
 Calm, minimal and dark at first glance; deep and technical underneath. A single **Inspect** control reveals three overlay layers on top of the real page, named the same everywhere (buttons, terminal, docs): **UI**, **Code**, **System**.
 
 1. **UI:** 12-column grid, spacing values, type sizes, component outlines (redline style).
-2. **Code:** component names and short real code snippets for each section, plus the page's complete source: every file the page is built from (the route, its components, the libraries and data they import, the layout and the stylesheet), in full, read from the real files at build time. The CV challenge's engine is withheld (it holds the answers); the list says so.
+2. **Code:** component names and short real code snippets for each section
 3. **System:** live diagram of how the site is hosted and protected: request flow, CDN, TLS, security headers (CSP, HSTS, etc.).
 
 Every value shown in Inspect must be the real value used on the page, not decoration.
@@ -60,7 +60,7 @@ Each section is a real place. Locations live in `content/site.ts` as a `location
 | Section | Place | Coordinates | Status |
 |---|---|---|---|
 | Work | The Caribbean: Buccoo (Tobago) | 11.17° N, 60.80° W | [PLACEHOLDER city] |
-| Security | Russia: Chernyshvka | 55.96° N, 49.29° E | [PLACEHOLDER city] |
+| Security | Russia: Chernyshevka | 55.96° N, 49.29° E | [PLACEHOLDER city] |
 | Systems | Canada: Toronto | 43.65° N, 79.38° W | [PLACEHOLDER city] |
 | About | Jerusalem, Israel | 31.78° N, 35.22° E | Final |
 | Hobbies | Eilat, Israel | 29.56° N, 34.95° E | Easy to change later |
@@ -116,7 +116,7 @@ Inspect on Home: UI = the grid, spacing and type redlines on the name, coordinat
 ### City maps on section pages
 
 Every section lives in its own city, shown at street level beside the content, the way `/work` does. Home stays the world map with the globe, unchanged.
-- **Cities:** one per location. Each entry in `content/locations.ts` gets `city: { name, lat, lon, bbox, zoom? }`, and the city is the section's own place (the client's hand-edited places win over earlier drafts): Work → Buccoo, Security → Chernyshvka, Systems → Toronto, About → Jerusalem, Hobbies → Eilat, Contact → Helsinki (until chosen). `/accessibility`, `/ops-7f3a` and 404 have no city and keep the world view.
+- **Cities:** one per location. Each entry in `content/locations.ts` gets `city: { name, lat, lon, bbox, zoom? }`, and the city is the section's own place (the client's hand-edited places win over earlier drafts): Work → Buccoo, Security → Chernyshevka, Systems → Toronto, About → Jerusalem, Hobbies → Eilat, Contact → Helsinki (until chosen). `/accessibility`, `/ops-7f3a` and 404 have no city and keep the world view.
 - **Layout from 1024px:** the city map fills the right side of the page (columns 7–12, from under the header to the bottom of the viewport, behind nothing) at full strength, and the page content sits on the left (columns 1–6) on a solid page-background panel, so text never sits on the map. Pages that need full width keep their content full width with the city as a faint layer behind: Systems level pages and case studies. The ATT&CK table on `/security` stays inside the panel and scrolls within itself.
 - **Below 1024px:** the city is a strip at the top of the page (30% of the viewport height, under the header), content below; the strip scrolls away with the page. This applies to every page with a city, including Systems levels and case studies.
 - **What the map shows:** streets (main and fainter minor), coastline and water, parks, and a few place names (English where OSM has them), in the light and dark theme greys. No section accents on the map. No pins, project labels or interactive markers on any page except Work's pins (specified in Work as a city map; Hobbies pins are specified with the Hobbies page).
@@ -181,7 +181,8 @@ Rules for all themes:
 
 - Project rows as designed, plus a lens switch at the top: Design / Code / Systems / Security, as a radio group or toggle buttons with `aria-pressed`, keyboard operable.
 - Switching lens re-renders every row to show that side of the project: Design → main screen or wireframe image (with alt text); Code → one key snippet (short code panel) or the stack; Systems → a mini architecture diagram (SVG, title + text alternative); Security → the threat model in one line + the main protection.
-- Rows crossfade and morph between lenses (view transitions, ≤350ms); the page accent shifts to that lens's section theme. Reduced motion: instant swap.
+- Rows crossfade and morph between lenses (view transitions, ≤350ms). Lenses are neutral: no section accent on the switch or the rows, the page keeps one look. Reduced motion: instant swap.
+- A one-line explanation under the "Lens" label says what a lens is: it changes what each project shows, not which projects are listed.
 - Lenses work alongside the discipline filters: filters choose which projects, lenses choose what you see of them. The result count is announced via `aria-live`.
 - The chosen lens is in the URL (`?lens=security`), so it is shareable, and carries into the case study: the case study opens at the matching section.
 - A project with no content for a lens shows "Not part of this project" in muted text instead of hiding, so the list doesn't jump.
