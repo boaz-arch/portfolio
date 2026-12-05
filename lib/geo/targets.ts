@@ -34,12 +34,12 @@ export function restTarget(): Target {
   return { lon: r.lon, lat: r.lat, zoom: r.zoom, ...homeAnchor(), label: label(r), highlight: null, theme: "home" };
 }
 
-export function previewTarget(loc: Location): Target {
+export function previewTarget(loc: Location, anchor: { ax: number; ay: number } = homeAnchor()): Target {
   return {
     lon: loc.lon,
     lat: loc.lat,
     zoom: loc.zoom ?? 9,
-    ...homeAnchor(),
+    ...anchor,
     label: label(loc),
     highlight: loc.id,
     theme: themeFor(loc.route),
@@ -72,4 +72,34 @@ export function travelTarget(path: string, kind: "travel" | "zoom-in" | "home"):
   if (!loc) return restTarget();
   const base = previewTarget(loc);
   return { ...base, theme: themeFor(path), zoom: base.zoom * (kind === "zoom-in" ? 2.5 : 1) };
+}
+
+/**
+ * Home preview: keep the point clear of the description card (DESIGN.md:
+ * World map canvas → Zoom). If the card (plus 40px, the crosshair's reach)
+ * covers the viewport centre, the point moves to the middle of the larger
+ * free area right of or below the card, else left of or above it.
+ */
+export function clearOfCard(r: DOMRect): { ax: number; ay: number } {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const c = 40;
+  const centre = homeAnchor();
+  const [cx, cy] = [w * centre.ax, h * centre.ay];
+  if (cx < r.left - c || cx > r.right + c || cy < r.top - c || cy > r.bottom + c) return centre;
+  const options = [
+    [
+      { room: w - r.right, at: { ax: (r.right + w) / 2 / w, ay: centre.ay } },
+      { room: h - r.bottom, at: { ax: centre.ax, ay: (r.bottom + h) / 2 / h } },
+    ],
+    [
+      { room: r.left, at: { ax: r.left / 2 / w, ay: centre.ay } },
+      { room: r.top, at: { ax: centre.ax, ay: r.top / 2 / h } },
+    ],
+  ];
+  for (const pair of options) {
+    const best = pair[0].room >= pair[1].room ? pair[0] : pair[1];
+    if (best.room >= 2 * c) return best.at;
+  }
+  return centre;
 }

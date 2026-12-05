@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { site, type Location } from "@/content/site";
 import { TransitionLink } from "@/components/nav/TransitionLink";
 import { flyTo, formatCoords, setIdleHold } from "@/lib/geo/camera";
-import { previewTarget, restTarget } from "@/lib/geo/targets";
+import { clearOfCard, previewTarget, restTarget } from "@/lib/geo/targets";
 import { themeFor } from "@/lib/routes";
 
 const HOVER_DEBOUNCE = 60;
@@ -44,14 +44,24 @@ export function HomeMenu() {
   function preview(loc: Location, delay = 0) {
     clearTimeout(timer.current);
     setIdleHold(true);
+    // The flight starts in the layout effect below, once the card is laid out.
     const go = () => {
       setActive(loc.id);
       setDismissed(false);
-      flyTo(previewTarget(loc));
     };
     if (delay) timer.current = window.setTimeout(go, delay);
     else go();
   }
+
+  // Fly to the previewed place, with the point clear of its description card.
+  useLayoutEffect(() => {
+    if (!active) return;
+    const loc = site.locations.find((l) => l.id === active);
+    if (!loc) return;
+    const card = document.getElementById(`${baseId}-${loc.id}`);
+    const r = card?.getBoundingClientRect();
+    flyTo(previewTarget(loc, r && r.width > 1 ? clearOfCard(r) : undefined));
+  }, [active, baseId]);
 
   function driftBack() {
     clearTimeout(timer.current);
