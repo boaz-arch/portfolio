@@ -38,8 +38,9 @@ const focused = (page) => page.evaluate(() => document.activeElement?.getAttribu
     return !!(k.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
   }));
   ok("email as plain text link", (await card.getByRole("link", { name: /@/ }).count()) === 1);
-  ok("copy buttons for every row", (await card.getByRole("button", { name: /^Copy / }).count()) === 6);
-  ok("no public key link while it is a placeholder", (await card.getByRole("link", { name: "Public key" }).count()) === 0);
+  ok("rows: email and GitHub only, each with a copy button", (await card.locator("dt").allInnerTexts()).join() === "Email,GitHub" && (await card.getByRole("button", { name: /^Copy / }).count()) === 2);
+  ok("no PGP row or profiles that don't exist yet", !/PGP|LinkedIn|TryHackMe|HackTheBox/.test(await card.innerText()));
+  ok("reply time from content", (await page.getByText("I'll reply within a few days.").count()) >= 1);
   await card.getByRole("button", { name: "Copy Email address" }).click();
   await page.waitForTimeout(200);
   ok("copy announces", (await card.locator("[aria-live]").innerText()) === "Email address copied");

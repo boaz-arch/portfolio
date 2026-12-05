@@ -53,8 +53,8 @@ export default function AccessibilityPage() {
             </p>
             <p>
               To turn the shortcut off, use the <span className="font-semibold">Keyboard shortcut for terminal</span>{" "}
-              button in the footer of any page. The terminal can also be opened with the{" "}
-              <span className="font-semibold">Open terminal</span> button in the footer. Press Escape to close it.
+              button inside the terminal (and in the tools on Home). The terminal can also be opened with the{" "}
+              <span className="font-semibold">Open terminal</span> button in the header. Press Escape to close it.
             </p>
             <p>Press Escape to turn off the Inspect layers and return focus to the control that opened them.</p>
           </Block>
@@ -69,11 +69,11 @@ export default function AccessibilityPage() {
 
           <Block id="tested" title="Tested with">
             <table className="w-full text-left text-small">
-              <caption className="sr-only">Assistive technology and browsers this site was tested with</caption>
+              <caption className="sr-only">Assistive technology, tools and browsers this site was tested with</caption>
               <thead>
                 <tr className="border-b border-border-strong">
                   <th scope="col" className="py-3 pr-4 text-label text-text-secondary">
-                    Assistive technology
+                    Assistive technology or tool
                   </th>
                   <th scope="col" className="py-3 pr-4 text-label text-text-secondary">
                     Browser
@@ -90,7 +90,7 @@ export default function AccessibilityPage() {
                       {t.tech}
                     </th>
                     <td className="py-3 pr-4 align-top">{t.browser}</td>
-                    <td className="py-3 align-top tabular-nums">{t.date}</td>
+                    <td className="py-3 align-top whitespace-nowrap tabular-nums">{t.date}</td>
                   </tr>
                 ))}
               </tbody>
@@ -100,7 +100,7 @@ export default function AccessibilityPage() {
           <Block id="credits" title="Map data and credits">
             <ul className="list-disc space-y-2 pl-6">
               <li>
-                Work city map: map data{" "}
+                City maps and hike trails: map data{" "}
                 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
                   © OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span>
                 </a>
@@ -125,10 +125,12 @@ export default function AccessibilityPage() {
                   </a>
                 </dd>
               </div>
-              <div>
-                <dt className="text-small text-text-muted">Phone</dt>
-                <dd>{a.coordinator.phone}</dd>
-              </div>
+              {a.coordinator.phone ? (
+                <div>
+                  <dt className="text-small text-text-muted">Phone</dt>
+                  <dd>{a.coordinator.phone}</dd>
+                </div>
+              ) : null}
             </dl>
           </Block>
 

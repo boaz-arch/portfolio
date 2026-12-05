@@ -325,7 +325,7 @@ function Established({ headingRef }: { headingRef: React.RefObject<HTMLHeadingEl
       <h2 id="established-title" ref={headingRef} tabIndex={-1} className="mt-4 text-title text-text">
         Connection established
       </h2>
-      <p className="mt-2 text-body text-text-secondary">Message received. I&apos;ll reply within 48 hours.</p>
+      <p className="mt-2 text-body text-text-secondary">Message received. {site.contact.replyTime}</p>
     </section>
   );
 }

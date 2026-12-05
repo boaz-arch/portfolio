@@ -439,6 +439,8 @@
    The head script adds .js before first paint, so nothing shifts.
    ====================================================================== */
 html:not(.js) .js-only { display: none !important; }
+/* Without JavaScript the expand buttons can't open anything: their panels (About commits, Hobbies achievements) read open. */
+html:not(.js) .expand-panel { visibility: visible; grid-template-rows: 1fr; }
 html.js .nojs-only { display: none !important; }
 /* The mobile menu panel closes only when JavaScript can reopen it. */
 html.js .menu-panel.is-closed { display: none; }

@@ -39,6 +39,7 @@ export function KeyCard() {
     value: React.ReactNode;
     text: string;
     what: string;
+    hidden?: boolean;
   }[] = [
     {
       id: "email",
@@ -66,6 +67,7 @@ export function KeyCard() {
       ),
       text: c.pgp.fingerprint.replace(/\s+/g, ""),
       what: "PGP fingerprint",
+      hidden: !c.pgp.fingerprint, // no key yet: no row
     },
     ...c.links.map((l) => ({
       id: l.label,
@@ -91,7 +93,7 @@ export function KeyCard() {
         Key card
       </h2>
       <dl className="mt-4 divide-y divide-border border-y border-border">
-        {rows.map((r) => (
+        {rows.filter((r) => !r.hidden).map((r) => (
           <div key={r.id} className="py-3">
             <dt className="text-small text-text-muted">{r.label}</dt>
             <dd className="mt-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-body text-text">

@@ -145,7 +145,8 @@ export const COMMANDS: Record<string, Command> = {
     usage: "github",
     help: "My GitHub profile (opens a new tab)",
     run: (_a, ctx) => {
-      const l = profile("github")!;
+      const l = profile("github");
+      if (!l) return <p>No GitHub profile yet.</p>;
       window.open(l.href, "_blank", "noopener,noreferrer");
       return <p>{ctx.external(l.href, l.label)}</p>;
     },
@@ -155,7 +156,8 @@ export const COMMANDS: Record<string, Command> = {
     usage: "linkedin",
     help: "My LinkedIn profile (opens a new tab)",
     run: (_a, ctx) => {
-      const l = profile("linkedin")!;
+      const l = profile("linkedin");
+      if (!l) return <p>No LinkedIn profile yet. Email works: {site.contact.email}</p>;
       window.open(l.href, "_blank", "noopener,noreferrer");
       return <p>{ctx.external(l.href, l.label)}</p>;
     },
@@ -163,7 +165,7 @@ export const COMMANDS: Record<string, Command> = {
   contact: {
     group: "Info",
     usage: "contact",
-    help: "Email, PGP and profiles; contact --copy email",
+    help: "Email and profiles; contact --copy email",
     run: async (args, ctx) => {
       if (args[0] === "--copy" && args[1] === "email") {
         const ok = await ctx.copy(site.contact.email);
@@ -173,8 +175,12 @@ export const COMMANDS: Record<string, Command> = {
         <dl className="grid grid-cols-[10ch_1fr] gap-x-2">
           <dt className="text-text-secondary">Email</dt>
           <dd>{site.contact.email}</dd>
-          <dt className="text-text-secondary">PGP</dt>
-          <dd className="tabular-nums">{site.contact.pgp.fingerprint}</dd>
+          {site.contact.pgp.fingerprint ? (
+            <>
+              <dt className="text-text-secondary">PGP</dt>
+              <dd className="tabular-nums">{site.contact.pgp.fingerprint}</dd>
+            </>
+          ) : null}
           {site.contact.links.map((l) => (
             <div key={l.href} className="contents">
               <dt className="text-text-secondary">{l.label.replace(" profile", "")}</dt>

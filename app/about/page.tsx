@@ -20,11 +20,7 @@ export default function AboutPage() {
         <div className="col-text">
           <h1 className="text-page-title text-text">About</h1>
           <LocationLine id="about" />
-          {a.bio.map((b) => (
-            <p key={b} className="mt-4 max-w-[60ch] text-lead text-text-secondary">
-              {b}
-            </p>
-          ))}
+          <p className="mt-4 max-w-[60ch] text-lead text-text-secondary">{site.tagline}.</p>
 
           <section aria-labelledby="head-title" className="mt-10 rounded-md border border-border-strong bg-surface-1 p-6" data-inspect="Head" data-source="app/about/page.tsx">
             <p className="font-mono text-mono-annotation text-text-muted">
@@ -34,13 +30,11 @@ export default function AboutPage() {
               Now
             </h2>
             <p className="mt-2 max-w-[60ch] text-body text-text-secondary">{a.now}</p>
-            <h3 className="mt-4 text-label text-text">Open to</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-body text-text">
-              {a.openTo.map((o) => (
-                <li key={o}>{o}</li>
-              ))}
-            </ul>
-            <p className="mt-4 text-small text-text-secondary">{a.lookingFor}</p>
+            <h3 className="mt-4 text-label text-text">Looking for</h3>
+            <p className="mt-1 max-w-[60ch] text-body text-text">{a.lookingFor}</p>
+            <p className="mt-4 text-small text-text-secondary">
+              <span className="text-text-muted">Languages:</span> {a.languages}
+            </p>
           </section>
 
           <div className="mt-12">
@@ -49,6 +43,7 @@ export default function AboutPage() {
         </div>
       </div>
 
+      {site.certifications.length ? (
       <section aria-labelledby="about-certs" className="section">
         <div className="wrap">
           <div className="col-text">
@@ -61,6 +56,7 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+      ) : null}
 
       <section aria-labelledby="about-process" className="section">
         <div className="wrap">

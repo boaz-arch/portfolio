@@ -14,6 +14,7 @@ import { targetForPath } from "@/lib/geo/targets";
 import { useGlobePaused } from "@/lib/geo/globe-pause";
 import { recordFrame, setGeoData } from "@/lib/geo/stats";
 import { decode, type Encoded } from "@/lib/geo/decode";
+import { getTrail, subscribeTrail, type ShownTrail } from "@/lib/geo/trails";
 
 /**
  * The geo layer (DESIGN.md: Geo layer). One persistent layer in the root
@@ -182,7 +183,7 @@ export function GeoLayer() {
 
     // Dev only: lets the check scripts read the camera (scripts/check-city.mjs). Not in production builds.
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __geo: unknown }).__geo = { getCamera, getTarget, isFlying, pins: drawnPinsInViewport, log: [] as unknown[] };
+      (window as unknown as { __geo: unknown }).__geo = { getCamera, getTarget, isFlying, pins: drawnPinsInViewport, trail: getTrail, log: [] as unknown[] };
     const onEvent = (e: GeoEvent) => {
       if (e.type === "jump") fadeShift(mapWrap.current, globe, e.dx, e.dy, draw);
       else draw();
@@ -190,6 +191,7 @@ export function GeoLayer() {
     const unsubscribe = subscribe(onEvent);
     const unsubscribePins = subscribePins(draw);
     const unsubscribeCities = onCityLoaded(draw);
+    const unsubscribeTrail = subscribeTrail(draw);
 
     // Theme changes swap the tokens: read them again and redraw once.
     const themeObserver = new MutationObserver(() => {
@@ -247,6 +249,7 @@ export function GeoLayer() {
       unsubscribe();
       unsubscribePins();
       unsubscribeCities();
+      unsubscribeTrail();
       themeObserver.disconnect();
       ro.disconnect();
       window.removeEventListener("resize", onResize);
@@ -424,7 +427,11 @@ function drawMap(
   // Hobbies' are places anywhere, so they draw at every zoom.
   const pagePins = home ? [] : pinsFor(location.pathname);
   const pinA = !pagePins.length ? 0 : isWorkPath(location.pathname) ? (shown.find((s) => s.c.id === "work")?.a ?? 0) : 1;
-  const laid = pinA > 0 ? layoutPins(projection, ctx, pagePins) : null;
+  // Hobbies trail map (DESIGN.md: Off duty → Trail map): once drawing starts, the selected hike's own pin gives way to the start marker.
+  const trail = !home && location.pathname === "/hobbies" ? getTrail() : null;
+  const drawing = trail && (trail.planned ? trail.alpha > 0 : trail.progress > 0) ? trail : null;
+  const hidePin = drawing && !drawing.planned ? `a:${drawing.data.id}` : null;
+  const laid = pinA > 0 ? layoutPins(projection, ctx, hidePin ? pagePins.filter((p) => p.id !== hidePin) : pagePins) : null;
   for (const { c, a } of shown) drawCity(ctx, projection, path, c, col, a, home ? col.ground : col.bg, laid?.boxes ?? []);
 
   // Degree labels (Home): meridians along the top, parallels at the right edge.
@@ -494,6 +501,8 @@ function drawMap(
     ctx.arc(x, y, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  if (drawing) drawTrail(ctx, projection, drawing, col, w, h);
 
   if (laid) {
     drawPins(ctx, laid, col, pinA);
@@ -681,6 +690,94 @@ function drawPins(ctx: CanvasRenderingContext2D, laid: { list: LaidPin[] }, col:
       ctx.fillText(p.place.name, x0 + 6, (y0 + y1) / 2 + 0.5);
       ctx.textAlign = "center";
     }
+  }
+  ctx.restore();
+}
+
+/**
+ * A hike's line (DESIGN.md: Off duty → Trail map): the map under it dimmed, a halo in the background color, then the
+ * Hobbies accent traced by path length, with a start ring and (once complete) a finish square. The planned line is a
+ * quieter dashed grey with one "PLANNED" label.
+ */
+function drawTrail(ctx: CanvasRenderingContext2D, projection: GeoProjection, t: ShownTrail, col: Colors, w: number, h: number) {
+  const html = document.documentElement;
+  const forced = matchMedia("(forced-colors: active)").matches;
+  const accent = forced ? "Highlight" : getComputedStyle(html).getPropertyValue("--acc-hobbies").trim() || col.text;
+  const strip = "strip" in html.dataset;
+  const { line, cum } = t.data;
+  const total = cum[cum.length - 1] || 1;
+  const L = t.progress * total;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < line.length; i++) {
+    if (cum[i] <= L) {
+      const p = projection(line[i] as [number, number]);
+      if (p) pts.push(p as [number, number]);
+      continue;
+    }
+    const f = (L - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    const a = line[i - 1];
+    const b = line[i];
+    const p = projection([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    if (p) pts.push(p as [number, number]);
+    break;
+  }
+  if (pts.length < 2) return;
+  const trace = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  };
+  ctx.save();
+  // The dimmed map: the rest stays quiet under the line.
+  ctx.globalAlpha = 0.4 * (t.planned ? t.alpha : Math.min(1, t.progress * 6));
+  ctx.fillStyle = col.bg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  if (t.planned) {
+    ctx.globalAlpha = t.alpha;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = col.mark;
+    trace();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const [mx, my] = pts[Math.floor(pts.length / 2)];
+    const mono = getComputedStyle(html).getPropertyValue("--font-atkinson-mono").trim();
+    ctx.font = `500 10px ${mono || "ui-monospace"}, ui-monospace, monospace`;
+    if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.8px";
+    ctx.fillStyle = col.text;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = mx > w - 90 ? "right" : "left";
+    ctx.fillText("PLANNED", mx + (mx > w - 90 ? -10 : 10), my);
+    ctx.restore();
+    return;
+  }
+  const lw = strip ? 4 : 2.5;
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = lw + 2;
+  ctx.strokeStyle = col.bg;
+  trace();
+  ctx.stroke();
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = accent;
+  trace();
+  ctx.stroke();
+  // Start: a ring; finish: a filled square, once the trace arrives.
+  const [sx, sy] = pts[0];
+  ctx.lineWidth = 2;
+  ctx.fillStyle = col.bg;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  if (t.progress >= 1) {
+    const [ex, ey] = pts[pts.length - 1];
+    ctx.fillStyle = accent;
+    ctx.fillRect(Math.round(ex) - 4, Math.round(ey) - 4, 8, 8);
+    ctx.strokeStyle = col.bg;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(Math.round(ex) - 4.5, Math.round(ey) - 4.5, 9, 9);
   }
   ctx.restore();
 }

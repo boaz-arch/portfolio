@@ -14,6 +14,7 @@ import { PlaceholderFrame } from "@/components/ui/Placeholder";
 export function GitLog({ commits, then, now }: { commits: AboutCommit[]; then: string[]; now: string[] }) {
   const [diff, setDiff] = useState(false);
   const diffId = useId();
+  const lanes = sideLanes(commits);
   return (
     <div data-inspect="GitLog" data-source="components/about/GitLog.tsx">
       <h2 className="text-headline text-text">History</h2>
@@ -34,24 +35,41 @@ export function GitLog({ commits, then, now }: { commits: AboutCommit[]; then: s
 
       <ol className="mt-6 border-t border-border" aria-label="Commits, newest first">
         {commits.map((c, i) => (
-          <Commit key={c.hash} commit={c} newer={commits[i - 1]} older={commits[i + 1]} />
+          <Commit key={c.hash} commit={c} older={commits[i + 1]} lane={lanes[i]} />
         ))}
       </ol>
     </div>
   );
 }
 
-function Commit({ commit: c, older }: { commit: AboutCommit; newer?: AboutCommit; older?: AboutCommit }) {
+/**
+ * Where the side lane runs, walking from the oldest commit up: a side commit opens it (with a fork below), main-line
+ * commits pass beside it (through), and the next merge closes it (mergeOut). So a branch can span main-line commits.
+ */
+function sideLanes(commits: AboutCommit[]) {
+  const out = commits.map(() => ({ through: false, mergeOut: false }));
+  let open = false;
+  for (let i = commits.length - 1; i >= 0; i--) {
+    const c = commits[i];
+    if (c.lane === 1) open = true;
+    else if (open && c.merge) {
+      out[i].mergeOut = true;
+      open = false;
+    } else if (open) out[i].through = true;
+  }
+  return out;
+}
+
+function Commit({ commit: c, older, lane }: { commit: AboutCommit; older?: AboutCommit; lane: { through: boolean; mergeOut: boolean } }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const side = c.lane === 1;
   // Side lane: from this commit's node down to the next; it turns back into the main line at the fork.
   const sideDown = side && older?.lane === 1;
   const fork = side && older?.lane !== 1;
-  const mergeOut = c.merge && older?.lane === 1;
   return (
     <li className="relative border-b border-border md:pl-10">
-      <Rail side={side} sideDown={sideDown} fork={fork} mergeOut={!!mergeOut} />
+      <Rail side={side} sideDown={sideDown} fork={fork} mergeOut={lane.mergeOut} through={lane.through} />
       <h3>
         <button
           type="button"
@@ -64,6 +82,7 @@ function Commit({ commit: c, older }: { commit: AboutCommit; newer?: AboutCommit
           <time dateTime={c.date} className="text-small text-text-muted tabular-nums">
             {c.date}
           </time>
+          {c.merge ? <span className="w-full text-small text-text-muted">{c.merge}</span> : null}
           <span className="flex w-full items-start justify-between gap-4">
             <span className="text-title text-text group-hover:underline group-hover:underline-offset-4">{c.message}</span>
             <ChevronIcon size={16} className={`mt-1.5 shrink-0 text-text-secondary transition-transform duration-(--dur-base) ease-out ${open ? "rotate-180" : ""}`} />
@@ -72,7 +91,7 @@ function Commit({ commit: c, older }: { commit: AboutCommit; newer?: AboutCommit
       </h3>
       <div
         id={panelId}
-        className={`grid transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none ${open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"}`}
+        className={`expand-panel grid transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none ${open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"}`}
       >
         <div className="min-h-0 overflow-hidden">
           <div className="pb-6">
@@ -86,6 +105,14 @@ function Commit({ commit: c, older }: { commit: AboutCommit; newer?: AboutCommit
                   <img src={c.photo} alt={c.alt ?? ""} className="aspect-[16/10] w-full rounded-md border border-border object-cover" />
                 )}
               </div>
+            ) : null}
+            {c.link ? (
+              <p className="mt-3">
+                <a href={c.link.href} target="_blank" rel="noopener noreferrer" className="text-body text-text underline underline-offset-4">
+                  {c.link.label}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </p>
             ) : null}
             {c.added.length ? (
               <ul className="mt-4 space-y-1 font-mono text-mono-code text-text" aria-label="Skills added">
@@ -108,12 +135,13 @@ function Commit({ commit: c, older }: { commit: AboutCommit; newer?: AboutCommit
 }
 
 /** The branch rail (md and up): main line, the side lane, square commit nodes, and the diagonals at forks and merges. */
-function Rail({ side, sideDown, fork, mergeOut }: { side: boolean; sideDown: boolean; fork: boolean; mergeOut: boolean }) {
+function Rail({ side, sideDown, fork, mergeOut, through }: { side: boolean; sideDown: boolean; fork: boolean; mergeOut: boolean; through: boolean }) {
   const NODE_Y = 22; // centre of the first heading line
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-8 md:block">
       <span className="absolute inset-y-0 left-[7px] w-[1.5px] bg-border-strong" />
       {side ? <span className="absolute left-[23px] w-[1.5px] bg-border-strong" style={{ top: 0, bottom: sideDown ? 0 : 24 }} /> : null}
+      {through ? <span className="absolute inset-y-0 left-[23px] w-[1.5px] bg-border-strong" /> : null}
       {fork || mergeOut ? (
         <svg className="absolute bottom-0 left-0" width="32" height="24" viewBox="0 0 32 24">
           <line x1={fork ? 23.75 : 7.75} y1="0" x2={fork ? 7.75 : 23.75} y2="24" stroke="var(--c-border-strong)" strokeWidth="1.5" />

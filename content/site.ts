@@ -159,23 +159,47 @@ export type AboutCommit = {
   added: string[];
   /** 0 = main line, 1 = a side branch (drawn on the rail). */
   lane?: 0 | 1;
-  /** A merge commit: its side branch joins the main line here; the message says so in text. */
-  merge?: boolean;
+  /** A merge commit: its side branch joins the main line here. The merge line says so in text ("Merge: hands-on IT into Computer Science"). */
+  merge?: string;
+  /** An optional link, named by its destination. */
+  link?: { label: string; href: string };
 };
 
 /** Hobbies (BRIEF.md: Hobbies). */
+/** A hike's line on the trail map (BRIEF.md: Hobbies → Trail map). Baked by scripts/bake-trails.mjs into public/geo/trails/<id>.json. */
+export type Route = {
+  id: string;
+  source: "osm" | "gpx";
+  start: { name: string; lat: number; lon: number };
+  end: { name: string; lat: number; lon: number };
+};
+export type Completion = { time: string; with: string; fastest?: boolean };
 export type Achievement = {
   id: string;
   title: string;
+  /** Sort key and <time> (newest first; equal dates keep content order). */
   date: string;
-  description: string;
+  /** Shown instead of the date when it spans years ("2025–2026"). */
+  period?: string;
+  description?: string;
   photo?: string;
   alt?: string;
   link?: { label: string; href: string };
   stats?: { label: string; value: string }[];
   location?: { name: string; lat: number; lon: number };
+  route?: Route;
+  completions?: Completion[];
 };
-export type Hobby = { id: string; name: string; description: string; since?: string; achievements: Achievement[] };
+export type Hobby = {
+  id: string;
+  name: string;
+  description: string;
+  since?: string;
+  specialties?: string[];
+  /** What's next (shown as a "Next up" line, not an achievement); a route draws as a planned line. */
+  next?: { text: string; route?: Route };
+  achievements: Achievement[];
+};
 
 /** Work experience (BRIEF.md: Systems → content model). No case study page; it expands in place on /work. */
 export type Experience = {
@@ -194,6 +218,17 @@ export type Experience = {
   cityLocation?: CityLocation;
 };
 
+
+/** Toolbox (BRIEF.md: About), grouped by area. Also the "Now" side of About's diff. */
+const toolbox = [
+  { area: "Languages", tools: ["C", "C++", "Assembly", "Python", "Java", "JavaScript", "Kotlin", "SQL (MySQL)", "Bash"] },
+  { area: "Web and mobile", tools: ["HTML", "CSS", "Flutter", "Android SDK"] },
+  { area: "Backend", tools: ["Node.js", "REST APIs", "Databases"] },
+  { area: "Systems", tools: ["Linux and Windows administration", "Docker", "Virtual machines", "Microcontrollers"] },
+  { area: "Networking", tools: ["Routers and switches", "Firewalls", "VPNs", "Wireshark", "nmap"] },
+  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "Log analysis"] },
+  { area: "Hardware", tools: ["CCTV and security camera systems"] },
+];
 
 export const site = {
   name: "Boaz King",
@@ -244,7 +279,7 @@ export const site = {
     },
     process: {
       title: "How I work",
-      intro: "The same five steps on every project, in this order.",
+      intro: "The same six steps on every project, in this order.",
     },
     toolbox: {
       title: "Toolbox",
@@ -577,10 +612,8 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
   ],
 
-  certifications: [
-    { name: "Placeholder: Certification name", issuer: "Placeholder: Issuer", status: "earned", date: "2026-06" },
-    { name: "Placeholder: Certification name", issuer: "Placeholder: Issuer", status: "in-progress", date: "2027-03" },
-  ] as { name: string; issuer: string; status: "earned" | "in-progress"; date: string }[],
+  /** Certifications: none yet. The section is hidden on /about and /security while this is empty. */
+  certifications: [] as { name: string; issuer: string; status: "earned" | "in-progress"; date: string }[],
 
   /** Security page: write-ups, in the order shown. Planned ones are hidden (BRIEF.md: Project status). */
   writeups: [
@@ -629,43 +662,52 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
   ] satisfies Writeup[] as Writeup[],
 
-  /** Detection coverage: shows Coming soon until coverageStatus is "live" (data below is placeholder). */
+  /** Detection coverage (live): what the Wazuh home SOC lab detects. The summary line is computed from this data. */
   attackCoverage: {
-    coverageStatus: "coming-soon",
+    coverageStatus: "live",
     comingSoon: {
       documents: "Which MITRE ATT&CK techniques my detection lab catches: detected, partial or not yet, with a link to each detection rule.",
-      planned: [{ name: "Detection lab", text: "Wazuh and Sigma rules tested against real attack simulations." }],
+      planned: [{ name: "Detection lab", text: "Wazuh and Sysmon rules tested against real attack simulations." }],
     },
-    placeholder: true,
+    placeholder: false,
     tactics: [
       {
         id: "TA0001",
         name: "Initial Access",
         techniques: [
-          { id: "T1078", name: "Valid Accounts", state: "partial" },
+          { id: "T1078", name: "Valid Accounts", state: "not-yet" },
           { id: "T1190", name: "Exploit Public-Facing Application", state: "not-yet" },
         ],
+      },
+      {
+        id: "TA0002",
+        name: "Execution",
+        techniques: [{ id: "T1059.001", name: "Command and Scripting Interpreter: PowerShell", state: "detected" }],
+      },
+      {
+        id: "TA0005",
+        name: "Defense Evasion",
+        techniques: [{ id: "T1027", name: "Obfuscated Files or Information", state: "detected" }],
       },
       {
         id: "TA0006",
         name: "Credential Access",
         techniques: [
-          { id: "T1110", name: "Brute Force", state: "detected", rule: "https://github.com/" },
+          { id: "T1110", name: "Brute Force", state: "not-yet" },
           { id: "T1003", name: "OS Credential Dumping", state: "not-yet" },
         ],
       },
       {
         id: "TA0007",
         name: "Discovery",
-        techniques: [{ id: "T1046", name: "Network Service Discovery", state: "detected", rule: "https://github.com/" }],
+        techniques: [{ id: "T1046", name: "Network Service Discovery", state: "not-yet" }],
       },
     ],
   } satisfies AttackCoverage as AttackCoverage,
 
   /** Practice platforms (DESIGN.md: Practice). [PLACEHOLDER] values until real. */
   practice: [
-    { platform: "TryHackMe", rank: "[PLACEHOLDER] Top 5%", completed: "[PLACEHOLDER] 120 rooms", asOf: "2026-12", href: "https://tryhackme.com/" },
-    { platform: "HackTheBox", rank: "[PLACEHOLDER] Hacker", completed: "[PLACEHOLDER] 30 machines", asOf: "2026-12", href: "https://www.hackthebox.com/" },
+    // TryHackMe and HackTheBox: not yet; add them here once the profiles exist.
     { platform: "CTFs", rank: "[PLACEHOLDER] 3 events", completed: "[PLACEHOLDER] Best: 12th of 400", asOf: "2026-11", href: "https://ctftime.org/" },
   ],
 
@@ -818,191 +860,220 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     { level: "edge", title: "Response", text: "The HTML, with its headers, travels back to the browser." },
   ] satisfies TraceStop[] as TraceStop[],
 
+  /** How I work: six steps, in order (DESIGN.md: The workbench). */
   process: [
-    { step: "Research", text: "Placeholder: talk to the people who will use it, and read what already exists." },
-    { step: "Design", text: "Placeholder: sketch the flows, then the interface, then test it with users." },
-    { step: "Build", text: "Placeholder: ship small, typed, tested increments." },
-    { step: "Secure", text: "Placeholder: threat-model the design and harden what ships." },
-    { step: "Test", text: "Placeholder: test with real users, assistive technology and an attacker's mindset." },
+    { step: "Research", text: "Find the ways an idea could come to life." },
+    { step: "Architect", text: "Plan and design the architecture." },
+    { step: "Prototype", text: "Build a rough working version." },
+    { step: "Design and refine", text: "Shape the design and improve the version." },
+    { step: "Test every layer", text: "Each layer gets its own security test and code test." },
+    { step: "Launch", text: "When I'm satisfied, it ships." },
   ],
 
-  toolbox: [
-    { area: "Design", tools: ["Placeholder: Figma", "Placeholder: FigJam", "Placeholder: Protopie"] },
-    { area: "Frontend", tools: ["Placeholder: TypeScript", "Placeholder: React", "Placeholder: Next.js", "Placeholder: Tailwind CSS"] },
-    { area: "Backend", tools: ["Placeholder: Node.js", "Placeholder: PostgreSQL", "Placeholder: Redis"] },
-    { area: "Infrastructure", tools: ["Placeholder: Linux", "Placeholder: Docker", "Placeholder: Terraform", "Placeholder: AWS"] },
-    { area: "Security", tools: ["Placeholder: Burp Suite", "Placeholder: Nmap", "Placeholder: Wireshark", "Placeholder: Metasploit"] },
-  ],
+  toolbox,
 
   about: {
-    bio: [
-      "Placeholder: two or three sentences about who you are and what you work on.",
-      "Placeholder: one sentence on how design, engineering and security connect in your work.",
-    ],
-    photoAlt: "Placeholder: Portrait of Boaz King",
-    lookingFor: "Placeholder: the roles or projects you are looking for, and where you are based.",
+    bio: ["Final-year Computer Science student at Azrieli College of Engineering, Jerusalem, graduating summer 2027. Building personal projects alongside my studies."],
     /** HEAD: what I'm doing now. */
-    now: "Placeholder: what you are working on right now, in one or two sentences.",
-    openTo: ["Placeholder: Full-time roles in product design and engineering", "Placeholder: Freelance projects", "Placeholder: Collaborations on security tooling"],
+    now: "Final-year Computer Science student at Azrieli College of Engineering, Jerusalem, graduating summer 2027. Building personal projects alongside my studies.",
+    lookingFor: "A full-time role in cybersecurity, systems or backend development. Anywhere in Israel or remote.",
+    languages: "Hebrew (native), English (native)",
   },
 
-  /** "git log of me", newest first (BRIEF.md: About). [PLACEHOLDER] until real milestones are added. */
+  /** "git log of me", newest first (BRIEF.md: About). Hashes are labels, not real commits. */
   aboutLog: [
     {
-      hash: "e41b7d0",
-      date: "2026-09",
-      message: "Merge: security into development",
-      story: "Placeholder: how the security branch came back into everyday engineering work, and what changed in how you build.",
-      added: ["Threat modelling", "Secure code review"],
-      merge: true,
+      hash: "f4a91c2",
+      date: "2026",
+      message: "Built a content filter for phone, TV and computer",
+      story: "A filter that lets a user block content across their phone, TV and computer.",
+      added: ["Content filtering"],
     },
     {
-      hash: "9c02f6a",
-      date: "2026-05",
-      message: "[PLACEHOLDER] First CTF finished in the top 10%",
-      story: "Placeholder: the challenge, what you learned from losing at it first, and what finally worked.",
-      added: ["Burp Suite", "Linux privilege escalation"],
+      hash: "b83e0d7",
+      date: "2026",
+      message: "Built a home SOC lab with Wazuh",
+      story:
+        "A home Security Operations Center with Wazuh, Sysmon and Docker. I wrote my own detection rules for PowerShell abuse and Base64-encoded commands, mapped to MITRE ATT&CK, and a Python pipeline that emails me high-severity alerts, for example when a terminal is opened.",
+      added: ["Wazuh", "Sysmon", "Detection engineering", "MITRE ATT&CK"],
+    },
+    {
+      hash: "6c2f9a1",
+      date: "2026",
+      message: "Shipped Velhunt, a real-life hide-and-seek game",
+      story: "Velhunt is live at velhunt.com, with App Store and Google Play releases coming soon.",
+      link: { label: "velhunt.com", href: "https://velhunt.com" },
+      added: [], // Velhunt's stack: to confirm
+    },
+    {
+      hash: "d17b4e3",
+      date: "2026",
+      message: "From installs to apps, servers and networks at Livne Lavan",
+      story:
+        "I now design and deploy local networks, configure routers and switches, and manage servers and backups for private clients and religious institutions, including the Ratisbonne Monastery. I also built an Android visit-report app for the business.",
+      added: ["Network design", "Server management", "Kotlin"],
+    },
+    {
+      hash: "9e05c8b",
+      date: "2025",
+      message: "First OS simulator: a Unix shell in C",
+      story:
+        "I built a Unix shell from scratch in C with piping, job control, I/O redirection and signal handling, plus a virtual memory simulation with demand paging and FIFO replacement. In 2026 I rewrote and improved it.",
+      added: ["C", "POSIX", "Memory management", "Process scheduling"],
+    },
+    {
+      hash: "3a6d2f0",
+      date: "2023",
+      message: "Started Computer Science at Azrieli College of Engineering",
+      merge: "Merge: hands-on IT into Computer Science",
+      story:
+        "I'd always liked the idea of hacking, but only when I started studying did I understand what it really means. I went deeper and fell in love with security and systems.",
+      added: ["Algorithms & data structures", "Operating systems", "Low-level languages"],
+    },
+    {
+      hash: "e2c7b19",
+      date: "2022",
+      message: "Back to Hapoel: fourth division while recovering from injury",
+      story: "An injury slowed me down, so I returned to Hapoel and played in the fourth division while I recovered. I kept working throughout.",
+      added: [],
+    },
+    {
+      hash: "71f0a6d",
+      date: "2021",
+      message: "Loaned to Maccabi Shoham, men's third division",
+      story: "I played professionally in the third division while working at Livne Lavan. Balancing both taught me to manage my time and energy.",
+      added: ["Leadership under pressure"],
+    },
+    {
+      hash: "c58d3e4",
+      date: "2019",
+      message: "First job at Livne Lavan: pulling cables, installing security cameras",
+      story:
+        "I grew up in a home full of tech: my dad is an IT specialist and the CEO of Livne Lavan. I started at the bottom, pulling cables, and was soon installing CCTV systems for clients across Jerusalem.",
+      added: ["Cabling", "CCTV systems", "Basic networking", "Hardware"],
       lane: 1,
     },
     {
-      hash: "5d8e310",
-      date: "2026-01",
-      message: "[PLACEHOLDER] Started on offensive security",
-      story: "Placeholder: why you started, and the first thing you broke on purpose.",
-      added: ["Nmap", "Wireshark"],
-      lane: 1,
-    },
-    {
-      hash: "a3f9c21",
-      date: "2025-06",
-      message: "[PLACEHOLDER] First homelab: old laptop running Ubuntu Server",
-      story: "Placeholder: what the homelab ran, what broke, and what it taught you about the machines under your code.",
-      photo: "placeholder",
-      alt: "Placeholder: the homelab laptop on a shelf",
-      added: ["Linux", "Docker", "Networking"],
-    },
-    {
-      hash: "7b4d2e8",
-      date: "2024-03",
-      message: "Merge: design into development",
-      story: "Placeholder: the moment design and code became one job for you.",
-      added: ["React", "TypeScript"],
-      merge: true,
-    },
-    {
-      hash: "c18f9a4",
-      date: "2023-08",
-      message: "[PLACEHOLDER] Shipped a first web app",
-      story: "Placeholder: what it was, who used it, and what you would do differently.",
-      added: ["JavaScript", "Git"],
-      lane: 1,
-    },
-    {
-      hash: "0f3a6b9",
-      date: "2021-10",
-      message: "[PLACEHOLDER] First design job",
-      story: "Placeholder: the role, the team, and the first product you designed end to end.",
-      added: ["Figma", "User research"],
+      hash: "0b9e7a5",
+      date: "2016",
+      message: "Joined Hapoel Jerusalem youth basketball",
+      story: "I started playing in Hapoel Jerusalem's youth program. Basketball taught me discipline and how to perform under pressure as part of a team.",
+      added: ["Discipline", "Teamwork"],
     },
   ] satisfies AboutCommit[] as AboutCommit[],
 
-  /**
-   * Hobbies, "Off duty" (BRIEF.md: Hobbies). Each hobby holds its achievements;
-   * located ones become pins on the map. [PLACEHOLDER] until real ones are added.
-   */
+  /** Hobbies, "Off duty" (BRIEF.md: Hobbies). Hikes carry a route for the trail map (BRIEF.md: Hobbies → Trail map). */
   hobbies: [
     {
-      id: "hiking",
-      name: "Hiking",
-      description: "Placeholder: what hiking is for you, and the kind of routes you go for.",
-      since: "2015",
+      id: "thru-hiking",
+      name: "Thru-hiking",
+      description:
+        "I love the challenge and the freedom of the outdoors: getting to know new places and learning more about the land I live in and love. Sometimes it's just me; otherwise it's a trip I organized.",
+      next: {
+        text: "The full Israel National Trail in one go, right after graduation. I've already walked most of it in sections.",
+        route: { id: "int", source: "osm", start: { name: "Eilat", lat: 29.5102, lon: 34.9224 }, end: { name: "Kibbutz Dan", lat: 33.2325, lon: 35.679 } },
+      },
       achievements: [
         {
-          id: "hermon-summit",
-          title: "[PLACEHOLDER] Winter ascent of Mount Hermon",
-          date: "2025-02",
-          description: "Placeholder: the route, the weather, and the moment you nearly turned back. Two to four sentences.",
-          photo: "placeholder",
-          alt: "Placeholder: the snowy ridge below the summit",
+          id: "eilat-timna",
+          title: "Eilat → Timna via the Israel National Trail",
+          date: "2026",
           stats: [
-            { label: "Distance", value: "14 km" },
-            { label: "Ascent", value: "1,250 m" },
+            { label: "Distance", value: "54 km" },
+            { label: "Time", value: "15 h" },
+            { label: "Pack", value: "22 kg" },
+            { label: "With", value: "A friend" },
           ],
-          location: { name: "Mount Hermon", lat: 33.416, lon: 35.857 },
+          route: { id: "eilat-timna", source: "osm", start: { name: "Eilat", lat: 29.5102, lon: 34.9224 }, end: { name: "Timna Park", lat: 29.7781, lon: 34.9674 } },
         },
         {
-          id: "red-canyon",
-          title: "[PLACEHOLDER] The Red Canyon loop at dawn",
-          date: "2023-11",
-          description: "Placeholder: why this short canyon walk was worth the drive, and what the light did to the rock.",
-          stats: [{ label: "Distance", value: "6 km" }],
-          location: { name: "Red Canyon", lat: 29.733, lon: 34.917 },
+          id: "sea-to-sea",
+          title: "Sea to Sea: the Mediterranean to the Sea of Galilee",
+          date: "2026",
+          period: "2025–2026",
+          stats: [
+            { label: "Completed", value: "5 times" },
+            { label: "Fastest", value: "16:08 h" },
+          ],
+          completions: [
+            { time: "3 days", with: "Friends" },
+            { time: "26 h", with: "Solo" },
+            { time: "22 h", with: "Two friends" },
+            { time: "21 h", with: "A friend" },
+            { time: "16:08 h", with: "A friend", fastest: true },
+          ],
+          route: { id: "sea-to-sea", source: "osm", start: { name: "Achziv", lat: 33.0504, lon: 35.103 }, end: { name: "Sea of Galilee", lat: 32.8548, lon: 35.5322 } },
+        },
+        {
+          id: "golan-trail",
+          title: "Golan Trail",
+          date: "2026",
+          period: "2025–2026",
+          stats: [{ label: "Completed", value: "3 times" }],
+          completions: [
+            { time: "5 days", with: "A friend" },
+            { time: "6 days", with: "A group" },
+            { time: "2 days", with: "A friend" },
+          ],
+          route: { id: "golan-trail", source: "osm", start: { name: "Mount Hermon", lat: 33.289, lon: 35.7616 }, end: { name: "Mevo Hama", lat: 32.699, lon: 35.6479 } },
+        },
+        {
+          id: "jisr-tel-aviv",
+          title: "Jisr az-Zarqa → Tel Aviv via the Israel National Trail",
+          date: "2025",
+          stats: [
+            { label: "Time", value: "16 h" },
+            { label: "With", value: "A friend" },
+          ],
+          route: { id: "jisr-tel-aviv", source: "osm", start: { name: "Jisr az-Zarqa", lat: 32.5356, lon: 34.9117 }, end: { name: "Tel Aviv", lat: 32.0992, lon: 34.7773 } },
+        },
+        {
+          id: "tel-aviv-jerusalem",
+          title: "Tel Aviv → Jerusalem via the Israel National Trail",
+          date: "2024",
+          stats: [
+            { label: "Time", value: "4 days" },
+            { label: "With", value: "Solo" },
+          ],
+          route: { id: "tel-aviv-jerusalem", source: "osm", start: { name: "Tel Aviv", lat: 32.0992, lon: 34.7773 }, end: { name: "Jerusalem", lat: 31.7645, lon: 35.1682 } },
         },
       ],
     },
     {
-      id: "freediving",
-      name: "Freediving",
-      description: "Placeholder: what you like about one breath and a long way down.",
-      since: "2019",
-      achievements: [
-        {
-          id: "north-beach-depth",
-          title: "[PLACEHOLDER] First 30 m dive",
-          date: "2024-06",
-          description: "Placeholder: the training block before it, the dive itself, and what you changed afterwards.",
-          stats: [
-            { label: "Depth", value: "30 m" },
-            { label: "Dive time", value: "1:42" },
-          ],
-          location: { name: "North Beach, Eilat", lat: 29.553, lon: 34.957 },
-        },
-        {
-          id: "blue-hole",
-          title: "[PLACEHOLDER] The Blue Hole arch",
-          date: "2022-10",
-          description: "Placeholder: the plan, the safety diver, and the view through the arch.",
-          link: { label: "Placeholder: dive log on a diving site", href: "#" },
-          location: { name: "Blue Hole, Dahab", lat: 28.572, lon: 34.537 },
-        },
-      ],
+      id: "camping",
+      name: "Camping",
+      description: "Usually part of a hike, sometimes the whole point.",
+      achievements: [],
     },
     {
-      id: "photography",
-      name: "Film photography",
-      description: "Placeholder: one camera, one lens, and the slow way of looking it forces on you.",
-      achievements: [
-        {
-          id: "zine",
-          title: "[PLACEHOLDER] A small printed zine",
-          date: "2024-12",
-          description: "Placeholder: what the zine collects, and who it went to. No place, so no pin.",
-          stats: [
-            { label: "Copies", value: "40" },
-            { label: "Rolls shot", value: "12" },
-          ],
-        },
-      ],
+      id: "cooking",
+      name: "Cooking",
+      description: "I love to cook, and I'm very good at it.",
+      specialties: ["Desserts", "Lasagna"],
+      achievements: [],
+    },
+    {
+      id: "basketball",
+      name: "Basketball",
+      description: "A game I love to play; it will always be a passion of mine. I still play in the fourth division for fun.",
+      achievements: [],
     },
   ] satisfies Hobby[] as Hobby[],
 
-  /** Diff: then ↔ now. [PLACEHOLDER] */
-  skillsThen: ["Figma", "User research", "Prototyping", "HTML and CSS", "Photoshop"],
-  skillsNow: ["Figma", "User research", "Prototyping", "HTML and CSS", "TypeScript", "React", "Next.js", "Linux", "Docker", "Threat modelling", "Burp Suite"],
+  /** Diff: then ↔ now. Now is the Toolbox plus what the work added. */
+  skillsThen: ["Cabling", "CCTV installation", "Basic networking", "Basic hardware"],
+  skillsNow: [...toolbox.flatMap((t) => t.tools), "Building and shipping apps", "Network and server administration", "Security monitoring"],
 
   contact: {
-    email: "boaz@example.com", // Placeholder: real email
-    links: [
-      { label: "GitHub profile", href: "https://github.com/" }, // Placeholder: profile URL
-      { label: "LinkedIn profile", href: "https://www.linkedin.com/" }, // Placeholder
-      { label: "TryHackMe profile", href: "https://tryhackme.com/" }, // Placeholder
-      { label: "HackTheBox profile", href: "https://www.hackthebox.com/" }, // Placeholder
-    ],
+    email: "boaz@livnelavan.com",
+    /** Profiles shown on the key card, Home's "?" dialog and the terminal. LinkedIn, TryHackMe and HackTheBox: add them here once they exist. */
+    links: [{ label: "GitHub profile", href: "https://github.com/boaz-arch" }],
+    /** No PGP key yet: an empty fingerprint hides the row (DESIGN.md: key card). */
     pgp: {
-      fingerprint: "0000 0000 0000 0000 0000  0000 0000 0000 0000 0000", // Placeholder
-      /** Link to the public key file; null hides the link until a real key is in /public (DESIGN.md: key card). */
+      fingerprint: "",
       href: null as string | null,
     },
+    replyTime: "I'll reply within a few days.",
   },
 
   accessibility: {
@@ -1017,20 +1088,19 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       "Animations are removed when your system asks for reduced motion.",
     ],
     limitations: [
-      "Placeholder: list any known issue here, with a workaround and planned fix date.",
       "Code panels may scroll horizontally inside the panel. Focus the panel and use the arrow keys to scroll.",
     ],
+    /** Only tests that really ran. Add screen reader tests here when they are done. */
     tested: [
-      { tech: "Placeholder: NVDA", browser: "Placeholder: Firefox", date: "Placeholder: 2026-11" },
-      { tech: "Placeholder: VoiceOver (macOS)", browser: "Placeholder: Safari", date: "Placeholder: 2026-11" },
-      { tech: "Placeholder: Keyboard only", browser: "Placeholder: Chrome, Edge", date: "Placeholder: 2026-11" },
+      { tech: "axe-core automated checks (WCAG 2.2 AA rules), dark and light themes, 375px and 1440px", browser: "Chromium (Playwright)", date: "2026-12" },
+      { tech: "Keyboard-only walkthroughs (scripted)", browser: "Chromium (Playwright)", date: "2026-12" },
     ],
     coordinator: {
-      name: "Placeholder: Coordinator name",
-      email: "accessibility@example.com", // Placeholder
-      phone: "Placeholder: phone number",
+      name: "Boaz King",
+      email: "boaz@livnelavan.com",
+      phone: null as string | null,
     },
-    responseTime: "Placeholder: We reply within 5 working days.",
+    responseTime: "I'll reply within a few days.",
   },
 
   /**

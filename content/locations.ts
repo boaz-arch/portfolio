@@ -107,7 +107,7 @@ export const locations: Location[] = [
   {
     id: "contact",
     section: "Contact",
-    name: "Helsinki", // [PLACEHOLDER location] until chosen
+    name: "Helsinki",
     region: "Finland",
     lat: 60.16,
     lon: 24.93,

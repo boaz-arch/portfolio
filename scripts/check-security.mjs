@@ -1,5 +1,5 @@
 // Security: page order, the challenge end to end (in-site paths only), Restart / End challenge,
-// robots.txt, the ops page header, write-ups (Declassify), coverage coming soon, mobile.
+// robots.txt, the ops page header, write-ups (Declassify), detection coverage (live), mobile.
 // node scripts/check-security.mjs <outDir>
 import { chromium } from "@playwright/test";
 const base = process.env.BASE_URL ?? "http://localhost:3000";
@@ -38,7 +38,14 @@ const order = await page.evaluate(() => {
 });
 ok("order: h1 → skip CV link → brief", order);
 ok("HTML comment in source", (await page.content()).includes("<!-- TODO(ops)"));
-ok("coverage coming soon", (await page.locator("section", { has: page.getByRole("heading", { name: "Detection coverage" }) }).getByText("Coming soon").count()) >= 1);
+{
+  const cov = page.locator("section", { has: page.getByRole("heading", { name: "Detection coverage" }) });
+  const summary = await cov.getByText(/techniques detected/).first().innerText();
+  const detected = await cov.locator("td").filter({ hasText: "Detected" }).count();
+  ok("coverage live: summary from the data, two detected", /^2 of 7 techniques detected/.test(summary) && detected === 2 && (await cov.getByText("Coming soon").count()) === 0, summary);
+  ok("coverage: T1059.001 and T1027 detected", (await cov.locator("td", { hasText: "T1059.001" }).getByText("Detected").count()) === 1 && (await cov.locator("td", { hasText: "T1027" }).getByText("Detected").count()) === 1);
+  ok("coverage: scrolls inside its own region", (await cov.locator('[role="region"][tabindex="0"]').count()) === 1);
+}
 ok("planned write-up hidden", (await page.getByText("Attack and detect: SSH brute force").count()) === 0);
 ok("no tracker before start", (await tracker().count()) === 0);
 ok("no controls before start", (await page.getByRole("button", { name: "End challenge" }).count()) === 0);

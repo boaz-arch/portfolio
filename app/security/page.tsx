@@ -76,6 +76,7 @@ export default function SecurityPage() {
         </div>
       </section>
 
+      {site.certifications.length ? (
       <section aria-labelledby="certs-title" className="section">
         <div className="wrap">
           <div className="col-text">
@@ -88,6 +89,7 @@ export default function SecurityPage() {
           </div>
         </div>
       </section>
+      ) : null}
     </div>
   );
 }

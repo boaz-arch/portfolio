@@ -3,6 +3,7 @@ import { flyTo, getCamera, getTarget } from "@/lib/geo/camera";
 import { pxPerDegree } from "@/lib/geo/scale";
 import { targetForPath } from "@/lib/geo/targets";
 import { mapRect, viewport } from "@/lib/geo/layout";
+import { placeOf } from "@/lib/geo/hobbies";
 
 /**
  * Pins on the Work city map (DESIGN.md: Work city map → Pins). A small store
@@ -35,7 +36,10 @@ export function pins(): Pin[] {
 export function hobbyPins(): Pin[] {
   const out: Pin[] = [];
   for (const h of site.hobbies)
-    for (const a of h.achievements) if (a.location) out.push({ id: `a:${a.id}`, kind: "achievement", num: "", place: a.location, inProgress: false });
+    for (const a of h.achievements) {
+      const place = placeOf(a);
+      if (place) out.push({ id: `a:${a.id}`, kind: "achievement", num: "", place, inProgress: false });
+    }
   return out;
 }
 

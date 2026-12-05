@@ -14,6 +14,8 @@ export function splitFits(page) {
         const r = el.getBoundingClientRect();
         const s = getComputedStyle(el);
         if (!r.width || s.position === "fixed" || el.closest("[hidden], .sr-only")) return false;
+        // Inside a container that scrolls sideways on purpose (the ATT&CK table, code panels): allowed.
+        for (let a = el.parentElement; a && a !== panel; a = a.parentElement) if (/(auto|scroll)/.test(getComputedStyle(a).overflowX)) return false;
         const scrolls = /(auto|scroll|hidden)/.test(s.overflowX);
         return r.right > pr.right + 1 || (!scrolls && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && s.display !== "inline");
       })
