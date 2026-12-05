@@ -478,20 +478,62 @@ html[data-geo="section"] .geo-globe { width: 72px; height: 72px; right: 16px; bo
 @media (max-width: 767.98px) {
   html[data-geo="section"] .geo-globe { width: 56px; height: 56px; top: calc(var(--header-h) + 12px); bottom: auto; }
 }
-/* /work: the city map at full strength in columns 9–12 (the mask above keeps the list clean). */
-html[data-geo-work] .geo-map { opacity: 1; }
-/* /work below lg: the map is drawn into the strip at the top of the page and scrolls away with it
-   (DESIGN.md: Work city map → Map placement). --strip-top / --strip-h / --strip-y are set by the geo layer. */
-html[data-geo-strip]:not([data-travel]) .geo-map {
-  inset: auto;
-  top: var(--strip-top, 0px);
-  left: 0;
-  right: 0;
-  height: var(--strip-h, 200px);
-  opacity: 1;
-  mask-image: none;
-  transform: translateY(var(--strip-y, 0px));
-  transition: none;
+/* ----------------------------------------------------------------------
+   Section city maps (DESIGN.md: Section city maps → Layout kinds).
+   html[data-layout] is set from the path; the same formula lives in
+   lib/geo/layout.ts (mapRect, panelRight). % resolve against the page width.
+   ---------------------------------------------------------------------- */
+:root {
+  --wrap-w: min(100%, calc(var(--content-max) + 2 * var(--margin)));
+  --panel-x: calc((100% - var(--wrap-w)) / 2 + var(--margin) + 6 * ((var(--wrap-w) - 2 * var(--margin) - 11 * var(--gutter)) / 12) + 6 * var(--gutter));
+}
+/* Split pages at lg: the city fills the right side under the header, full strength, no mask. */
+@media (min-width: 1024px) {
+  html[data-layout="split"]:not([data-travel]) .geo-map {
+    left: var(--panel-x);
+    top: var(--header-h);
+    opacity: 1;
+    mask-image: none;
+  }
+}
+/* Below lg on city pages: the strip under the sticky header; it follows the page on scroll (no redraw). */
+@media (max-width: 1023.98px) {
+  html[data-strip]:not([data-travel]) .geo-map {
+    inset: auto;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    height: 30svh;
+    opacity: 1;
+    mask-image: none;
+    transform: translateY(var(--strip-y, 0px));
+    transition: none;
+  }
+}
+/* The page frame (components/layout/PageFrame.tsx). The frame is the size container for the panel maths. */
+.page-frame { container-type: inline-size; }
+.map-strip { height: 30svh; border-bottom: 1px solid var(--c-border-strong); }
+@media (max-width: 1023.98px) {
+  /* Under the strip the page needs less top space than under the bare header. */
+  .page-frame[data-strip] > .page-panel > :first-child { padding-top: 2.5rem; }
+}
+@media (min-width: 1024px) {
+  .page-split > .page-panel {
+    --wrap-cq: min(100cqw, calc(var(--content-max) + 2 * var(--margin)));
+    width: calc((100cqw - var(--wrap-cq)) / 2 + var(--margin) + 6 * ((var(--wrap-cq) - 2 * var(--margin) - 11 * var(--gutter)) / 12) + 6 * var(--gutter));
+    min-height: calc(100svh - var(--header-h));
+    background: var(--c-bg);
+  }
+  /* Inside the panel the grid keeps the page's left edge and spans the panel; wide spans become full. */
+  .page-split > .page-panel .wrap {
+    max-width: none;
+    margin-inline: 0;
+    padding-left: calc((100cqw - var(--wrap-cq)) / 2 + var(--margin));
+    padding-right: var(--gutter);
+  }
+  .page-split > .page-panel .col-text,
+  .page-split > .page-panel [class*="lg:col-span-"],
+  .page-split > .page-panel [class*="lg:col-start-"] { grid-column: 1 / -1; }
 }
 /* The page sits above the map. */
 .page-shell { position: relative; z-index: 1; }

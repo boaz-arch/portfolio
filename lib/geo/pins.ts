@@ -2,6 +2,7 @@ import { site, projectNumber, visibleProjects, type CityLocation } from "@/conte
 import { flyTo, getCamera, getTarget } from "@/lib/geo/camera";
 import { pxPerDegree } from "@/lib/geo/scale";
 import { targetForPath } from "@/lib/geo/targets";
+import { mapRect, viewport } from "@/lib/geo/layout";
 
 /**
  * Pins on the Work city map (DESIGN.md: Work city map → Pins). A small store
@@ -65,15 +66,13 @@ export function panToward(id: string) {
   const pin = pins().find((p) => p.id === id);
   if (!pin || reduced() || location.pathname !== "/work") return;
   const base = targetForPath("/work");
-  const map = document.querySelector(".geo-map")?.getBoundingClientRect();
-  if (!map) return;
-  const ky = pxPerDegree(base.zoom, map.width, map.height);
+  const vp = viewport();
+  const ky = pxPerDegree(base.zoom, vp.w, vp.h);
   const kx = ky * Math.cos((base.lat * Math.PI) / 180);
   const dx = (pin.place.lon - base.lon) * kx;
   const dy = (pin.place.lat - base.lat) * ky;
   const len = Math.hypot(dx, dy);
-  const isStrip = "geoStrip" in document.documentElement.dataset;
-  const max = 0.3 * (isStrip ? map.width : map.width / 3);
+  const max = 0.3 * mapRect("/work", vp).w;
   const f = len > max ? max / len : 1;
   void flyTo({ ...base, lon: base.lon + (dx * f) / kx, lat: base.lat + (dy * f) / ky }, { duration: 400 });
 }

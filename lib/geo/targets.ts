@@ -1,6 +1,6 @@
 import { site, type Location } from "@/content/site";
-import { locationFor, projectBySlug, themeFor } from "@/lib/routes";
-import { PIN_ZOOM, cityZoom } from "@/lib/geo/city";
+import { clean, locationFor, projectBySlug, themeFor } from "@/lib/routes";
+import { PIN_ZOOM, cityFrame } from "@/lib/geo/city";
 import type { Target } from "@/lib/geo/camera";
 
 /**
@@ -47,34 +47,22 @@ export function previewTarget(loc: Location, anchor: { ax: number; ay: number } 
   };
 }
 
-/** The centre of the strip (strip mode) or the margin anchor. */
-function workAnchor() {
-  return typeof document !== "undefined" && "geoStrip" in document.documentElement.dataset ? { ax: 0.5, ay: 0.5 } : marginAnchor();
-}
-
 export function targetForPath(path: string): Target {
-  if (path === "/") return restTarget();
-  // Work city map (DESIGN.md: Work city map → Camera): street level, then a project's pin.
-  if (typeof window !== "undefined" && (path === "/work" || path.startsWith("/work/"))) {
-    const c = site.workCity;
-    const label = `${c.name}, ${c.region}`;
-    const project = path === "/work" ? null : projectBySlug(path.slice("/work/".length));
-    const pin = project?.cityLocation;
+  const p = clean(path);
+  if (p === "/") return restTarget();
+  // A section's own city at street level (DESIGN.md: Section city maps → Camera); a case study zooms onto its pin.
+  const frame = typeof window === "undefined" ? null : cityFrame(p);
+  if (frame) {
+    const label = `${frame.loc.name}, ${frame.loc.region}`;
+    const pin = p.startsWith("/work/") ? projectBySlug(p.slice("/work/".length))?.cityLocation : undefined;
     if (pin)
-      return { lon: pin.lon, lat: pin.lat, zoom: cityZoom("case") * PIN_ZOOM, ...marginAnchor(), label: `${pin.name}, ${c.name}`, highlight: "work", theme: themeFor(path) };
-    return { lon: c.lon, lat: c.lat, zoom: cityZoom("work"), ...workAnchor(), label, highlight: "work", theme: themeFor(path) };
+      return { lon: pin.lon, lat: pin.lat, zoom: frame.zoom * PIN_ZOOM, ax: frame.ax, ay: frame.ay, label: `${pin.name}, ${frame.city.name}`, highlight: frame.loc.id, theme: themeFor(p) };
+    return { lon: frame.city.lon, lat: frame.city.lat, zoom: frame.zoom, ax: frame.ax, ay: frame.ay, label, highlight: frame.loc.id, theme: themeFor(p) };
   }
-  const loc = locationFor(path);
+  // No city (accessibility, the challenge page, 404): the faint world view, point in the margin.
+  const loc = locationFor(p);
   if (!loc) return { ...restTarget(), ...marginAnchor() };
-  return {
-    lon: loc.lon,
-    lat: loc.lat,
-    zoom: (loc.zoom ?? 9) * 1.6,
-    ...marginAnchor(),
-    label: label(loc),
-    highlight: loc.id,
-    theme: themeFor(path),
-  };
+  return { lon: loc.lon, lat: loc.lat, zoom: (loc.zoom ?? 9) * 1.6, ...marginAnchor(), label: label(loc), highlight: loc.id, theme: themeFor(p) };
 }
 
 /**
@@ -84,6 +72,8 @@ export function targetForPath(path: string): Target {
  */
 export function travelTarget(path: string, kind: "travel" | "zoom-in" | "home"): Target {
   if (kind === "home" || path === "/") return restTarget();
+  // A city destination: land in its final street-level framing (viewport space), so arrival never moves.
+  if (cityFrame(clean(path))) return targetForPath(path);
   const loc = locationFor(path);
   if (!loc) return restTarget();
   const base = previewTarget(loc);

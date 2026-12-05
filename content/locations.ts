@@ -19,7 +19,16 @@
  *                20 a small country, 30 a city. Default 9.
  *   description  One or two sentences, shown in the card on Home.
  *   route        Do not change. The page the section lives on.
+ *   city         The street-level map on the section's pages:
+ *                  name      shown nowhere yet (the location line uses `name`)
+ *                  lat, lon  the middle of the city map
+ *                  bbox      [west, south, east, north]: the area shown at street
+ *                            level. Keep it 2–3 km across in a big city.
+ *                  zoom      optional, multiplies the fitted zoom (1.5 = closer)
+ *                After changing a city, re-bake: node scripts/bake-city.mjs <id>
  */
+
+export type City = { name: string; lat: number; lon: number; bbox: [number, number, number, number]; zoom?: number };
 
 export type Location = {
   id: string;
@@ -31,6 +40,7 @@ export type Location = {
   zoom?: number;
   description: string;
   route: string;
+  city?: City;
 };
 
 export const locations: Location[] = [
@@ -44,6 +54,7 @@ export const locations: Location[] = [
     zoom: 30,
     description: "Projects across design, development, systems and security, with a case study for each.",
     route: "/work",
+    city: { name: "Buccoo", lat: 11.17, lon: -60.815, bbox: [-60.85, 11.145, -60.78, 11.195], zoom: 1 },
   },
   {
     id: "security",
@@ -55,6 +66,7 @@ export const locations: Location[] = [
     zoom: 15,
     description: "Capture-the-flag write-ups, lab work and research. Somewhere in here is a way in to my CV.",
     route: "/security",
+    city: { name: "Chernyshvka", lat: 55.96, lon: 49.29, bbox: [49.265, 55.947, 49.315, 55.973] },
   },
   {
     id: "systems",
@@ -66,6 +78,7 @@ export const locations: Location[] = [
     zoom: 15,
     description: "The stack I run, from the internet edge down to the operating system, one level at a time.",
     route: "/systems",
+    city: { name: "Toronto", lat: 43.65, lon: -79.38, bbox: [-79.395, 43.64, -79.365, 43.66] },
   },
   {
     id: "about",
@@ -77,6 +90,7 @@ export const locations: Location[] = [
     zoom: 30,
     description: "Where I'm from and how I got here, written as a commit history.",
     route: "/about",
+    city: { name: "Jerusalem", lat: 31.779, lon: 35.2225, bbox: [35.205, 31.768, 35.24, 31.79] },
   },
   {
     id: "hobbies",
@@ -88,6 +102,7 @@ export const locations: Location[] = [
     zoom: 30,
     description: "Off duty: what I do when I'm not at a keyboard, and what I've done there.",
     route: "/hobbies",
+    city: { name: "Eilat", lat: 29.5575, lon: 34.95, bbox: [34.935, 29.545, 34.965, 29.57] },
   },
   {
     id: "contact",
@@ -99,29 +114,12 @@ export const locations: Location[] = [
     zoom: 30,
     description: "Get in touch through a three-step handshake, or copy my email and keys.",
     route: "/contact",
+    city: { name: "Helsinki", lat: 60.162, lon: 24.935, bbox: [24.915, 60.152, 24.955, 60.172] },
   },
 ];
 
 /** Where Home's map rests (the view you see when the site opens). */
 export const mapRest = { name: "Jerusalem", region: "Israel", lat: 31.78, lon: 35.22, zoom: 9 };
 
-/**
- * WORK CITY: the street-level map on /work (BRIEF.md: Work as a city map).
- * ------------------------------------------------------------------
- *   name, region  Shown in the location line ("Buccoo, Tobago").
- *   lat, lon      The middle of the map.
- *   bbox          [west, south, east, north] in decimal degrees: the area
- *                 the map shows at street level. Keep it a few km across.
- *   zoom          Optional. Multiplies the fitted street-level zoom
- *                 (1 = the bbox just fills the map; 1.5 = closer).
- * After changing the bbox, re-bake the streets: node scripts/bake-city.mjs
- * Projects and experiences are placed with `cityLocation` in content/site.ts.
- */
-export const workCity = {
-  name: "Buccoo",
-  region: "Tobago",
-  lat: 11.17,
-  lon: -60.815,
-  bbox: [-60.85, 11.145, -60.78, 11.195] as [number, number, number, number],
-  zoom: 1,
-};
+/** Work's city (the Work city map adds pins to it). Edit it in the "work" entry above. */
+export const workCity = { ...locations.find((l) => l.id === "work")!.city!, region: "Tobago" };

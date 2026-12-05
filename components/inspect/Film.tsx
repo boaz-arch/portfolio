@@ -5,6 +5,7 @@ import { useInspect, type Layer } from "@/components/providers/InspectProvider";
 import type { SourceExcerpt } from "@/lib/sources";
 import { highlight } from "@/components/ui/highlight";
 import { getProgress, reach } from "@/lib/challenge/progress";
+import { labelsInMargin } from "@/lib/geo/layout";
 import {
   easedDelay,
   readGaps,
@@ -77,7 +78,8 @@ function build(
   sources: Record<string, SourceExcerpt>,
   animate: boolean,
 ): { drawing: Drawing; entries: LegendEntry[] } {
-  const lg = window.innerWidth >= 1024;
+  // Labels use the margin only where the page leaves it free (not on split pages or Systems levels).
+  const lg = labelsInMargin(location.pathname);
   const tokens = spacingTokens();
   const targets = readTargets(grid, lg);
   const lines: Line[] = [];

@@ -29,11 +29,18 @@ const water = (page) =>
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(base + "/work", { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
-  ok("1440: city data fetched", await page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.endsWith("/geo/work-city.json"))));
+  ok("1440: city data fetched", await page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.endsWith("/geo/cities/work.json"))));
   ok("1440: sea drawn", (await water(page)) > 1000, String(await water(page)));
   ok("1440: full strength", (await page.evaluate(() => getComputedStyle(document.querySelector(".geo-map")).opacity)) === "1");
   ok("1440: attribution", (await page.getByRole("link", { name: /OpenStreetMap contributors/ }).count()) === 1);
-  ok("1440: no strip", !(await page.evaluate(() => "geoStrip" in document.documentElement.dataset)));
+  ok("1440: no strip", !(await page.evaluate(() => "strip" in document.documentElement.dataset)));
+  const split = await page.evaluate(() => {
+    const panel = document.querySelector(".page-panel").getBoundingClientRect();
+    const map = document.querySelector(".geo-map").getBoundingClientRect();
+    return { panelRight: Math.round(panel.right), mapLeft: Math.round(map.left), mapTop: Math.round(map.top), bg: getComputedStyle(document.querySelector(".page-panel")).backgroundColor };
+  });
+  ok("1440: split — map starts where the panel ends", Math.abs(split.panelRight - split.mapLeft) <= 1 && split.mapTop === 64, JSON.stringify(split));
+  ok("1440: panel is solid", split.bg !== "rgba(0, 0, 0, 0)", split.bg);
   await page.screenshot({ path: `${out}/work-1440.png` });
   await page.close();
 }
@@ -49,9 +56,9 @@ const water = (page) =>
   await page.waitForURL("**/work", { timeout: 8000 });
   await page.waitForTimeout(3000);
   const strip = await page.evaluate(() => {
-    const s = document.querySelector("[data-map-strip]").getBoundingClientRect();
+    const s = document.querySelector(".map-strip").getBoundingClientRect();
     const m = document.querySelector(".geo-map").getBoundingClientRect();
-    return { s: [s.top, s.height].map(Math.round), m: [m.top, m.height].map(Math.round), on: "geoStrip" in document.documentElement.dataset };
+    return { s: [s.top, s.height].map(Math.round), m: [m.top, m.height].map(Math.round), on: "strip" in document.documentElement.dataset };
   });
   ok("375: strip mode on", strip.on);
   ok("375: map sits in the strip", Math.abs(strip.s[0] - strip.m[0]) <= 1 && Math.abs(strip.s[1] - strip.m[1]) <= 1, JSON.stringify(strip));
@@ -60,7 +67,7 @@ const water = (page) =>
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForTimeout(300);
   const after = await page.evaluate(() => {
-    const s = document.querySelector("[data-map-strip]").getBoundingClientRect();
+    const s = document.querySelector(".map-strip").getBoundingClientRect();
     const m = document.querySelector(".geo-map").getBoundingClientRect();
     return [Math.round(s.top), Math.round(m.top)];
   });
@@ -78,12 +85,14 @@ const water = (page) =>
   const pinFill = (lat, lon) =>
     page.evaluate(
       ([lat, lon]) => {
+        // Viewport space (DESIGN.md: Section city maps → Camera), shifted by the canvas's own offset.
         const cv = document.querySelector(".geo-map canvas");
+        const wrap = cv.parentElement;
         const c = window.__geo.getCamera();
-        const w = cv.clientWidth, h = cv.clientHeight;
-        const ky = (c.zoom * Math.max(w, h)) / 360, kx = ky * Math.cos((c.lat * Math.PI) / 180);
-        const x = c.ax * w + (lon - c.lon) * kx, y = c.ay * h - (lat - c.lat) * ky;
-        const s = cv.width / w;
+        const vw = document.documentElement.clientWidth, vh = innerHeight;
+        const ky = (c.zoom * Math.max(vw, vh)) / 360, kx = ky * Math.cos((c.lat * Math.PI) / 180);
+        const x = c.ax * vw - wrap.offsetLeft + (lon - c.lon) * kx, y = c.ay * vh - wrap.offsetTop - (lat - c.lat) * ky;
+        const s = cv.width / cv.clientWidth;
         const d = cv.getContext("2d").getImageData(Math.round((x + 7) * s), Math.round((y - 4) * s), 1, 1).data;
         return { sum: d[0] + d[1] + d[2], x: Math.round(x), y: Math.round(y) };
       },

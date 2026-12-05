@@ -6,7 +6,8 @@ import { geoGraticule, geoOrthographic, geoPath, geoProjection, geoDistance, typ
 import { CITIES } from "@/lib/geo/cities";
 import { site } from "@/content/site";
 import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wrapLon, isFlying, type GeoEvent } from "@/lib/geo/camera";
-import { cityAlpha, isWorkPath, loadCity, stripEl, type CityData } from "@/lib/geo/city";
+import { cityAlpha, isWorkPath, loadCity, loadedCities, onCityLoaded, type CityData } from "@/lib/geo/city";
+import { cityFor, layoutKind, usesStrip, viewport } from "@/lib/geo/layout";
 import { pxPerDegree } from "@/lib/geo/scale";
 import { getPins, pins, subscribePins, type Pin } from "@/lib/geo/pins";
 import { targetForPath } from "@/lib/geo/targets";
@@ -67,8 +68,6 @@ export function GeoLayer() {
   const globeRef = useRef<HTMLCanvasElement>(null);
   const mapWrap = useRef<HTMLDivElement>(null);
   const data = useRef<GeoData | null>(null);
-  const city = useRef<CityData | null>(null);
-  const redraw = useRef<() => void>(() => {});
   const colors = useRef<Colors | null>(null);
   const first = useRef(true);
   const paused = useGlobePaused();
@@ -80,22 +79,17 @@ export function GeoLayer() {
   }, [isHome]);
 
   // Fly with every navigation; the first page puts the camera in place.
-  // /work: full strength; below lg the map moves into the strip first, so the dive lands inside it.
+  // The map's box follows the layout kind (DESIGN.md: Section city maps → Layout kinds); the camera is in
+  // viewport space, so the box changing never moves the geography.
   useEffect(() => {
     const html = document.documentElement;
-    const work = isWorkPath(pathname);
-    if (pathname === "/work") html.dataset.geoWork = "";
-    else delete html.dataset.geoWork;
-    const unstrip = applyStrip(pathname === "/work");
-    if (work)
-      void loadCity().then((c) => {
-        if (!c) return;
-        city.current = c;
-        redraw.current();
-      });
+    html.dataset.layout = layoutKind(pathname);
+    const city = cityFor(pathname);
+    if (city) void loadCity(city.id);
+    const unstrip = followStrip(pathname);
     const t = targetForPath(pathname);
     if (process.env.NODE_ENV !== "production")
-      ((window as unknown as { __geo?: { log: unknown[] } }).__geo?.log ?? []).push({ pathname, strip: "geoStrip" in html.dataset, travel: html.dataset.travel ?? null, t });
+      ((window as unknown as { __geo?: { log: unknown[] } }).__geo?.log ?? []).push({ pathname, layout: html.dataset.layout, travel: html.dataset.travel ?? null, t });
     if (first.current) {
       first.current = false;
       setCamera(t);
@@ -181,12 +175,11 @@ export function GeoLayer() {
     const draw = () => {
       const t0 = performance.now();
       if (!colors.current) readColors();
-      drawMap(map, size(map), data.current, colors.current!, isWorkPath(location.pathname) ? city.current : null);
+      drawMap(map, size(map), data.current, colors.current!, loadedCities());
       drawGlobe(globe, size(globe), data.current, colors.current!);
       recordFrame(performance.now() - t0);
     };
 
-    redraw.current = draw;
     // Dev only: lets the check scripts read the camera (scripts/check-city.mjs). Not in production builds.
     if (process.env.NODE_ENV !== "production")
       (window as unknown as { __geo: unknown }).__geo = { getCamera, getTarget, isFlying, log: [] as unknown[] };
@@ -196,6 +189,7 @@ export function GeoLayer() {
     };
     const unsubscribe = subscribe(onEvent);
     const unsubscribePins = subscribePins(draw);
+    const unsubscribeCities = onCityLoaded(draw);
 
     // Theme changes swap the tokens: read them again and redraw once.
     const themeObserver = new MutationObserver(() => {
@@ -204,21 +198,21 @@ export function GeoLayer() {
     });
     themeObserver.observe(html, { attributes: true, attributeFilter: ["data-theme"] });
 
-    // Resize: re-anchor the current framing (anchors depend on width) and redraw.
-    let resizeRaf = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(resizeRaf);
-      resizeRaf = requestAnimationFrame(() => {
-        // The canvas changing size mid-flight (e.g. moving into the /work strip) must not cancel the dive.
-        if (isFlying()) return draw();
-        const t = targetForPath(location.pathname);
-        const cur = getTarget();
-        // Keep a Home hover preview where it is; only the anchor changes.
-        setCamera(cur.highlight && location.pathname === "/" ? { ...cur, ax: t.ax, ay: t.ay } : t);
-      });
-    });
+    // The canvases changing size (layout kind, strip, travel) only need a redraw: the camera is in viewport space.
+    const ro = new ResizeObserver(() => draw());
     ro.observe(map);
     ro.observe(globe);
+    // A real viewport resize changes the framings: re-anchor (a Home hover preview keeps its place).
+    let resizeRaf = 0;
+    const onResize = () => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        const t = targetForPath(location.pathname);
+        const cur = getTarget();
+        setCamera(cur.highlight && location.pathname === "/" ? { ...cur, ax: t.ax, ay: t.ay } : t);
+      });
+    };
+    window.addEventListener("resize", onResize);
 
     // Load the coastlines after first paint, so the name and menu never wait.
     let cancelled = false;
@@ -252,8 +246,10 @@ export function GeoLayer() {
       else clearTimeout(idleId as number);
       unsubscribe();
       unsubscribePins();
+      unsubscribeCities();
       themeObserver.disconnect();
       ro.disconnect();
+      window.removeEventListener("resize", onResize);
       cancelAnimationFrame(resizeRaf);
     };
   }, []);
@@ -269,50 +265,30 @@ export function GeoLayer() {
 }
 
 /**
- * Strip mode (/work below lg): the map wrapper takes the strip's box and
- * follows it on scroll with a transform (no redraw). Returns a cleanup.
+ * Below lg on city pages the map is drawn into the strip under the header
+ * (CSS: html[data-layout] + .geo-map) and follows it on scroll with a
+ * transform: no redraw. Returns a cleanup.
  */
-function applyStrip(on: boolean): () => void {
+function followStrip(path: string): () => void {
   const html = document.documentElement;
-  const off = () => {
-    delete html.dataset.geoStrip;
-    for (const v of ["--strip-top", "--strip-h", "--strip-y"]) html.style.removeProperty(v);
-  };
-  if (!on) {
-    off();
-    return () => {};
-  }
   let raf = 0;
-  const place = () => {
-    const strip = stripEl();
-    if (!strip) {
-      off();
-      return;
-    }
-    const r = strip.getBoundingClientRect();
-    html.dataset.geoStrip = "";
-    html.style.setProperty("--strip-top", `${Math.round(r.top + window.scrollY)}px`);
-    html.style.setProperty("--strip-h", `${Math.round(r.height)}px`);
-    html.style.setProperty("--strip-y", `${-Math.round(window.scrollY)}px`);
+  const set = () => html.style.setProperty("--strip-y", `${-Math.round(window.scrollY)}px`);
+  const sync = () => {
+    if (usesStrip(path)) html.dataset.strip = "";
+    else delete html.dataset.strip;
+    set();
   };
   const onScroll = () => {
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => html.style.setProperty("--strip-y", `${-Math.round(window.scrollY)}px`));
+    raf = requestAnimationFrame(set);
   };
-  const onResize = () => {
-    const was = "geoStrip" in html.dataset;
-    place();
-    // Crossing lg changes the map area: re-frame.
-    if (was !== "geoStrip" in html.dataset) setCamera(targetForPath(location.pathname));
-  };
-  place();
+  sync();
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onResize);
+  window.addEventListener("resize", sync);
   return () => {
     cancelAnimationFrame(raf);
     window.removeEventListener("scroll", onScroll);
-    window.removeEventListener("resize", onResize);
-    off();
+    window.removeEventListener("resize", sync);
   };
 }
 
@@ -346,20 +322,26 @@ function multi(lines: number[][][]) {
  * Equirectangular with its standard parallel at the camera's latitude:
  * x = λ·cos φ₀, y = φ, so shapes keep their proportions where you look.
  */
-function mapProjection(w: number, h: number): { projection: GeoProjection; kx: number; ky: number } {
+function mapProjection(canvas: HTMLCanvasElement, w: number, h: number): { projection: GeoProjection; kx: number; ky: number; ox: number; oy: number; vw: number; vh: number } {
   const c = getCamera();
-  const ky = pxPerDegree(c.zoom, w, h);
+  // Viewport space (DESIGN.md: Section city maps → Camera): scale by the viewport's larger side, anchor as
+  // viewport fractions, then shift by the canvas's own (untransformed) offset in the fixed layer.
+  const vp = viewport();
+  const wrap = canvas.parentElement as HTMLElement | null;
+  const ox = wrap?.offsetLeft ?? 0;
+  const oy = wrap?.offsetTop ?? 0;
+  const ky = pxPerDegree(c.zoom, vp.w, vp.h);
   const cos0 = Math.cos((c.lat * Math.PI) / 180);
   const projection = geoProjection((lambda: number, phi: number) => [lambda * cos0, phi])
     .rotate([-c.lon, 0])
     .center([0, c.lat])
     .scale((ky * 180) / Math.PI)
-    .translate([c.ax * w, c.ay * h])
+    .translate([c.ax * vp.w - ox, c.ay * vp.h - oy])
     .clipExtent([
       [-2, -2],
       [w + 2, h + 2],
     ]);
-  return { projection, kx: ky * cos0, ky };
+  return { projection, kx: ky * cos0, ky, ox, oy, vw: vp.w, vh: vp.h };
 }
 
 function grey(t: number) {
@@ -373,7 +355,7 @@ function drawMap(
   { w, h, dpr }: { w: number; h: number; dpr: number },
   data: GeoData | null,
   col: Colors,
-  city: CityData | null,
+  cities: ReadonlyMap<string, CityData>,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -382,22 +364,27 @@ function drawMap(
 
   const cam = getCamera();
   const target = getTarget();
-  const { projection, kx, ky } = mapProjection(w, h);
+  const { projection, kx, ky, ox, oy, vw, vh } = mapProjection(canvas, w, h);
   const path = geoPath(projection, ctx);
   const home = document.documentElement.dataset.geo === "home" || !!document.documentElement.dataset.travel;
   const light = document.documentElement.dataset.theme === "light";
-  // City layer in, world grid / labels / coast out (DESIGN.md: Work city map → City layer).
-  const ca = city ? cityAlpha(cam.zoom) : 0;
+  // Each loaded city in view fades in near street level; the world grid, labels and coast fade out in step.
+  const shown = [...cities.values()]
+    .map((c) => ({ c, a: cityAlpha(cam.zoom, c.bbox, (c.bbox[1] + c.bbox[3]) / 2, { w: vw, h: vh }) }))
+    .filter(({ c, a }) => a > 0 && boxInView(projection, c.sea, w, h));
+  const ca = shown.reduce((m, s) => Math.max(m, s.a), 0);
   const world = 1 - ca;
 
   // Graticule: the finest step whose meridians stay ≥ 64px apart (5° at the resting zoom).
   const step = GRATICULE_STEPS.find((s) => s * kx >= MIN_LABEL_GAP) ?? 30;
-  const lonMin = cam.lon - (cam.ax * w) / kx;
-  const lonMax = cam.lon + ((1 - cam.ax) * w) / kx;
-  const latMax = Math.min(90, cam.lat + (cam.ay * h) / ky);
-  const latMin = Math.max(-90, cam.lat - ((1 - cam.ay) * h) / ky);
-  const xOf = (lon: number) => cam.ax * w + wrapLon(lon - cam.lon) * kx;
-  const yOf = (lat: number) => cam.ay * h - (lat - cam.lat) * ky;
+  const cx = cam.ax * vw - ox;
+  const cy = cam.ay * vh - oy;
+  const lonMin = cam.lon - cx / kx;
+  const lonMax = cam.lon + (w - cx) / kx;
+  const latMax = Math.min(90, cam.lat + cy / ky);
+  const latMin = Math.max(-90, cam.lat - (h - cy) / ky);
+  const xOf = (lon: number) => cx + wrapLon(lon - cam.lon) * kx;
+  const yOf = (lat: number) => cy - (lat - cam.lat) * ky;
 
   ctx.lineWidth = 1;
   ctx.strokeStyle = col.grid;
@@ -433,10 +420,11 @@ function drawMap(
   }
   ctx.globalAlpha = 1;
 
-  if (city && ca > 0) {
-    const laid = layoutPins(projection, ctx);
-    drawCity(ctx, projection, path, city, col, ca, home ? col.ground : col.bg, laid.boxes);
-    drawPins(ctx, laid, col, ca);
+  for (const { c, a } of shown) {
+    // Pins only on Work's city, and only on Work's pages.
+    const laid = c.id === "work" && isWorkPath(location.pathname) ? layoutPins(projection, ctx) : null;
+    drawCity(ctx, projection, path, c, col, a, home ? col.ground : col.bg, laid?.boxes ?? []);
+    if (laid) drawPins(ctx, laid, col, a);
   }
 
   // Degree labels (Home): meridians along the top, parallels at the right edge.
@@ -550,8 +538,11 @@ function drawCity(
   ctx.globalAlpha = alpha;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  fill([[[W, S], [E, S], [E, N], [W, N], [W, S]]], col.water);
-  fill(city.land, ground);
+  // Sea, then the land over it; a city with no coastline is all land (no sea fill).
+  if (city.hasSea) {
+    fill([[[W, S], [E, S], [E, N], [W, N], [W, S]]], col.water);
+    fill(city.land, ground);
+  }
   fill(city.park, col.park);
   fill(city.water, col.water);
   ctx.setLineDash([3, 3]);
@@ -572,7 +563,7 @@ function drawCity(
   ctx.textBaseline = "middle";
   // The city's own name first; then each name only where it overlaps none already placed (4px apart).
   const placed: Box[] = [...avoid];
-  const order = [...city.labels].sort((a, b) => Number(b[0] === site.workCity.name) - Number(a[0] === site.workCity.name));
+  const order = city.labels; // the bake orders them by place rank
   for (const [name, lon, lat] of order) {
     const p = projection([lon, lat]);
     if (!p) continue;
@@ -587,6 +578,15 @@ function drawCity(
 }
 
 type Box = [number, number, number, number];
+
+/** Does a lon/lat box overlap the canvas? */
+function boxInView(projection: GeoProjection, [W, S, E, N]: Box, w: number, h: number) {
+  const a = projection([W, N]);
+  const b = projection([E, S]);
+  if (!a || !b) return false;
+  return !(b[0] < 0 || a[0] > w || b[1] < 0 || a[1] > h);
+}
+
 type LaidPin = Pin & { x: number; y: number; hi: boolean; dim: boolean; label?: Box };
 
 const PIN_FONT = (ctx: CanvasRenderingContext2D) => {

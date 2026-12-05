@@ -6,6 +6,8 @@ import type { SourceExcerpt } from "@/lib/sources";
 import { CodePanel } from "@/components/ui/CodePanel";
 import { ChevronIcon } from "@/components/icons";
 import { SystemInfo } from "@/components/inspect/SystemInfo";
+import { usePathname } from "next/navigation";
+import { labelsInMargin } from "@/lib/geo/layout";
 
 export type LegendEntry = {
   layer: "ui" | "code";
@@ -44,7 +46,9 @@ export function useIsLg() {
  */
 export function Legend({ entries, sources }: { entries: LegendEntry[]; sources: Record<string, SourceExcerpt> }) {
   const { layers, legendOpen, setLegendOpen } = useInspect();
-  const lg = useIsLg();
+  // Docked (as below lg) wherever labels cannot use the margin: split city pages, Systems levels.
+  const vpLg = useIsLg();
+  const lg = vpLg && labelsInMargin(usePathname());
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const listId = useId();
@@ -52,7 +56,8 @@ export function Legend({ entries, sources }: { entries: LegendEntry[]; sources: 
   const shown = !lg || legendOpen;
   const design = entries.filter((e) => e.layer === "ui");
   const code = entries.filter((e) => e.layer === "code");
-  const systemHere = layers.system && !lg;
+  // The System layer has its own sheet at lg; below lg it lives in the legend.
+  const systemHere = layers.system && !vpLg;
   const count = entries.length + (systemHere ? 1 : 0);
 
   useEffect(() => {

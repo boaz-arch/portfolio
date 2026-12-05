@@ -7,6 +7,7 @@ import { SkipLink } from "@/components/layout/SkipLink";
 import { Header } from "@/components/layout/Header";
 import { InspectProvider } from "@/components/providers/InspectProvider";
 import { RouteEffects } from "@/components/nav/RouteEffects";
+import { PageFrame } from "@/components/layout/PageFrame";
 import { GeoLayer } from "@/components/geo/GeoLayer";
 import { Terminal } from "@/components/terminal/Terminal";
 import { Film } from "@/components/inspect/Film";
@@ -88,7 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ViewTransition name="page" update={PAGE_CLASSES} default="none">
             <div className="page-shell">
               <main id="main" tabIndex={-1}>
-                {children}
+                <PageFrame>{children}</PageFrame>
               </main>
             </div>
           </ViewTransition>
