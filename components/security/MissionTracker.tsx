@@ -26,13 +26,32 @@ export function MissionTracker() {
     return () => clearInterval(t);
   }, [p.timerOn, p.endedAt]);
 
-  // Not started (or just ended): keep only the live region, so "Engagement ended" is still heard.
-  if (!p.started)
-    return (
-      <p aria-live="polite" className="sr-only">
+  // One live region that never unmounts, so "Engagement started" and "Engagement ended" are heard.
+  return (
+    <>
+      <p aria-live="polite" className="sr-only" data-challenge-live>
         {p.message}
       </p>
-    );
+      {p.started ? <TrackerPanel p={p} home={home} open={open} setOpen={setOpen} now={now} listId={listId} /> : null}
+    </>
+  );
+}
+
+function TrackerPanel({
+  p,
+  home,
+  open,
+  setOpen,
+  now,
+  listId,
+}: {
+  p: ReturnType<typeof useProgress>;
+  home: boolean;
+  open: boolean;
+  setOpen: (o: boolean) => void;
+  now: number;
+  listId: string;
+}) {
   const done = p.stage > 6;
   const current = STAGES[Math.min(p.stage, 6) - 1];
   const shown = p.hints[p.stage] ?? 0;
@@ -105,9 +124,6 @@ export function MissionTracker() {
         </div>
         <ChallengeControls className="mt-1 border-t border-border pt-2" />
       </div>
-      <p aria-live="polite" className="sr-only">
-        {p.message}
-      </p>
     </aside>
   );
 }

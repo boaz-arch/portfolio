@@ -52,11 +52,13 @@ ok("declassify pressed", (await declass.getAttribute("aria-pressed")) === "true"
 ok("declassify removes bars", barsBefore > 0 && (await page.locator(".redaction-bar:visible").count()) < barsBefore, `${barsBefore} before`);
 await page.screenshot({ path: `${out}/security-1440.png`, fullPage: true });
 
-// Start engagement → terminal in challenge mode
+// Start engagement → terminal in challenge mode (the live region is the same node before and after)
+await page.evaluate(() => (window.__live = document.querySelector("[data-challenge-live]")));
 await page.getByRole("button", { name: "Start engagement" }).click();
 await page.waitForTimeout(400);
 ok("terminal opens in challenge mode", (await term().getByText("Challenge: guest@target").count()) === 1);
 ok("tracker shows stage 1", (await tracker().innerText()).includes("Stage 1 of 6"));
+ok("live region kept on start", await page.evaluate(() => !!window.__live && window.__live === document.querySelector("[data-challenge-live]") && window.__live.textContent.includes("Engagement started")));
 await type("ls");
 ok("ls lists notes.txt", (await log()).includes("notes.txt"));
 await type("cat notes.txt");
@@ -108,7 +110,7 @@ await tracker().getByRole("button", { name: "Restart", exact: true }).click();
 await page.waitForTimeout(300);
 const afterRestart = await stage();
 ok("restart → stage 1, started, no hints", afterRestart.stage === 1 && afterRestart.started && Object.keys(afterRestart.hints).length === 0);
-ok("restart announced", (await tracker().locator("[aria-live]").innerText()).includes("Engagement restarted"));
+ok("restart announced", (await page.locator("[data-challenge-live]").innerText()).includes("Engagement restarted"));
 
 // Fast-forward through the terminal: decode → ssh → sudo
 await page.evaluate(() => window.dispatchEvent(new CustomEvent("terminal:open", { detail: { mode: "challenge" } })));
@@ -139,13 +141,14 @@ await page.screenshot({ path: `${out}/security-complete-1440.png`, fullPage: tru
 const brief = page.locator("[data-inspect=TargetBrief]");
 await brief.getByRole("button", { name: "End challenge" }).click();
 ok("end asks first", (await brief.getByText("End the engagement?").count()) === 1);
+await page.evaluate(() => (window.__live = document.querySelector("[data-challenge-live]")));
 await brief.getByRole("button", { name: "End challenge" }).click();
 await page.waitForTimeout(400);
 ok("end clears progress", !(await stage()).started);
 ok("tracker gone", (await tracker().count()) === 0);
 ok("brief back to Start", (await page.getByRole("button", { name: "Start engagement" }).count()) === 1);
 ok("focus on Start engagement", await page.evaluate(() => document.activeElement?.id === "start-engagement"));
-ok("end announced", (await page.locator("[aria-live]").filter({ hasText: "Engagement ended" }).count()) === 1);
+ok("end announced in the same live region", await page.evaluate(() => window.__live === document.querySelector("[data-challenge-live]") && window.__live.textContent.includes("Engagement ended")));
 ok("completion card gone", (await page.getByText("What you just did").count()) === 0);
 
 // Terminal leaves challenge mode on End (the page is inert while the terminal is open, so End runs with it closed)
