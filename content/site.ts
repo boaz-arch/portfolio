@@ -7,7 +7,7 @@
  * placeholder. Do not remove the marker until the real content is in.
  */
 
-import { locations, mapRest } from "./locations";
+import { locations, mapRest, workCity } from "./locations";
 export type { Location } from "./locations";
 
 export type Discipline = "design" | "development" | "systems" | "security";
@@ -173,6 +173,8 @@ export const site = {
   /** Field coordinates: edit the places in content/locations.ts. */
   locations,
   mapRest,
+  /** Work city map: edit in content/locations.ts, then re-bake (scripts/bake-city.mjs). */
+  workCity,
 
 
   sections: {

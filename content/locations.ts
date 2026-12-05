@@ -104,3 +104,24 @@ export const locations: Location[] = [
 
 /** Where Home's map rests (the view you see when the site opens). */
 export const mapRest = { name: "Jerusalem", region: "Israel", lat: 31.78, lon: 35.22, zoom: 9 };
+
+/**
+ * WORK CITY: the street-level map on /work (BRIEF.md: Work as a city map).
+ * ------------------------------------------------------------------
+ *   name, region  Shown in the location line ("Buccoo, Tobago").
+ *   lat, lon      The middle of the map.
+ *   bbox          [west, south, east, north] in decimal degrees: the area
+ *                 the map shows at street level. Keep it a few km across.
+ *   zoom          Optional. Multiplies the fitted street-level zoom
+ *                 (1 = the bbox just fills the map; 1.5 = closer).
+ * After changing the bbox, re-bake the streets: node scripts/bake-city.mjs
+ * Projects and experiences are placed with `cityLocation` in content/site.ts.
+ */
+export const workCity = {
+  name: "Buccoo",
+  region: "Tobago",
+  lat: 11.17,
+  lon: -60.815,
+  bbox: [-60.85, 11.145, -60.78, 11.195] as [number, number, number, number],
+  zoom: 1,
+};
