@@ -221,7 +221,7 @@ The page is a finished drawing. Inspect lays a sheet of drafting film over it: a
 
 The layers have their own drawing language, borrowed from technical drafting rather than browser devtools or design tools. Square anchor nodes, not dots. 45° slash ticks at dimension ends, not arrowheads. Leader lines that bend at 90°. Labels on square-cornered solid plates. Blueprint blue marks design and code. Amber marks security, and only security. Every annotation is generated from the live DOM and the token map, never typed by hand.
 
-The empty space has a job. At ≥1024px, columns 9–12 of each content section are left open as the **margin**, which is where Inspect labels and code snippets go. This is how annotations avoid covering content on wide screens: the space is reserved for them. On narrower screens, labels move into a docked legend (see Inspect overlay spec).
+The empty space has a job. At ≥1024px, columns 9–12 of each content section are left open as the **margin**, which is where Inspect labels and code snippets go. (Section pages with a city map use columns 7–12 for the map instead; there labels go to the legend. See Section city maps.) This is how annotations avoid covering content on wide screens: the space is reserved for them. On narrower screens, labels move into a docked legend (see Inspect overlay spec).
 
 **Key Characteristics:**
 - Deep slate in both directions: dark by default, cool paper in light mode. No pure black, no pure white page.
@@ -503,9 +503,9 @@ One persistent client component in the root layout, **outside** every page's `<V
 
 ### Work city map (`/work` and case studies)
 
-**Camera.** `/work` flies (the normal section travel: zoom out, fly, zoom in) to `workCity` at the **city zoom**, which is fitted at runtime: the zoom at which the bbox fills 90% of the map area in both directions (the area is columns 9–12 by the viewport height at lg, the strip below lg; the camera scale is `zoom · max(canvas w, h) / 360` px per degree, so the canvas size enters the fit), times `workCity.zoom` (default 1). Recomputed on resize. City zoom is in the thousands on the camera scale, so the flight's log-zoom interpolation does the "keep diving" in one move. Case studies: the camera zooms to `pinZoom` (2.5 × city zoom, computed for the margin area) on the project's `cityLocation`. Previous / Next pan and zoom across the city (a 600ms flight with no pull-out). These Work-internal moves run alongside the morph and never use the travel fade (`travelKind` stays null within Work).
+**Camera.** `/work` flies (the normal section travel: zoom out, fly, zoom in) to Work's city at the **city zoom** (fitted to the map rect; see Section city maps → Camera). Recomputed on resize. City zoom is in the thousands on the camera scale, so the flight's log-zoom interpolation does the "keep diving" in one move. Case studies: the camera zooms to `pinZoom` (2.5 × city zoom) on the project's `cityLocation`. Previous / Next pan and zoom across the city (a 600ms flight with no pull-out). These Work-internal moves run alongside the morph and never use the travel fade (`travelKind` stays null within Work).
 
-**Map placement.** At lg (≥ 1024px): the map is at full strength in columns 9–12 of `/work` (anchor at the centre of that area; the mask fades it out toward column 8, so the list in 1–8 stays clean). Case studies keep the normal faint section treatment (opacity .55, margin anchor). Below lg: a **map strip**, 200px tall (160px below md), full bleed, directly under the header and above the `h1`, with a 1px border-strong bottom edge; the canvas is drawn into the strip's box (the geo layer reads the strip's rect). The strip is part of the page and **scrolls away with it**: the map wrapper follows it with a `transform` on scroll (no redraw). The strip mode is set before the camera flies, so the dive lands inside the strip; a resize while a flight runs re-anchors without cancelling it. The strip is `aria-hidden` like the canvas, and nothing in it is focusable. Case studies below lg keep the normal faint full-viewport map.
+**Map placement.** As every section page: see Section city maps → Layout (split at lg, strip below; case studies are full-width pages with the city faint behind).
 
 **City layer** (drawn only when `zoom ≥ cityZoom × 0.25`; its alpha ramps 0 → 1 between 0.25× and 0.6× city zoom, and the world graticule and degree labels ramp out over the same range):
 - Sea: the area around the city box filled `--c-map-water` (dark `#0b1014`, light `#e6edf2`), with the land (OSM coastline rings, assembled into the island outline and clipped to a box 1.5 bbox-widths wider on every side) filled in the map ground on top. Inland water: same fill, no stroke.
@@ -528,7 +528,35 @@ One persistent client component in the root layout, **outside** every page's `<V
 
 **Attribution.** "Map data © OpenStreetMap contributors" in small text-muted under the `/work` intro (a link to the OSM copyright page) and in the credits list on `/accessibility`.
 
-**Inspect on `/work`.** Columns 9–12 hold the map, so the UI and Code labels go to the legend (as on Systems levels); the film outlines and grid still draw.
+**Inspect on `/work`.** As every split page: the UI and Code labels go to the legend; the film outlines and grid still draw.
+
+### Section city maps (every section page)
+
+The rules for the city each section page dives into (BRIEF.md: City maps on section pages). The Work city map above adds pins; everything else here applies to all six sections.
+
+**Cities.** `content/locations.ts`: each location has `city: { name, lat, lon, bbox, zoom? }` (bbox [west, south, east, north], about 2–3 km across in dense cities, larger for villages). `site.workCity` is Work's city. Pages without a section place (`/accessibility`, `/ops-7f3a`, 404) have no city: world view, faint, full width, as before.
+
+**Layout kinds** (one per route, decided from the path so server rendering and the camera agree; nothing shifts on load):
+- **home** `/`: unchanged.
+- **split** `/work`, `/security`, `/systems`, `/about`, `/hobbies`, `/contact`: at lg the page content sits in a left **panel** that ends at the edge of column 6 (the page's left margin + 6 columns + 5 gutters), with a solid `--c-bg` background from under the header to the bottom of the page; the map fills the rest (column 7's left edge to the viewport's right edge, from under the header to the viewport bottom), fixed, at full strength, no mask. Inside the panel components lay out by the panel's width (container queries), not the viewport's.
+- **full** `/systems/[level]`, `/work/[slug]`: content full width as before; the city behind the whole viewport at 0.55 opacity with the margin mask (the old section look), anchored in the margin.
+- **world** (no city): the old faint world map.
+- **Below lg (all city pages):** a **strip** under the sticky header (in flow, no extra margin), `30svh` tall, full bleed, 1px border-strong bottom edge, `aria-hidden`; the map is drawn into it and follows it on scroll with a `transform` (no redraw). Content below. The Systems mobile depth bar sits below the strip.
+
+**Camera in viewport space.** The camera's `zoom` scales by the viewport's larger side (`zoom · max(viewport w, h) / 360` px per degree) and its anchor `ax/ay` is a fraction of the viewport; the map canvas draws translated by its own layout offset. So when the map's box changes (travel start, arrival, strip, crossing lg), the geography never moves on screen, even mid-flight.
+- **Map rect** per layout kind, from a formula (never from the DOM of the page being navigated to): split → panel edge to right edge × header to bottom; strip → full width × header to header + 30svh; full/world/home → viewport.
+- **City zoom:** the zoom at which the bbox fills 90% of the map rect in both directions, times `city.zoom` (default 1); the anchor is the map rect's centre (full pages: the margin anchor). Pin zoom = 2.5 × city zoom.
+- **Crosshair:** not drawn at city zoom on any city page.
+
+**Transitions** (Motion → Map travel uses these targets):
+- Home → section: the map flies from the world to the city and zooms all the way to street level in the destination's framing (700ms+), while the destination city's file loads (prefetched on hover/focus; the dive waits up to 800ms for it at the end); then the page appears.
+- Section → section: zoom out from the city, fly, zoom into the next city at street level (900ms). The pull-out is fitted to the trip: at mid-flight the view just holds both places (`zoomMid ≈ 216 / distance°`), so Jerusalem ↔ Eilat shows the region and far trips show the world.
+- Within a section: never pull out to the world. Case study ↔ list zooms between pin and city zoom; Systems levels keep the city.
+- Reduced motion: instant swap (the usual fade and shift).
+
+**Data.** `scripts/bake-city.mjs` bakes every location's city into `public/geo/cities/<id>.json` (Work's is the former `work-city.json`). Overpass, one query per city, run serially with retry and backoff (429, 502, 504), raw responses cached in `scripts/data/`. Coastlines: ways joined into chains and clipped exactly to the sea box; land is built by following each chain to the box edge and walking the edge counter-clockwise to the next entry (OSM keeps land on the left); closed rings are islands; no coastline means all land (no sea fill). Labels prefer `name:en`, then `name`, ordered by place rank. Budget < 250 KB each, adaptive: minor streets outside the bbox are dropped first, then the simplification tolerance doubles; the script fails only if that is not enough. Loader cached per city id.
+
+**Attribution.** "Map data © OpenStreetMap contributors" (link to the OSM copyright page, new-tab hint), small text-muted, one line at the end of every city page's content (inside the panel on split pages). A paragraph, not a footer landmark. Also in the credits on `/accessibility`.
 
 ### Section location line
 
@@ -948,7 +976,7 @@ WCAG 2.x contrast of each accent against every surface. Requirements: text 4.5:1
 
 **Off duty accent.** Rose was chosen over a sunset orange (`#f2a06b` / `#9c4310`, min 6.89 / 5.20) because orange sits next to the vault's amber in both themes, and over coral, which reads as the severity red. Rose is the only pink on the site and stays clear of violet (hue ≈ 340°).
 
-Map lines are decorative: on Home they are at most 1.75:1; on section pages the canvas is at 0.55 opacity, so at most ≈1.3:1, the motif limit. Degree labels and the coordinates line are informative text and use text-muted, which passes 4.5:1 everywhere.
+Map lines are decorative: on Home they are at most 1.75:1; on full-width and world pages the canvas is at 0.55 opacity, so at most ≈1.3:1, the motif limit. On split pages the city sits beside the content (never under text) at full strength; its place names use `--c-map-label`, which passes AA. Degree labels and the coordinates line are informative text and use text-muted, which passes 4.5:1 everywhere.
 
 Light-mode signal green was first drafted as `#1f7a4c`, which fails on surface-3 (4.25:1). It is `#196b42` instead.
 
@@ -1063,8 +1091,8 @@ The camera is `{ lon, lat, zoom }`. A flight from A to B:
 | Flight | Lead | Duration | Relationship |
 |---|---|---|---|
 | Home hover / focus preview | Map centre + zoom; globe rotation; coordinates count | 700ms | Together; the card fades in at 120ms |
-| Home → section (`map-enter`, **zoom in**) | The Home UI fades out (200ms) while the map flies to the place if needed and zooms in on the point to `zoom × 4` (700ms); then the page is navigated to and fades in while the map settles to the section framing | ≈ 1.1s | Sequential |
-| Section → section (**travel**) | 1. The page fades out (200ms) and the map comes up to full strength (Home look, no mask). 2. The map zooms out, flies to the new place and zooms back in (900ms, pull-out at least 2×). 3. The new page is navigated to; it fades in (320ms) while the map zooms in on the point and eases to the section framing (600ms). | ≈ 1.4s | Sequential: the URL changes at step 3. Used by the header nav, `cd`, "Return to map" and Back/Forward between different places. Same place (Work ↔ a case study): the normal morph, no travel. |
+| Home → section (`map-enter`, **zoom in**) | The Home UI fades out (200ms) while the map flies from the world to the section's city and zooms to street level in the destination's framing (see Section city maps → Transitions); then the page is navigated to and fades in | ≈ 1.1s | Sequential |
+| Section → section (**travel**) | 1. The page fades out (200ms) and the map comes up to full strength (Home look, no mask). 2. The map zooms out (fitted to the trip: regional for short hops), flies to the new city and zooms in to street level in the destination's framing (900ms). 3. The new page is navigated to; it fades in (320ms); the map is already in place. | ≈ 1.4s | Sequential: the URL changes at step 3. Used by the header nav, `cd`, "Return to map" and Back/Forward between different places. Same place (Work ↔ a case study): the normal morph, no travel. |
 | Section → Home (`map-exit`) | Map flies back to the resting view, opacity 0.55 → 1 | 600ms | The page fades out over 240ms; the Home UI fades in from 200ms over 320ms |
 | Idle globe turn (Home only) | Globe rotates 6°/s west to east | Continuous | Pauses while the pointer or focus is in the menu; "Pause globe" stops it; not on section pages |
 
