@@ -68,7 +68,7 @@ export function ProjectRow({
               <TransitionLink
                
                 href={href}
-                className="link-draw group-hover:bg-[length:100%_1px] after:absolute after:inset-0 focus-visible:outline-none"
+                className="link-draw group-hover:bg-[length:100%_1px] in-data-[pin-hot]:bg-[length:100%_1px] after:absolute after:inset-0 focus-visible:outline-none"
               >
                 {project.title}
                 <span className="sr-only">: case study</span>
@@ -102,7 +102,7 @@ function LensArea({ project, lens }: { project: Project; lens: Lens }) {
 
   switch (lens) {
     case "overview":
-      return <PlaceholderFrame label="Placeholder: project screenshot" className="transition-colors duration-(--dur-fast) ease-out group-hover:border-border-strong" />;
+      return <PlaceholderFrame label="Placeholder: project screenshot" className="transition-colors duration-(--dur-fast) ease-out group-hover:border-border-strong in-data-[pin-hot]:border-border-strong" />;
     case "design":
       return l.design ? <PlaceholderFrame label={`Placeholder: design image. ${l.design.alt}`} /> : missing;
     case "code":

@@ -7,6 +7,7 @@ import { disciplineLabel } from "@/components/ui/Tag";
 import { ProjectRow, type Lens } from "@/components/work/ProjectRow";
 import type { Theme } from "@/lib/routes";
 import { highlightPin, panBack, panToward, setDimmed } from "@/lib/geo/pins";
+import { useHotPin, usePinPointer } from "@/components/work/usePinPointer";
 
 /** Row ↔ pin (DESIGN.md: Work city map → Pins): hover or focus highlights the pin and pans toward it. */
 export function pinHandlers(id: string) {
@@ -48,6 +49,8 @@ export function WorkList({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lens, setLens] = useState<Lens>("overview");
   const lensName = useId();
+  const hot = useHotPin();
+  usePinPointer();
 
   // Read the lens from the URL after hydration (the page itself is prerendered as Overview).
   useEffect(() => {
@@ -178,7 +181,13 @@ export function WorkList({ projects }: { projects: Project[] }) {
       ) : (
         <ul className="col-full mt-6 grid grid-cols-subgrid border-t border-border">
           {shown.map((p) => (
-            <li key={p.slug} className="col-full grid grid-cols-subgrid border-b border-border" {...pinHandlers(`p:${p.slug}`)}>
+            <li
+              key={p.slug}
+              className="col-full grid grid-cols-subgrid border-b border-border"
+              data-pin={`p:${p.slug}`}
+              data-pin-hot={hot === `p:${p.slug}` ? "" : undefined}
+              {...pinHandlers(`p:${p.slug}`)}
+            >
               <ProjectRow project={p} lens={lens} headingLevel={2} />
             </li>
           ))}

@@ -110,6 +110,43 @@ const water = (page) =>
   await page.mouse.move(700, 120);
   await page.waitForTimeout(700);
   ok("leaving the row clears the highlight", (await pinFill(...one)).sum < 200);
+  // Pin → list (DESIGN.md: Work city map → Pin → list)
+  const drawn = await page.evaluate(() => window.__geo.pins());
+  const p3 = drawn.find((p) => p.id.startsWith("p:") && !p.id.endsWith("one")) ?? drawn[0];
+  const rowSel = `[data-pin="${p3.id}"]`;
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.mouse.move(p3.x, p3.y);
+  await page.waitForTimeout(900);
+  const hov = await page.evaluate((sel) => {
+    const row = document.querySelector(sel);
+    const r = row.getBoundingClientRect();
+    const link = row.querySelector(".link-draw");
+    return { hot: row.hasAttribute("data-pin-hot"), cursor: document.documentElement.style.cursor, inView: r.top < innerHeight && r.bottom > 64, underline: getComputedStyle(link).backgroundSize };
+  }, rowSel);
+  ok("pin hover marks its row, pointer cursor", hov.hot && hov.cursor === "pointer" && hov.underline.startsWith("100%"), JSON.stringify(hov));
+  ok("pin hover brings its row into view", hov.inView, JSON.stringify(hov));
+  await page.screenshot({ path: `${out}/work-pin-to-row-1440.png` });
+  await page.mouse.move(600, 120);
+  await page.waitForTimeout(300);
+  ok("leaving the pin clears the row", !(await page.evaluate((sel) => document.querySelector(sel).hasAttribute("data-pin-hot"), rowSel)));
+  await page.waitForTimeout(700); // crossing rows pans the map; let it settle back
+  const exp = (await page.evaluate(() => window.__geo.pins())).find((p) => p.id.startsWith("e:"));
+  await page.mouse.click(exp.x, exp.y);
+  await page.waitForTimeout(800);
+  ok("experience pin opens its details", await page.evaluate((id) => document.querySelector(`[data-pin="${id}"] details`).open, exp.id));
+  await page.evaluate((id) => (document.querySelector(`[data-pin="${id}"] details`).open = false), exp.id);
+  await page.mouse.move(600, 120);
+  await page.waitForTimeout(700);
+  const p3now = (await page.evaluate(() => window.__geo.pins())).find((p) => p.id === p3.id);
+  await page.mouse.click(p3now.x, p3now.y);
+  await page.waitForURL(`**/work/${p3.id.slice(2)}`, { timeout: 8000 }).catch(() => {});
+  ok("project pin opens its case study", page.url().endsWith(`/work/${p3.id.slice(2)}`), page.url());
+  await page.goto(base + "/work", { waitUntil: "networkidle" });
+  await page.waitForTimeout(2500);
+  ok("location line section word is neutral", await page.evaluate(() => {
+    const s = document.querySelector('[data-inspect="LocationLine"] span');
+    return getComputedStyle(s).color === getComputedStyle(document.querySelector("h1")).color;
+  }));
   // Experiences: listed, square pins, open pans
   ok("experience section", (await page.getByRole("heading", { level: 2, name: "Experience" }).count()) === 1);
   await page.locator("details summary").first().click();

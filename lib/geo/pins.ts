@@ -30,8 +30,9 @@ export function pins(): Pin[] {
   return out;
 }
 
-type State = { highlighted: string | null; dimmed: ReadonlySet<string> };
-let state: State = { highlighted: null, dimmed: new Set() };
+/** hot: the pin under the pointer on the map (its row shows its hover state). */
+type State = { highlighted: string | null; hot: string | null; dimmed: ReadonlySet<string> };
+let state: State = { highlighted: null, hot: null, dimmed: new Set() };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 
@@ -47,6 +48,48 @@ export function highlightPin(id: string | null) {
   if (state.highlighted === id) return;
   state = { ...state, highlighted: id };
   emit();
+}
+
+/** Pointer over a pin on the map (or off it): highlights the pin and marks its row. */
+export function setHotPin(id: string | null) {
+  if (state.hot === id && state.highlighted === id) return;
+  state = { ...state, hot: id, highlighted: id };
+  emit();
+}
+
+/**
+ * Where the geo layer last drew the pins, in canvas px (DESIGN.md: Work city
+ * map → Pin → list). Canvas-relative, so a strip moved by CSS on scroll
+ * still hit-tests right: the canvas box is read at hit time.
+ */
+type Drawn = { id: string; x: number; y: number; r: number };
+let drawn: { canvas: HTMLCanvasElement | null; list: Drawn[] } = { canvas: null, list: [] };
+export function setDrawnPins(canvas: HTMLCanvasElement | null, list: Drawn[]) {
+  drawn = { canvas, list };
+}
+
+/** Dev and checks: drawn pins in viewport px. */
+export function drawnPinsInViewport() {
+  const cv = drawn.canvas;
+  if (!cv) return [];
+  const r = cv.getBoundingClientRect();
+  return drawn.list.map((p) => ({ id: p.id, x: r.left + p.x, y: r.top + p.y }));
+}
+
+/** The pin under a viewport point (radius + 4px), or null. The topmost (last drawn) wins. */
+export function pinAt(clientX: number, clientY: number): string | null {
+  const cv = drawn.canvas;
+  if (!cv || !drawn.list.length) return null;
+  const box = (cv.parentElement ?? cv).getBoundingClientRect();
+  if (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) return null;
+  const r = cv.getBoundingClientRect();
+  const x = clientX - r.left;
+  const y = clientY - r.top;
+  for (let i = drawn.list.length - 1; i >= 0; i--) {
+    const p = drawn.list[i];
+    if (Math.hypot(x - p.x, y - p.y) <= p.r + 4) return p.id;
+  }
+  return null;
 }
 
 export function setDimmed(ids: string[]) {

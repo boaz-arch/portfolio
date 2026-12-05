@@ -9,7 +9,7 @@ import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wr
 import { cityAlpha, isWorkPath, loadCity, loadedCities, onCityLoaded, type CityData } from "@/lib/geo/city";
 import { cityFor, layoutKind, usesStrip, viewport } from "@/lib/geo/layout";
 import { pxPerDegree } from "@/lib/geo/scale";
-import { getPins, pins, subscribePins, type Pin } from "@/lib/geo/pins";
+import { drawnPinsInViewport, getPins, pins, setDrawnPins, subscribePins, type Pin } from "@/lib/geo/pins";
 import { targetForPath } from "@/lib/geo/targets";
 import { useGlobePaused } from "@/lib/geo/globe-pause";
 import { recordFrame, setGeoData } from "@/lib/geo/stats";
@@ -182,7 +182,7 @@ export function GeoLayer() {
 
     // Dev only: lets the check scripts read the camera (scripts/check-city.mjs). Not in production builds.
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __geo: unknown }).__geo = { getCamera, getTarget, isFlying, log: [] as unknown[] };
+      (window as unknown as { __geo: unknown }).__geo = { getCamera, getTarget, isFlying, pins: drawnPinsInViewport, log: [] as unknown[] };
     const onEvent = (e: GeoEvent) => {
       if (e.type === "jump") fadeShift(mapWrap.current, globe, e.dx, e.dy, draw);
       else draw();
@@ -420,12 +420,21 @@ function drawMap(
   }
   ctx.globalAlpha = 1;
 
+  let pinsDrawn = false;
   for (const { c, a } of shown) {
     // Pins only on Work's city, and only on Work's pages.
     const laid = c.id === "work" && isWorkPath(location.pathname) ? layoutPins(projection, ctx) : null;
     drawCity(ctx, projection, path, c, col, a, home ? col.ground : col.bg, laid?.boxes ?? []);
-    if (laid) drawPins(ctx, laid, col, a);
+    if (laid) {
+      drawPins(ctx, laid, col, a);
+      // Hit targets for the list link (only once the pins are clearly there).
+      if (a > 0.5) {
+        setDrawnPins(ctx.canvas, laid.list.map((p) => ({ id: p.id, x: p.x, y: p.y, r: p.kind === "project" ? 11 : 8 })));
+        pinsDrawn = true;
+      }
+    }
   }
+  if (!pinsDrawn) setDrawnPins(null, []);
 
   // Degree labels (Home): meridians along the top, parallels at the right edge.
   if (home && world > 0) {
