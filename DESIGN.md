@@ -525,6 +525,7 @@ One persistent client component in the root layout, **outside** every page's `<V
 - **In progress:** a 2px dashed ring 4px outside the pin (the row's status badge carries the words).
 - Hover on a row pans the camera by at most 30% of the map width toward the pin (a 400ms ease-out move, cancelled when the pointer leaves; reduced motion: no pan, highlight only).
 - A small store (`lib/geo/pins.ts`: highlighted id, dimmed ids) is written by the list and read by the geo layer; pins redraw on change without a running animation loop.
+- **Pin → list (pointer only, `/work`):** the geo layer stays `pointer-events: none` and `aria-hidden`; the page hit-tests pointer positions over the map area (not over the panel, header, sheets or any control) against the drawn pins (radius + 4px). Over a pin: the cursor becomes a pointer, the pin highlights, and its row shows its hover state (`data-pin-hot`: title underline drawn, frame border-strong). After 150ms on the same pin at lg, the row scrolls into view (centred, smooth; instant under reduced motion); below lg no scroll, since the strip would scroll away from the pointer. The map does not pan on pin hover. Click (or tap) a project pin: open its case study (the row → header morph, as clicking the row); an experience pin: open its `<details>`, scroll it into view and focus its summary. A dimmed pin still responds.
 
 **Attribution.** "Map data © OpenStreetMap contributors" in small text-muted under the `/work` intro (a link to the OSM copyright page) and in the credits list on `/accessibility`.
 
@@ -560,7 +561,7 @@ The rules for the city each section page dives into (BRIEF.md: City maps on sect
 
 ### Section location line
 
-In every section page intro, under the `h1`: mono-annotation at 14px, text-muted, tabular: `About · Jerusalem, Israel · 31.78° N · 35.22° E`, the section word uppercase by CSS (exception) in the section accent. Plain text. Case studies show the project's place in the Work city ("WORK · Old San Juan · 18.47° N · 66.12° W"); Systems levels show Systems' line. `/accessibility` and 404 have none.
+In every section page intro, under the `h1`: mono-annotation at 14px, text-muted, tabular: `About · Jerusalem, Israel · 31.78° N · 35.22° E`, the section word uppercase by CSS (exception) in the text color (no section accent: the line stays neutral like the map). Plain text. Case studies show the project's place in the Work city ("WORK · Old San Juan · 18.47° N · 66.12° W"); Systems levels show Systems' line. `/accessibility` and 404 have none.
 
 ### Project row (Selected work)
 Projects are a **list of rows**, not a grid of same-size cards.
@@ -1009,6 +1010,7 @@ General rules for all three layers:
 - **Outlines:** 1px dashed (4 2) design-accent on the same component roots. Dashed versus solid tells it apart from the UI layer when both are on.
 - **Name tags:** at each outline's top-left, outside the box: a code-name-tag plate (surface-3 fill, 1px design-accent border, design-accent text): `<ProjectRow>`, `<InspectControl>`.
 - **Snippets:** one code panel per section, placed in the margin (columns 9–12) next to the section's `h2`. It shows the real source of that section's main component. At most one snippet per section, so the margin never fills up.
+- **Page source:** the page's complete code, in the Inspect legend under the Code layer (`h2` "Page source", "N files · M lines"). The files are the route's import graph, followed from its `page.tsx` and `app/layout.tsx` through `@/` and relative imports into `app/`, `components/`, `lib/` and `content/`, plus `app/globals.css`, grouped Page → Components → Libraries → Data → Layout and styles, each a `<details>` (summary: path · line count) holding a full code panel (rendered only when opened). Served by a static route handler (`/inspect-source/<page>`, prerendered at build from the real files, never retyped) and fetched only when the Code layer is first switched on. The CV challenge engine (`lib/challenge/`, the ops page and its console) is withheld and listed as "Withheld: the CV challenge's engine holds the answers". Never config, environment files or scripts. The Code layer's status says "Code layer on, N values listed; page source: M files in the values list".
 
 ### System layer (amber for security, neutral for infrastructure)
 - The System layer doesn't attach to page elements. It opens a **System sheet**: a level-3 non-modal panel docked to the right (columns 8–12 at lg, a bottom sheet below lg), `<aside aria-labelledby>` "How this site is served".
