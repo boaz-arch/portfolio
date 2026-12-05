@@ -181,7 +181,7 @@ export function CaseBuildLog({ project }: { project: Project }) {
         <ol className="relative space-y-6 border-l border-border-strong pl-6">
           {log.map((e) => (
             <li key={e.date + e.text} className="relative">
-              <span aria-hidden="true" className="absolute top-1.5 -left-[27px] size-1.5 bg-text-muted" />
+              <span aria-hidden="true" className="absolute top-[6px] -left-[27px] size-[6px] bg-text-muted" />
               <time dateTime={e.date} className="font-mono text-mono-annotation text-text-muted tabular-nums">
                 {e.date}
               </time>

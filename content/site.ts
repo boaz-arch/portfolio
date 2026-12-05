@@ -63,6 +63,23 @@ export const stackLevels: { id: StackLevel; label: string }[] = [
   { id: "os", label: "OS" },
 ];
 
+/** Coming soon (DESIGN.md: Coming soon panel): what will be documented, and the work planned for it (plain text, not project records). */
+export type ComingSoon = { documents: string; planned: { name: string; text: string }[] };
+
+/** One Systems level (BRIEF.md: Descend the stack). Switch levelStatus to "live" when its content is ready. */
+export type SystemsLevel = {
+  id: StackLevel;
+  depth: number;
+  name: string;
+  /** "the machines everything runs on" (after "Level 4 · Host: ") */
+  description: string;
+  levelStatus: "coming-soon" | "live";
+  comingSoon: ComingSoon;
+};
+
+/** A stop on "Trace a request" (this site's live path), tagged with the level it belongs to. */
+export type TraceStop = { level: StackLevel; title: string; text: string };
+
 /** What each /work lens shows for a project. A missing lens shows "Not part of this project". */
 export type ProjectLenses = {
   design?: { alt: string; image?: string };
@@ -508,6 +525,104 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       },
     ],
   },
+
+  /**
+   * Systems levels (BRIEF.md: Descend the stack → Level status). All six are
+   * coming soon; change levelStatus to "live" when a level's content is ready.
+   */
+  systemsLevels: [
+    {
+      id: "internet",
+      depth: 1,
+      name: "Internet",
+      description: "where every request starts: domains, DNS and global routing",
+      levelStatus: "coming-soon",
+      comingSoon: {
+        documents: "How this site is found on the internet: its domain, its DNS records and how it is deployed.",
+        planned: [{ name: "This portfolio", text: "Domain, DNS and deployment." }],
+      },
+    },
+    {
+      id: "edge",
+      depth: 2,
+      name: "Edge",
+      description: "where traffic is encrypted, filtered and cached before it reaches anything of mine",
+      levelStatus: "coming-soon",
+      comingSoon: {
+        documents: "What protects this site at the edge: TLS, the Content Security Policy and the security headers, with their real grades.",
+        planned: [
+          { name: "This portfolio", text: "TLS, CSP and security headers, graded by securityheaders.com and Mozilla Observatory." },
+          { name: "Zero-trust homelab", text: "Later: a private certificate authority and mutual TLS." },
+        ],
+      },
+    },
+    {
+      id: "network",
+      depth: 3,
+      name: "Network",
+      description: "how traffic is routed, segmented and watched inside the lab",
+      levelStatus: "coming-soon",
+      comingSoon: {
+        documents: "The homelab network: the firewall, how it is split into segments, the VPN, and how attacks on it are detected.",
+        planned: [
+          { name: "Zero-trust homelab", text: "OPNsense, segmented VLANs and WireGuard." },
+          { name: "Network intrusion detector", text: "A packet parser that detects port scans, ARP spoofing and DNS tunneling." },
+        ],
+      },
+    },
+    {
+      id: "host",
+      depth: 4,
+      name: "Host",
+      description: "the machines everything runs on",
+      levelStatus: "coming-soon",
+      comingSoon: {
+        documents: "The machines under it all: how they are provisioned from code and hardened, with scores before and after.",
+        planned: [
+          {
+            name: "Zero-trust homelab as code",
+            text: "Proxmox provisioned with Terraform and Ansible, CIS hardening, Lynis and OpenSCAP scores before and after.",
+          },
+        ],
+      },
+    },
+    {
+      id: "containers",
+      depth: 5,
+      name: "Containers",
+      description: "how services are isolated from each other and from the host",
+      levelStatus: "coming-soon",
+      comingSoon: {
+        documents: "How isolation actually works underneath containers, built from scratch and then attacked.",
+        planned: [
+          { name: "Mini container runtime", text: "In Go or Rust: namespaces, cgroups, pivot_root, seccomp, and escape attempts against it." },
+        ],
+      },
+    },
+    {
+      id: "os",
+      depth: 6,
+      name: "OS",
+      description: "the kernel, users, permissions and services at the bottom of the stack",
+      levelStatus: "coming-soon",
+      comingSoon: {
+        documents: "The operating system level: how processes, files, users and privileges fit together, and how a server is locked down.",
+        planned: [
+          { name: "Linux OS simulator", text: "Scheduler, virtual filesystem, users and permissions, sudo, cron and syscalls." },
+          { name: "Server hardening", text: "A Linux server hardened step by step, with what each step defends against." },
+        ],
+      },
+    },
+  ] satisfies SystemsLevel[] as SystemsLevel[],
+
+  /** Trace a request: a real request to this portfolio (DESIGN.md: Trace a request). */
+  trace: [
+    { level: "internet", title: "DNS lookup", text: "The browser asks DNS for this domain and gets the address of the nearest edge." },
+    { level: "edge", title: "Edge and TLS", text: "Vercel's edge accepts the connection and completes the TLS handshake." },
+    { level: "edge", title: "Security headers", text: "The response gets its Content Security Policy, HSTS and the other headers." },
+    { level: "edge", title: "Next.js route", text: "The page was prerendered at build time, so the edge serves it from its cache." },
+    { level: "edge", title: "Response", text: "The HTML, with its headers, travels back to the browser." },
+  ] satisfies TraceStop[] as TraceStop[],
 
   process: [
     { step: "Research", text: "Placeholder: talk to the people who will use it, and read what already exists." },

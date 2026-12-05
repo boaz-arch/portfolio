@@ -868,3 +868,11 @@ html[data-geo="section"] main { padding-bottom: var(--section-y); }
 @media (min-width: 768px) {
   .home-tools { mask-image: linear-gradient(to right, #000 60%, transparent 75%); }
 }
+
+/* Systems zoom: the way-down shape grows into the next level's frame (DESIGN.md: Zoom transition). */
+::view-transition-group(.level-frame) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(.level-frame) { animation: film-out 180ms var(--ease-out) both; }
+::view-transition-new(.level-frame) { animation: film-fade 240ms var(--ease-out) 120ms both; }

@@ -12,7 +12,7 @@ export function StatusBadge({ item, className = "" }: { item: StatusFields; clas
   const planned = item.status === "planned";
   return (
     <span
-      className={`inline-flex min-h-6 items-center gap-1.5 rounded-xs border px-2 text-small text-text-secondary tabular-nums ${
+      className={`inline-flex min-h-6 items-center gap-[6px] rounded-xs border px-2 text-small text-text-secondary tabular-nums ${
         planned ? "border-dashed border-border-strong" : "border-border-strong bg-surface-1"
       } ${className}`}
     >
