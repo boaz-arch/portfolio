@@ -960,3 +960,12 @@ html:not(.js) .redaction-bar { display: none; }
 html:not(.js) .how-step .how-step-square { background: var(--accent); color: var(--accent); }
 .how-step[data-reached] .how-step-rule,
 html:not(.js) .how-step .how-step-rule { background: var(--accent); }
+
+/* Contact: the handshake form shows one step at a time with JavaScript; all three without it (DESIGN.md: The handshake). */
+html.js .handshake-step:not([data-current]) { display: none; }
+.handshake-step { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+/* Success diagram: the three arrows draw in order, 150ms each. Static under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .handshake-arrow { clip-path: inset(0 100% 0 0); animation: handshake-draw 150ms var(--ease-out) forwards; }
+  @keyframes handshake-draw { to { clip-path: inset(0 0 0 0); } }
+}

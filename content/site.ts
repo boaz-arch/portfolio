@@ -1000,7 +1000,8 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     ],
     pgp: {
       fingerprint: "0000 0000 0000 0000 0000  0000 0000 0000 0000 0000", // Placeholder
-      href: "/pgp.asc", // Placeholder: add the public key file to /public
+      /** Link to the public key file; null hides the link until a real key is in /public (DESIGN.md: key card). */
+      href: null as string | null,
     },
   },
 
