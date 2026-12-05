@@ -1,4 +1,4 @@
-// Home: the description card never covers the map point (DESIGN.md: World map canvas → Zoom).
+// Home: nothing hides the map point during a preview: card, menu text, name, tools row, globe (DESIGN.md: World map canvas → Zoom).
 // Finds the crosshair as the centroid of the bright ring pixels on the map canvas.
 // node scripts/check-menu-card.mjs <outDir>
 import { chromium } from "@playwright/test";
@@ -35,16 +35,29 @@ for (const [w, h] of [[1440, 900], [1024, 768], [800, 700], [375, 812]]) {
           sx += q % cv.width; sy += Math.floor(q / cv.width); k++;
         }
       }
-      if (!k) return { card: [cr.left, cr.top, cr.right, cr.bottom], point: null };
-      return { card: [cr.left, cr.top, cr.right, cr.bottom].map(Math.round), point: [Math.round(sx / k / s), Math.round(sy / k / s)], k };
+      const box = (r) => [r.left, r.top, r.right, r.bottom].map(Math.round);
+      const others = [
+        ...[...document.querySelectorAll(".menu-item")].map((it) => {
+          const l = it.querySelector(".menu-bracket-l").getBoundingClientRect();
+          const r = it.querySelector(".menu-bracket-r").getBoundingClientRect();
+          const b = it.getBoundingClientRect();
+          return { name: "menu " + it.textContent.trim(), box: [l.left, b.top, r.right, b.bottom].map(Math.round) };
+        }),
+        { name: "name block", el: document.querySelector('[data-inspect="HomeName"]') },
+        { name: "tools row", el: document.querySelector(".home-tools") },
+        { name: "globe", el: document.querySelector(".geo-globe") },
+      ].map((o) => (o.el ? { name: o.name, box: box(o.el.getBoundingClientRect()) } : o));
+      if (!k) return { card: box(cr), others, point: null };
+      return { card: box(cr), others, point: [Math.round(sx / k / s), Math.round(sy / k / s)], k };
     });
     const label = `${w} item ${i + 1}`;
     if (!r?.point) ok(label + ": crosshair found", false, JSON.stringify(r));
     else {
-      const [l, t, rr, bb] = r.card;
       const [x, y] = r.point;
-      const clear = x < l - 13 || x > rr + 13 || y < t - 13 || y > bb + 13;
-      ok(label + ": card clear of point", clear, `point ${x},${y} card ${r.card.join(",")}`);
+      // The ring (13px) and arms (26px) must stay clear of every box.
+      const hit = (b) => !(x < b[0] - 26 || x > b[2] + 26 || y < b[1] - 26 || y > b[3] + 26);
+      const blockers = [{ name: "card", box: r.card }, ...r.others].filter((o) => o.box && o.box[2] > o.box[0] && hit(o.box));
+      ok(label + ": nothing hides the point", blockers.length === 0, `point ${x},${y}` + (blockers.length ? " under " + blockers.map((o) => o.name).join(", ") : ""));
     }
     await page.screenshot({ path: `${out}/home-${w}-item${i + 1}.png` });
     if (mobile) await it.getByRole("button").click();

@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { site, type Location } from "@/content/site";
 import { TransitionLink } from "@/components/nav/TransitionLink";
 import { flyTo, formatCoords, setIdleHold } from "@/lib/geo/camera";
-import { clearOfCard, previewTarget, restTarget } from "@/lib/geo/targets";
+import { clearSpot, previewTarget, restTarget } from "@/lib/geo/targets";
 import { themeFor } from "@/lib/routes";
 
 const HOVER_DEBOUNCE = 60;
@@ -58,9 +58,23 @@ export function HomeMenu() {
     if (!active) return;
     const loc = site.locations.find((l) => l.id === active);
     if (!loc) return;
-    const card = document.getElementById(`${baseId}-${loc.id}`);
-    const r = card?.getBoundingClientRect();
-    flyTo(previewTarget(loc, r && r.width > 1 ? clearOfCard(r) : undefined));
+    const card = document.getElementById(`${baseId}-${loc.id}`)?.getBoundingClientRect();
+    if (!card || card.width <= 1) return void flyTo(previewTarget(loc));
+    // What the point must not hide behind: menu text (bracket to bracket), the name block, the tools row, the globe.
+    const rect = (el: Element | null) => (el ? [el.getBoundingClientRect()] : []);
+    const menuText = [...document.querySelectorAll(".menu-item")].map((item) => {
+      const l = item.querySelector(".menu-bracket-l")?.getBoundingClientRect();
+      const r = item.querySelector(".menu-bracket-r")?.getBoundingClientRect();
+      const b = item.getBoundingClientRect();
+      return l && r ? { left: l.left, top: b.top, right: r.right, bottom: b.bottom } : b;
+    });
+    const obstacles = [
+      ...menuText,
+      ...rect(document.querySelector('[data-inspect="HomeName"]')),
+      ...rect(document.querySelector(".home-tools")),
+      ...rect(document.querySelector(".geo-globe")),
+    ].filter((r) => r.right - r.left > 1);
+    flyTo(previewTarget(loc, clearSpot(card, obstacles)));
   }, [active, baseId]);
 
   function driftBack() {
