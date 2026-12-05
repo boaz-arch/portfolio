@@ -507,7 +507,7 @@ One persistent client component in the root layout, **outside** every page's `<V
 
 **Map placement.** As every section page: see Section city maps → Layout (split at lg, strip below; case studies are full-width pages with the city faint behind).
 
-**City layer** (drawn only when `zoom ≥ cityZoom × 0.25`; its alpha ramps 0 → 1 between 0.25× and 0.6× city zoom, and the world graticule and degree labels ramp out over the same range):
+**City layer** (drawn only once the city's bbox is at least 120px across on screen; its alpha ramps 0 → 1 as that width grows from 120px to 300px, the same for every city and viewport, and the world graticule, degree labels, coast and dots ramp out over the same range):
 - Sea: the area around the city box filled `--c-map-water` (dark `#0b1014`, light `#e6edf2`), with the land (OSM coastline rings, assembled into the island outline and clipped to a box 1.5 bbox-widths wider on every side) filled in the map ground on top. Inland water: same fill, no stroke.
 - Coastline: 1px `--c-map-line`.
 - Parks (park, nature reserve, golf course, grass, recreation ground) and wetland (the mangrove lagoon): fill `--c-map-park` (dark `#0c110e`, light `#e9efe8`).
