@@ -59,12 +59,12 @@ Each section is a real place. Locations live in `content/site.ts` as a `location
 
 | Section | Place | Coordinates | Status |
 |---|---|---|---|
-| Work | The Caribbean: San Juan | 18.47° N, 66.11° W | [PLACEHOLDER city] |
-| Security | Russia: Moscow | 55.75° N, 37.62° E | [PLACEHOLDER city] |
+| Work | The Caribbean: Buccoo (Tobago) | 11.17° N, 60.80° W | [PLACEHOLDER city] |
+| Security | Russia: Chernyshvka | 55.96° N, 49.29° E | [PLACEHOLDER city] |
 | Systems | Canada: Toronto | 43.65° N, 79.38° W | [PLACEHOLDER city] |
 | About | Jerusalem, Israel | 31.78° N, 35.22° E | Final |
 | Hobbies | Eilat, Israel | 29.56° N, 34.95° E | Easy to change later |
-| Contact | Jerusalem, Israel (until chosen) | 31.78° N, 35.22° E | [PLACEHOLDER location] |
+| Contact | Helsinki, Finland (until chosen) | 60.16° N, 24.93° E | [PLACEHOLDER location] |
 
 Section names stay the same; the location is the "where" of each. The places are edited by hand in **`content/locations.ts`** (one entry per section, six in total, with comments explaining every field). Pages with no section of their own (`/accessibility`, 404, the challenge page `/ops-7f3a`) use Home's resting view. Case studies (`/work/[slug]`) use Work's place; every Systems level uses Systems' place.
 
@@ -176,14 +176,14 @@ Rules for all themes:
 
 ### Work as a city map
 
-Entering Work, the map flies to the Caribbean and keeps zooming down to street level in one city (placeholder: San Juan, Puerto Rico). Each project and each work experience is a different place in that city.
-- **City config:** `workCity: { name, lat, lon, bbox, zoom }`, kept with the other places in `content/locations.ts` (the hand-edited places file) and exposed as `site.workCity`. Changing city means changing `workCity` and re-running the bake script.
-- **City layer:** coastline, water, parks and main roads, plus a few district names, drawn on the same persistent map canvas. It fades in as the zoom passes city level, so it reads as one continuous dive from the globe. The world grid and degree labels fade out at city zoom.
-- **City data:** `scripts/bake-city.mjs` takes the bbox, pulls OpenStreetMap data once from the Overpass API (run locally, never at runtime), simplifies it and writes `public/geo/work-city.json` (< 250 KB raw). Committed, self-hosted, no runtime fetches to anyone else, CSP unchanged. The "© OpenStreetMap contributors" attribution is shown on `/work` and in the credits on `/accessibility`.
+Entering Work, the map flies to the Caribbean and keeps zooming down to street level in one place (placeholder: Buccoo, Tobago: a village with its bay, Bon Accord Lagoon, Buccoo Reef and Pigeon Point; chosen over San Juan by the client, and OSM has enough detail there). Each project and each work experience is a different place in that city.
+- **City config:** `workCity: { name, region, lat, lon, bbox, zoom? }`, kept with the other places in `content/locations.ts` (the hand-edited places file) and exposed as `site.workCity`. Changing city means changing `workCity` and re-running the bake script. The street-level zoom is fitted to the bbox at runtime (it depends on the map area, which is a column at lg and a strip on phones); the optional `zoom` only multiplies the fit (default 1).
+- **City layer:** sea and coastline, inland water and wetland, parks, the reef outline, main roads and (fainter) minor streets, plus a few place names, drawn on the same persistent map canvas. It fades in as the zoom passes city level, so it reads as one continuous dive from the globe. The world grid, degree labels and the world coastline fade out at city zoom.
+- **City data:** `scripts/bake-city.mjs` takes the bbox, pulls OpenStreetMap data once from the Overpass API (run locally, never at runtime; the raw response is cached in the git-ignored `scripts/data/` so re-baking does not call the API again; the script fails if a ring does not close or the output passes 250 KB), simplifies it and writes `public/geo/work-city.json` (< 250 KB raw). Committed, self-hosted, no runtime fetches to anyone else, CSP unchanged. The "© OpenStreetMap contributors" attribution is shown on `/work` and in the credits on `/accessibility`.
 - **Places:** every project and experience gets `cityLocation: { name, lat, lon }` (a neighbourhood or landmark). Pins: projects are numbered circles matching their row numbers; experiences are squares. A pin's small label (the place name) appears when its row or pin is hovered or focused. In-progress items show their status on the pin too.
 - **List and map are linked:** hovering or focusing a row highlights its pin and gently pans the map toward it. Filters and lenses hide or dim the pins of projects that don't match.
-- **Opening a project:** the map zooms further onto its pin while the row morphs into the case-study header (the existing morph; no section-travel fade, since the place doesn't change). The case study keeps the map faint in the background with its pin at the map's anchor point (the margin, columns 9–12, at lg, as on every section page), and the place name in the location line ("WORK · Old San Juan · 18.47° N · 66.12° W"). Previous / Next travels across the city to the next pin. Back reverses all of it.
-- **Experiences** expand in place (as specified), and the map pans to their pin.
+- **Opening a project:** the map zooms further onto its pin while the row morphs into the case-study header (the existing morph; no section-travel fade, since the place doesn't change). The case study keeps the map faint in the background with its pin at the map's anchor point (the margin, columns 9–12, at lg, as on every section page), and the place name in the location line ("WORK · Pigeon Point, Buccoo · 11.16° N · 60.84° W"). Previous / Next travels across the city to the next pin. Back reverses all of it.
+- **Experiences** are listed on `/work` under the projects (`h2` "Experience", each a `<details>` with the role as its summary), expand in place, and the map pans to their pin. Until real ones are added there are two clearly marked placeholders (generic role and organisation, "[PLACEHOLDER]"), so the square pins can be built and checked.
 - **Layout:** at lg the list stays in columns 1–8 and the city map shows at full strength in columns 9–12 (so on `/work` Inspect labels go to the legend, as on Systems levels). Below lg (< 1024px) a compact map strip at the top shows all pins, with the list below; tapping a row moves the map to its pin.
 - **Reduced motion:** no fly or zoom; the map jumps (with the usual fade and shift).
 - **Accessibility:** the canvas stays `aria-hidden`; every pin is mirrored by its row in the list, which is the keyboard and screen-reader route; place names are text in the rows. Pins are not separate tab stops.
