@@ -29,6 +29,21 @@ for (const [path, w, h] of [["/", 1440, 900], ["/work", 1440, 900], ["/", 375, 8
   await page.waitForTimeout(1000);
   ok(`${tag} Code film drawn`, (await page.locator("[data-film=code] .film-line").count()) > 4);
   await page.screenshot({ path: `${out}/inspect-code-${tag}.png` });
+  // Page source (DESIGN.md: Code layer → Page source), in the values list
+  const list = page.getByRole("button", { name: "Show values as list" }).first();
+  if (await list.isVisible().catch(() => false)) await list.click();
+  else if (await page.locator("#inspect-legend button[aria-expanded=false]").count()) await page.locator("#inspect-legend button[aria-expanded=false]").first().click();
+  await page.locator("[data-page-source] details").first().waitFor({ timeout: 8000 }).catch(() => {});
+  const src = page.locator("[data-page-source]");
+  const files = await src.locator("details").count();
+  const paths = await src.locator("summary").allInnerTexts();
+  ok(`${tag} page source lists the files`, files > 20 && paths.some((p) => p.includes("app/layout.tsx")) && paths.some((p) => p.includes("app/globals.css")), `${files} files`);
+  ok(`${tag} challenge engine withheld`, !paths.some((p) => p.includes("lib/challenge/")) && (await src.getByText("lib/challenge/sim.tsx").count()) === 1);
+  ok(`${tag} status counts the page source`, /page source: \d+ files/.test(await page.locator("[aria-live=polite].sr-only").allTextContents().then((a) => a.join(" "))));
+  await src.locator("summary").first().click();
+  await page.waitForTimeout(300);
+  ok(`${tag} a file opens to its full code`, (await src.locator("[data-code-panel]").count()) === 1);
+  await page.screenshot({ path: `${out}/inspect-page-source-${tag}.png` });
   await t("code").click();
 
   await t("system").click();

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInspect, type Layer } from "@/components/providers/InspectProvider";
+import { loadPageSource } from "@/components/inspect/PageSource";
 import type { SourceExcerpt } from "@/lib/sources";
 import { highlight } from "@/components/ui/highlight";
 import { getProgress, reach } from "@/lib/challenge/progress";
@@ -335,7 +336,13 @@ export function Film({ sources }: { sources: Record<string, SourceExcerpt> }) {
       nextE[layer] = entries;
       if (fresh) {
         freshRef.current[layer] = false;
-        setStatus(`${layer === "ui" ? "UI" : "Code"} layer on, ${entries.length} values listed`);
+        const said = `${layer === "ui" ? "UI" : "Code"} layer on, ${entries.length} values listed`;
+        if (layer === "ui") setStatus(said);
+        // The Code layer waits for the page source, so the status is said once, with the file count.
+        else
+          void loadPageSource(location.pathname).then((s) =>
+            setStatus(s ? `${said}; page source: ${s.files.length} files in the values list` : said),
+          );
       }
     }
     setDrawings((prev) => ({ ...prev, ...nextD }));
