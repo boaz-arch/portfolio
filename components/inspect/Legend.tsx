@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useInspect } from "@/components/providers/InspectProvider";
 import type { SourceExcerpt } from "@/lib/sources";
-import { PageSource } from "@/components/inspect/PageSource";
 import { CodePanel } from "@/components/ui/CodePanel";
 import { ChevronIcon } from "@/components/icons";
 import { SystemInfo } from "@/components/inspect/SystemInfo";
@@ -134,7 +133,6 @@ export function Legend({ entries, sources }: { entries: LegendEntry[]; sources: 
         <div className="wrap gap-y-8 py-6">
           {design.length ? <EntryList title="UI layer" entries={design} /> : null}
           {code.length ? <EntryList title="Code layer" entries={code} sources={sources} /> : null}
-          {layers.code ? <PageSource /> : null}
           {systemHere ? (
             <section aria-labelledby="legend-system" className="col-full lg:col-span-8">
               <h2 id="legend-system" className="text-subtitle text-text">
