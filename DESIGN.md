@@ -785,7 +785,7 @@ The Security theme's signature on `/security`, above the write-ups. Theme: The v
 
 **Recruiter path first.** "Skip the challenge, download CV (PDF)" is a plain underlined link (with a document icon and "PDF, <size>") placed directly under the `/security` `h1`, before the target brief, so nobody has to read the game to get the file. The CV link is also on `/about`, in Home's "?" dialog and in the terminal (`cv`); there is no footer. The write-ups below the challenge never depend on it.
 
-**Target brief.** A surface-1 panel, 1px border-strong, radius md, styled as a declassified document: the classification line at the top ("Classification: Public · Simulated engagement"), then a definition list (Objective: retrieve the file cv.pdf from this site · Authorization: authorized engagement · Environment: simulated, client-side, nothing real is attacked) in body type, then "Start engagement" (secondary button, 44px). The document feel comes from the layout and the classification line, not from a typewriter font.
+**Target brief.** A surface-1 panel, 1px border-strong, radius md, styled as a declassified document: the classification line at the top ("Classification: Public · Simulated engagement"), then a definition list (Objective: retrieve the file cv.pdf from this site · Authorization: authorized engagement · Environment: simulated, client-side, nothing real is attacked) in body type, then "Start engagement" (secondary button, 44px; "Resume engagement" once started, "Open the terminal" once done). Once the engagement has started, the **challenge controls** sit beside it (see Mission tracker). The document feel comes from the layout and the classification line, not from a typewriter font.
 
 **Mission tracker.** A fixed, collapsible panel (`aside aria-label="Mission tracker"`) that appears once the engagement starts and persists across pages:
 - Position: bottom-left, 16px inset, above the Inspect legend when that is open (`bottom: calc(var(--legend-h) + 16px)`). Level 3 surface (surface-3, border-strong, overlay shadow), radius md, width 320px (full width minus 32px below md).
@@ -794,6 +794,10 @@ The Security theme's signature on `/security`, above the write-ups. Theme: The v
 - Hints: one button, "Show hint 1 of 3" → "Show hint 2 of 3" → "Show answer". Revealed hints stay listed under the stage. Hints used are counted.
 - Timer: off by default. A "Show timer" toggle (`aria-pressed`) in the tracker starts it; it shows elapsed time as `mm:ss` (tabular) and stops at the end. It never runs unless turned on, and it is never announced every second (only "Timer on" / "Timer off").
 - Updates (stage done, next stage unlocked) are announced in a polite live region: "Stage 2 done. Stage 3 unlocked: Traffic."
+- **Challenge controls:** "Restart" and "End challenge", two tertiary buttons (44px, text-secondary, underline on hover) at the bottom of the expanded tracker and beside the brief's main button on `/security`. Shown only once the engagement has started (also after completion or skip). Each asks first, inline, in place of the two buttons: "Restart from stage 1? Hints and timer start over." with [Restart] [Cancel], or "End the engagement? Your progress is cleared." with [End challenge] [Cancel]; focus moves to the confirm button, Cancel and Escape return focus to the button that asked. No modal.
+  - **Restart:** progress goes back to stage 1 (still started), hints cleared, the timer restarts from 0 if it was on; the machine is reset (`guest@target:~`). An open terminal in challenge mode prints "Engagement restarted. You are guest on target." Focus returns to the Restart button. Announced: "Engagement restarted. Stage 1: Recon."
+  - **End challenge:** progress is cleared, the machine is reset, the tracker disappears, the brief shows "Start engagement" again, and an open terminal leaves challenge mode ("Engagement ended. Type 'ctf' to start again."). Focus moves to "Start engagement" on `/security`, elsewhere to the page `h1`. Announced: "Engagement ended. Progress cleared." (the tracker's live region stays mounted for this).
+  - Different from the terminal's `exit`, which only leaves challenge mode and keeps progress.
 - Progress (current stage, hints used, timer on/off and start time) is kept in `sessionStorage` only.
 
 **Stages and their in-site alternatives.** No step requires desktop DevTools:
@@ -835,6 +839,8 @@ interface Machine {
   sudoRules(): SudoRule[];              // what `sudo -l` prints for the current user
   // Commands: the only entry point for anything the player types in challenge mode
   exec(argv: string[], io: Io): Promise<Result>;
+  // Back to the start: first user, first host, home directory (Restart and End challenge)
+  reset(): void;
 }
 type Io = { print(node: ReactNode): void; askSecret(label: string): Promise<string> };  // askSecret = the labeled password input
 type Result = { code: number; event?: StageEvent };   // StageEvent advances the mission tracker
