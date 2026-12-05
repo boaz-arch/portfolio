@@ -514,7 +514,7 @@ One persistent client component in the root layout, **outside** every page's `<V
 - Reef: 1px `--c-map-line`, dashed (3 3), no fill.
 - Main roads (motorway, trunk, primary, secondary): 1px `--c-map-road` (dark `#1f262c`, light `#cfd6dd`); motorway and trunk 1.5px. Minor streets (tertiary, unclassified, residential; no service roads): 1px `--c-map-road` at 50% opacity.
 - The world coastline and lakes fade out over the same range as the graticule, so the coarse world shapes never sit over the street-level ones. The crosshair is not drawn at city zoom on `/work` and case studies: the pins replace it.
-- Fills are drawn by projecting each vertex and filling with the even-odd rule (the projection is planar), never through `geoPath` polygons, whose spherical winding would invert rings. Lines use `geoPath`.
+- Fills are drawn by projecting each vertex (the projection is planar) and filling with the nonzero rule; the bake normalises winding (outer rings counter-clockwise, holes clockwise), so overlapping areas never cancel and holes stay holes. Never through `geoPath` polygons, whose spherical winding would invert rings. Lines use `geoPath`.
 - Place names: mono 10px, tracking 0.08em, uppercase by CSS, `--c-map-label`, at their OSM label points; hidden where they would collide with a pin label.
 - Data from `public/geo/work-city.json`, fetched after first paint only when the visitor is on `/work` or a case study (or hovering Work on Home), same origin.
 
