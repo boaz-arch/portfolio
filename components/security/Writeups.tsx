@@ -31,7 +31,7 @@ function Redacted({ text, words, open }: { text: string; words: string[]; open: 
     const [i, w] = hits[0];
     parts.push(rest.slice(0, i));
     parts.push(
-      <span key={k++} className="relative">
+      <span key={k++} className="relative whitespace-nowrap">
         {w}
         <span aria-hidden="true" className="redaction-bar absolute inset-x-0 inset-y-[0.1em] bg-text" />
       </span>,

@@ -52,7 +52,8 @@ export function Legend({ entries, sources }: { entries: LegendEntry[]; sources: 
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const listId = useId();
-  const open = lg ? legendOpen : expanded;
+  // Docked at lg (split pages, levels): "Show values as list" opens the docked list.
+  const open = lg ? legendOpen : expanded || (vpLg && legendOpen);
   const shown = !lg || legendOpen;
   const design = entries.filter((e) => e.layer === "ui");
   const code = entries.filter((e) => e.layer === "code");
@@ -84,7 +85,11 @@ export function Legend({ entries, sources }: { entries: LegendEntry[]; sources: 
 
   if (!shown) return null;
 
-  const toggle = () => (lg ? setLegendOpen(!legendOpen) : setExpanded(!expanded));
+  const close = () => {
+    setLegendOpen(false);
+    setExpanded(false);
+  };
+  const toggle = () => (lg ? setLegendOpen(!legendOpen) : open ? close() : setExpanded(true));
 
   return (
     <aside
@@ -105,10 +110,10 @@ export function Legend({ entries, sources }: { entries: LegendEntry[]; sources: 
             <ChevronIcon size={16} className={`transition-transform duration-(--dur-base) ease-out ${open ? "" : "rotate-180"}`} />
             Inspect values · {count} {count === 1 ? "item" : "items"}
           </button>
-          {lg ? (
+          {vpLg && open ? (
             <button
               type="button"
-              onClick={() => setLegendOpen(false)}
+              onClick={close}
               className="inline-flex min-h-11 items-center rounded-sm px-3 text-label text-text-secondary hover:bg-surface-2 hover:text-text"
             >
               Close values list
