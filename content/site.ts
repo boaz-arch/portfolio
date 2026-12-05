@@ -147,6 +147,23 @@ export type Project = StatusFields & {
 /** A place on the Work city map (BRIEF.md: Work as a city map → Places). */
 export type CityLocation = { name: string; lat: number; lon: number };
 
+/** Work experience (BRIEF.md: Systems → content model). No case study page; it expands in place on /work. */
+export type Experience = {
+  id: string;
+  role: string;
+  organisation: string;
+  period: string;
+  summary: string;
+  whatIDid: string[];
+  tools: string[];
+  stackLevels: StackLevel[];
+  primaryLevel?: StackLevel;
+  nodeId?: string;
+  link?: { label: string; href: string };
+  /** Its square pin on the Work city map. */
+  cityLocation?: CityLocation;
+};
+
 
 export const site = {
   name: "Boaz King",
@@ -210,6 +227,31 @@ export const site = {
     },
   },
 
+  /** Work experience, listed on /work under the projects. [PLACEHOLDER] until real roles are added. */
+  experiences: [
+    {
+      id: "experience-one",
+      role: "[PLACEHOLDER] Role title",
+      organisation: "[PLACEHOLDER] Organisation",
+      period: "2023 – 2025",
+      summary: "Placeholder: one line on what the role was for.",
+      whatIDid: ["Placeholder: something I did and what it changed.", "Placeholder: a second thing, with its result."],
+      tools: ["Placeholder tool", "Placeholder tool"],
+      stackLevels: ["host"],
+      cityLocation: { name: "Mount Pleasant", lat: 11.167, lon: -60.7929 }, // [PLACEHOLDER place]
+    },
+    {
+      id: "experience-two",
+      role: "[PLACEHOLDER] Role title",
+      organisation: "[PLACEHOLDER] Organisation",
+      period: "2021 – 2023",
+      summary: "Placeholder: one line on what the role was for.",
+      whatIDid: ["Placeholder: something I did and what it changed."],
+      tools: ["Placeholder tool"],
+      stackLevels: ["network"],
+      cityLocation: { name: "Lowlands", lat: 11.1567, lon: -60.782 }, // [PLACEHOLDER place]
+    },
+  ] as Experience[],
   projects: [
     {
       slug: "placeholder-project-one",

@@ -6,6 +6,27 @@ import { disciplines, type Discipline, type Project } from "@/content/site";
 import { disciplineLabel } from "@/components/ui/Tag";
 import { ProjectRow, type Lens } from "@/components/work/ProjectRow";
 import type { Theme } from "@/lib/routes";
+import { highlightPin, panBack, panToward, setDimmed } from "@/lib/geo/pins";
+
+/** Row ↔ pin (DESIGN.md: Work city map → Pins): hover or focus highlights the pin and pans toward it. */
+export function pinHandlers(id: string) {
+  const on = () => {
+    highlightPin(id);
+    panToward(id);
+  };
+  const off = () => {
+    highlightPin(null);
+    panBack();
+  };
+  return {
+    onPointerEnter: on,
+    onPointerLeave: off,
+    onFocus: on,
+    onBlur: (e: React.FocusEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) off();
+    },
+  };
+}
 
 const LENSES: { id: Lens; label: string; theme: Theme }[] = [
   { id: "overview", label: "Overview", theme: "home" },
@@ -47,6 +68,19 @@ export function WorkList({ projects }: { projects: Project[] }) {
   }
 
   const shown = filter === "all" ? projects : projects.filter((p) => p.tags.includes(filter));
+
+  // Filters dim the pins of projects that don't match; leaving /work clears it.
+  useEffect(() => {
+    const hidden = projects.filter((p) => !shown.includes(p)).map((p) => `p:${p.slug}`);
+    setDimmed(hidden);
+  }, [filter, projects]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      setDimmed([]);
+      highlightPin(null);
+    },
+    [],
+  );
   const lensLabel = LENSES.find((l) => l.id === lens)!.label;
   const status =
     (filter === "all"
@@ -144,7 +178,7 @@ export function WorkList({ projects }: { projects: Project[] }) {
       ) : (
         <ul className="col-full mt-6 grid grid-cols-subgrid border-t border-border">
           {shown.map((p) => (
-            <li key={p.slug} className="col-full grid grid-cols-subgrid border-b border-border">
+            <li key={p.slug} className="col-full grid grid-cols-subgrid border-b border-border" {...pinHandlers(`p:${p.slug}`)}>
               <ProjectRow project={p} lens={lens} headingLevel={2} />
             </li>
           ))}

@@ -7,6 +7,8 @@ import { CITIES } from "@/lib/geo/cities";
 import { site } from "@/content/site";
 import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wrapLon, isFlying, type GeoEvent } from "@/lib/geo/camera";
 import { cityAlpha, isWorkPath, loadCity, stripEl, type CityData } from "@/lib/geo/city";
+import { pxPerDegree } from "@/lib/geo/scale";
+import { getPins, pins, subscribePins, type Pin } from "@/lib/geo/pins";
 import { targetForPath } from "@/lib/geo/targets";
 import { useGlobePaused } from "@/lib/geo/globe-pause";
 import { recordFrame, setGeoData } from "@/lib/geo/stats";
@@ -50,6 +52,8 @@ type Colors = {
   /** Land fill: the map ground on Home and during travel, the page bg on section pages. */
   ground: string;
   bg: string;
+  surface1: string;
+  surface3: string;
 };
 
 const DATA_URL = "/geo/world.json";
@@ -136,6 +140,8 @@ export function GeoLayer() {
             road: "CanvasText",
             ground: "Canvas",
             bg: "Canvas",
+            surface1: "Canvas",
+            surface3: "Canvas",
           }
         : {
             line: v("--c-map-line"),
@@ -155,6 +161,8 @@ export function GeoLayer() {
             road: v("--c-map-road"),
             ground: v("--c-map-bg"),
             bg: v("--c-bg"),
+            surface1: v("--c-surface-1"),
+            surface3: v("--c-surface-3"),
           };
     };
 
@@ -187,6 +195,7 @@ export function GeoLayer() {
       else draw();
     };
     const unsubscribe = subscribe(onEvent);
+    const unsubscribePins = subscribePins(draw);
 
     // Theme changes swap the tokens: read them again and redraw once.
     const themeObserver = new MutationObserver(() => {
@@ -242,6 +251,7 @@ export function GeoLayer() {
       if ("cancelIdleCallback" in window) window.cancelIdleCallback(idleId as number);
       else clearTimeout(idleId as number);
       unsubscribe();
+      unsubscribePins();
       themeObserver.disconnect();
       ro.disconnect();
       cancelAnimationFrame(resizeRaf);
@@ -331,10 +341,6 @@ function multi(lines: number[][][]) {
   return { type: "MultiLineString" as const, coordinates: lines };
 }
 
-/** Vertical pixels per degree of latitude for a camera zoom (DESIGN.md: Projection). */
-export function pxPerDegree(zoom: number, w: number, h: number) {
-  return (zoom * Math.max(w, h)) / 360;
-}
 
 /**
  * Equirectangular with its standard parallel at the camera's latitude:
@@ -427,7 +433,11 @@ function drawMap(
   }
   ctx.globalAlpha = 1;
 
-  if (city && ca > 0) drawCity(ctx, projection, path, city, col, ca, home ? col.ground : col.bg);
+  if (city && ca > 0) {
+    const laid = layoutPins(projection, ctx);
+    drawCity(ctx, projection, path, city, col, ca, home ? col.ground : col.bg, laid.boxes);
+    drawPins(ctx, laid, col, ca);
+  }
 
   // Degree labels (Home): meridians along the top, parallels at the right edge.
   if (home && world > 0) {
@@ -511,6 +521,7 @@ function drawCity(
   col: Colors,
   alpha: number,
   ground: string,
+  avoid: Box[],
 ) {
   const fill = (rings: number[][][], color: string) => {
     ctx.fillStyle = color;
@@ -560,17 +571,109 @@ function drawCity(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   // The city's own name first; then each name only where it overlaps none already placed (4px apart).
-  const placed: [number, number, number, number][] = [];
+  const placed: Box[] = [...avoid];
   const order = [...city.labels].sort((a, b) => Number(b[0] === site.workCity.name) - Number(a[0] === site.workCity.name));
   for (const [name, lon, lat] of order) {
     const p = projection([lon, lat]);
     if (!p) continue;
     const text = name.toUpperCase();
     const half = ctx.measureText(text).width / 2 + 4;
-    const box: [number, number, number, number] = [p[0] - half, p[1] - 9, p[0] + half, p[1] + 9];
+    const box: Box = [p[0] - half, p[1] - 9, p[0] + half, p[1] + 9];
     if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
     placed.push(box);
     ctx.fillText(text, Math.round(p[0]), Math.round(p[1]));
+  }
+  ctx.restore();
+}
+
+type Box = [number, number, number, number];
+type LaidPin = Pin & { x: number; y: number; hi: boolean; dim: boolean; label?: Box };
+
+const PIN_FONT = (ctx: CanvasRenderingContext2D) => {
+  const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-atkinson-mono").trim();
+  ctx.font = `500 11px ${mono || "ui-monospace"}, ui-monospace, monospace`;
+  if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+};
+
+/**
+ * Where each pin and the highlighted pin's label land on screen. The open
+ * case study's project is highlighted unless a row says otherwise.
+ * Returns the boxes place names must avoid.
+ */
+function layoutPins(projection: GeoProjection, ctx: CanvasRenderingContext2D) {
+  const { highlighted, dimmed } = getPins();
+  const m = location.pathname.match(/^\/work\/([^/?#]+)/);
+  const hi = highlighted ?? (m ? `p:${m[1]}` : null);
+  const w = ctx.canvas.clientWidth;
+  const list: LaidPin[] = [];
+  const boxes: Box[] = [];
+  PIN_FONT(ctx);
+  for (const p of pins()) {
+    const xy = projection([p.place.lon, p.place.lat]);
+    if (!xy) continue;
+    const [x, y] = [Math.round(xy[0]) + 0.5, Math.round(xy[1]) + 0.5];
+    const r = p.kind === "project" ? 11 : 8;
+    const pin: LaidPin = { ...p, x, y, hi: p.id === hi, dim: dimmed.has(p.id) };
+    boxes.push([x - r - 2, y - r - 2, x + r + 2, y + r + 2]);
+    if (pin.hi) {
+      // Label plate 4px from the pin, on the right unless that leaves the canvas.
+      const tw = ctx.measureText(p.place.name).width + 12;
+      const left = x + r + 4 + tw > w - 4;
+      const x0 = left ? x - r - 4 - tw : x + r + 4;
+      pin.label = [x0, y - 10, x0 + tw, y + 10];
+      boxes.push(pin.label);
+    }
+    list.push(pin);
+  }
+  // Dimmed under normal under the highlighted one.
+  list.sort((a, b) => Number(a.hi) - Number(b.hi) || Number(b.dim) - Number(a.dim));
+  return { list, boxes };
+}
+
+/** Pins (DESIGN.md: Work city map → Pins): projects as numbered circles, experiences as squares. */
+function drawPins(ctx: CanvasRenderingContext2D, laid: { list: LaidPin[] }, col: Colors, alpha: number) {
+  ctx.save();
+  PIN_FONT(ctx);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const p of laid.list) {
+    const r = p.kind === "project" ? 11 : 8;
+    const shape = (rr: number) => {
+      ctx.beginPath();
+      if (p.kind === "project") ctx.arc(p.x, p.y, rr, 0, Math.PI * 2);
+      else ctx.rect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+    };
+    ctx.globalAlpha = alpha * (p.dim ? 0.3 : 1);
+    if (p.inProgress && !p.dim) {
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = col.mark;
+      shape(r + 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    shape(r);
+    ctx.fillStyle = p.hi ? col.text : col.surface1;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = col.text;
+    ctx.stroke();
+    if (p.num && !p.dim) {
+      ctx.fillStyle = p.hi ? col.bg : col.text;
+      ctx.fillText(p.num, p.x, p.y + 0.5);
+    }
+    if (p.label) {
+      const [x0, y0, x1, y1] = p.label;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = col.surface3;
+      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.strokeStyle = col.strong;
+      ctx.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0) - 1, Math.round(y1 - y0) - 1);
+      ctx.fillStyle = col.text;
+      ctx.textAlign = "left";
+      ctx.fillText(p.place.name, x0 + 6, (y0 + y1) / 2 + 0.5);
+      ctx.textAlign = "center";
+    }
   }
   ctx.restore();
 }

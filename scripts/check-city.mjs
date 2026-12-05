@@ -69,6 +69,51 @@ const water = (page) =>
   await page.close();
 }
 
+// Pins: a row highlights its pin (white fill); a filter dims non-matching pins; a case study highlights its own.
+{
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(base + "/work", { waitUntil: "networkidle" });
+  await page.waitForTimeout(2500);
+  // Pixel inside the pin, off its number: bright when highlighted.
+  const pinFill = (lat, lon) =>
+    page.evaluate(
+      ([lat, lon]) => {
+        const cv = document.querySelector(".geo-map canvas");
+        const c = window.__geo.getCamera();
+        const w = cv.clientWidth, h = cv.clientHeight;
+        const ky = (c.zoom * Math.max(w, h)) / 360, kx = ky * Math.cos((c.lat * Math.PI) / 180);
+        const x = c.ax * w + (lon - c.lon) * kx, y = c.ay * h - (lat - c.lat) * ky;
+        const s = cv.width / w;
+        const d = cv.getContext("2d").getImageData(Math.round((x + 7) * s), Math.round((y - 4) * s), 1, 1).data;
+        return { sum: d[0] + d[1] + d[2], x: Math.round(x), y: Math.round(y) };
+      },
+      [lat, lon],
+    );
+  const one = [11.1829, -60.803]; // project 01, Buccoo
+  const before = await pinFill(...one);
+  ok("pin 01 drawn, not highlighted", before.sum > 0 && before.sum < 200, JSON.stringify(before));
+  await page.locator("main ul li").filter({ has: page.getByRole("heading", { level: 2, name: /Project one/ }) }).hover();
+  await page.waitForTimeout(700);
+  const hi = await pinFill(...one);
+  ok("row hover highlights its pin", hi.sum > 500, JSON.stringify(hi));
+  await page.screenshot({ path: `${out}/work-pin-hover-1440.png` });
+  await page.mouse.move(700, 120);
+  await page.waitForTimeout(700);
+  ok("leaving the row clears the highlight", (await pinFill(...one)).sum < 200);
+  // Experiences: listed, square pins, open pans
+  ok("experience section", (await page.getByRole("heading", { level: 2, name: "Experience" }).count()) === 1);
+  await page.locator("details summary").first().click();
+  ok("experience expands", await page.locator("details").first().evaluate((d) => d.open));
+  // Case study: its own pin highlighted at the margin anchor, no world crosshair
+  await page.goto(base + "/work/placeholder-project-one", { waitUntil: "networkidle" });
+  await page.waitForTimeout(2500);
+  const t = await page.evaluate(() => window.__geo.getTarget());
+  ok("case study camera on its pin", Math.abs(t.lat - one[0]) < 1e-6 && Math.abs(t.lon - one[1]) < 1e-6, `${t.lat},${t.lon} zoom ${Math.round(t.zoom)}`);
+  ok("case study pin highlighted", (await pinFill(...one)).sum > 400);
+  await page.screenshot({ path: `${out}/case-study-pin-1440.png` });
+  await page.close();
+}
+
 ok("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log(results.join("\n"));
