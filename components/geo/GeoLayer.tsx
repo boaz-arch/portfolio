@@ -5,7 +5,8 @@ import { useEffect, useRef } from "react";
 import { geoGraticule, geoOrthographic, geoPath, geoProjection, geoDistance, type GeoProjection } from "d3-geo";
 import { CITIES } from "@/lib/geo/cities";
 import { site } from "@/content/site";
-import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wrapLon, type GeoEvent } from "@/lib/geo/camera";
+import { getCamera, getIdle, getTarget, setCamera, flyTo, setIdle, subscribe, wrapLon, isFlying, type GeoEvent } from "@/lib/geo/camera";
+import { cityAlpha, isWorkPath, loadCity, stripEl, type CityData } from "@/lib/geo/city";
 import { targetForPath } from "@/lib/geo/targets";
 import { useGlobePaused } from "@/lib/geo/globe-pause";
 import { recordFrame, setGeoData } from "@/lib/geo/stats";
@@ -42,6 +43,13 @@ type Colors = {
   globeFill: string;
   /** The active place on the globe: text color (no section accents). */
   text: string;
+  /** Work city map (DESIGN.md: Work city map → City layer). */
+  water: string;
+  park: string;
+  road: string;
+  /** Land fill: the map ground on Home and during travel, the page bg on section pages. */
+  ground: string;
+  bg: string;
 };
 
 const DATA_URL = "/geo/world.json";
@@ -55,6 +63,8 @@ export function GeoLayer() {
   const globeRef = useRef<HTMLCanvasElement>(null);
   const mapWrap = useRef<HTMLDivElement>(null);
   const data = useRef<GeoData | null>(null);
+  const city = useRef<CityData | null>(null);
+  const redraw = useRef<() => void>(() => {});
   const colors = useRef<Colors | null>(null);
   const first = useRef(true);
   const paused = useGlobePaused();
@@ -66,14 +76,29 @@ export function GeoLayer() {
   }, [isHome]);
 
   // Fly with every navigation; the first page puts the camera in place.
+  // /work: full strength; below lg the map moves into the strip first, so the dive lands inside it.
   useEffect(() => {
+    const html = document.documentElement;
+    const work = isWorkPath(pathname);
+    if (pathname === "/work") html.dataset.geoWork = "";
+    else delete html.dataset.geoWork;
+    const unstrip = applyStrip(pathname === "/work");
+    if (work)
+      void loadCity().then((c) => {
+        if (!c) return;
+        city.current = c;
+        redraw.current();
+      });
     const t = targetForPath(pathname);
+    if (process.env.NODE_ENV !== "production")
+      ((window as unknown as { __geo?: { log: unknown[] } }).__geo?.log ?? []).push({ pathname, strip: "geoStrip" in html.dataset, travel: html.dataset.travel ?? null, t });
     if (first.current) {
       first.current = false;
       setCamera(t);
     } else {
       flyTo(t);
     }
+    return unstrip;
   }, [pathname]);
 
   // The idle globe turn: Home only, not paused (WCAG 2.2.2), not under reduced motion.
@@ -106,6 +131,11 @@ export function GeoLayer() {
             globeLine: "CanvasText",
             globeFill: "Canvas",
             text: "CanvasText",
+            water: "Canvas",
+            park: "Canvas",
+            road: "CanvasText",
+            ground: "Canvas",
+            bg: "Canvas",
           }
         : {
             line: v("--c-map-line"),
@@ -120,6 +150,11 @@ export function GeoLayer() {
             mark: v("--c-text-secondary"),
             strong: v("--c-border-strong"),
             text: v("--c-text"),
+            water: v("--c-map-water"),
+            park: v("--c-map-park"),
+            road: v("--c-map-road"),
+            ground: v("--c-map-bg"),
+            bg: v("--c-bg"),
           };
     };
 
@@ -138,11 +173,15 @@ export function GeoLayer() {
     const draw = () => {
       const t0 = performance.now();
       if (!colors.current) readColors();
-      drawMap(map, size(map), data.current, colors.current!);
+      drawMap(map, size(map), data.current, colors.current!, isWorkPath(location.pathname) ? city.current : null);
       drawGlobe(globe, size(globe), data.current, colors.current!);
       recordFrame(performance.now() - t0);
     };
 
+    redraw.current = draw;
+    // Dev only: lets the check scripts read the camera (scripts/check-city.mjs). Not in production builds.
+    if (process.env.NODE_ENV !== "production")
+      (window as unknown as { __geo: unknown }).__geo = { getCamera, getTarget, isFlying, log: [] as unknown[] };
     const onEvent = (e: GeoEvent) => {
       if (e.type === "jump") fadeShift(mapWrap.current, globe, e.dx, e.dy, draw);
       else draw();
@@ -161,6 +200,8 @@ export function GeoLayer() {
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(resizeRaf);
       resizeRaf = requestAnimationFrame(() => {
+        // The canvas changing size mid-flight (e.g. moving into the /work strip) must not cancel the dive.
+        if (isFlying()) return draw();
         const t = targetForPath(location.pathname);
         const cur = getTarget();
         // Keep a Home hover preview where it is; only the anchor changes.
@@ -215,6 +256,54 @@ export function GeoLayer() {
       <canvas ref={globeRef} className="geo-globe" />
     </div>
   );
+}
+
+/**
+ * Strip mode (/work below lg): the map wrapper takes the strip's box and
+ * follows it on scroll with a transform (no redraw). Returns a cleanup.
+ */
+function applyStrip(on: boolean): () => void {
+  const html = document.documentElement;
+  const off = () => {
+    delete html.dataset.geoStrip;
+    for (const v of ["--strip-top", "--strip-h", "--strip-y"]) html.style.removeProperty(v);
+  };
+  if (!on) {
+    off();
+    return () => {};
+  }
+  let raf = 0;
+  const place = () => {
+    const strip = stripEl();
+    if (!strip) {
+      off();
+      return;
+    }
+    const r = strip.getBoundingClientRect();
+    html.dataset.geoStrip = "";
+    html.style.setProperty("--strip-top", `${Math.round(r.top + window.scrollY)}px`);
+    html.style.setProperty("--strip-h", `${Math.round(r.height)}px`);
+    html.style.setProperty("--strip-y", `${-Math.round(window.scrollY)}px`);
+  };
+  const onScroll = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => html.style.setProperty("--strip-y", `${-Math.round(window.scrollY)}px`));
+  };
+  const onResize = () => {
+    const was = "geoStrip" in html.dataset;
+    place();
+    // Crossing lg changes the map area: re-frame.
+    if (was !== "geoStrip" in html.dataset) setCamera(targetForPath(location.pathname));
+  };
+  place();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onResize);
+  return () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onResize);
+    off();
+  };
 }
 
 /** Reduced motion: fade the map out, move it, fade it back in with a 12px shift in the direction of travel. */
@@ -273,7 +362,13 @@ function grey(t: number) {
   return `rgb(${v(0x16, 0x3c)} ${v(0x17, 0x3c)} ${v(0x18, 0x3c)})`;
 }
 
-function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: number; dpr: number }, data: GeoData | null, col: Colors) {
+function drawMap(
+  canvas: HTMLCanvasElement,
+  { w, h, dpr }: { w: number; h: number; dpr: number },
+  data: GeoData | null,
+  col: Colors,
+  city: CityData | null,
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -285,6 +380,9 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
   const path = geoPath(projection, ctx);
   const home = document.documentElement.dataset.geo === "home" || !!document.documentElement.dataset.travel;
   const light = document.documentElement.dataset.theme === "light";
+  // City layer in, world grid / labels / coast out (DESIGN.md: Work city map → City layer).
+  const ca = city ? cityAlpha(cam.zoom) : 0;
+  const world = 1 - ca;
 
   // Graticule: the finest step whose meridians stay ≥ 64px apart (5° at the resting zoom).
   const step = GRATICULE_STEPS.find((s) => s * kx >= MIN_LABEL_GAP) ?? 30;
@@ -297,6 +395,7 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
 
   ctx.lineWidth = 1;
   ctx.strokeStyle = col.grid;
+  ctx.globalAlpha = world;
   ctx.beginPath();
   const meridians: number[] = [];
   if (lonMax - lonMin < 360) {
@@ -326,9 +425,13 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
     path(multi(data.lakes));
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
+
+  if (city && ca > 0) drawCity(ctx, projection, path, city, col, ca, home ? col.ground : col.bg);
 
   // Degree labels (Home): meridians along the top, parallels at the right edge.
-  if (home) {
+  if (home && world > 0) {
+    ctx.globalAlpha = world;
     const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-atkinson-mono").trim();
     ctx.font = `500 10px ${mono || "ui-monospace"}, ui-monospace, monospace`;
     if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.8px";
@@ -347,9 +450,11 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
       if (y < 32 || y > h - 8) continue;
       ctx.fillText(fmtLat(lat), w - 10, Math.round(y) - 4);
     }
+    ctx.globalAlpha = 1;
   }
 
-  // Places: decorative city dots, then each section's place.
+  // Places: decorative city dots, then each section's place (world scale only).
+  ctx.globalAlpha = world;
   for (const [lon, lat, b] of CITIES) {
     const p = projection([lon, lat]);
     if (!p) continue;
@@ -363,8 +468,10 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
     ctx.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 2, 2);
   }
 
-  // Crosshair at the target: dot, ring, and four arms outside the ring.
-  const tp = projection([target.lon, target.lat]);
+  ctx.globalAlpha = 1;
+
+  // Crosshair at the target: dot, ring, and four arms outside the ring. At city zoom the pins replace it.
+  const tp = ca > 0.5 ? null : projection([target.lon, target.lat]);
   if (tp) {
     const [x, y] = [Math.round(tp[0]) + 0.5, Math.round(tp[1]) + 0.5];
     ctx.lineWidth = 1;
@@ -389,6 +496,83 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
     ctx.arc(x, y, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+/**
+ * The city layer: sea and land, inland water and parks (filled by projecting
+ * each vertex, nonzero rule; the bake normalised the winding), reef, coast,
+ * roads, place names. Never geoPath polygons (spherical winding).
+ */
+function drawCity(
+  ctx: CanvasRenderingContext2D,
+  projection: GeoProjection,
+  path: ReturnType<typeof geoPath>,
+  city: CityData,
+  col: Colors,
+  alpha: number,
+  ground: string,
+) {
+  const fill = (rings: number[][][], color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i++) {
+        const p = projection(ring[i] as [number, number]);
+        if (!p) continue;
+        if (i === 0) ctx.moveTo(p[0], p[1]);
+        else ctx.lineTo(p[0], p[1]);
+      }
+      ctx.closePath();
+    }
+    ctx.fill("nonzero");
+  };
+  const stroke = (lines: number[][][], color: string, width: number, a = 1) => {
+    ctx.globalAlpha = alpha * a;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    path(multi(lines));
+    ctx.stroke();
+  };
+  const [W, S, E, N] = city.sea;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  fill([[[W, S], [E, S], [E, N], [W, N], [W, S]]], col.water);
+  fill(city.land, ground);
+  fill(city.park, col.park);
+  fill(city.water, col.water);
+  ctx.setLineDash([3, 3]);
+  stroke(city.reef, col.line, 1);
+  ctx.setLineDash([]);
+  stroke(city.minor, col.road, 1, 0.5);
+  stroke(city.main, col.road, 1);
+  stroke(city.major, col.road, 1.5);
+  stroke(city.coast, col.line, 1);
+
+  // Place names: mono 10px, tracking 0.08em, uppercase (DESIGN.md: Place names).
+  const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-atkinson-mono").trim();
+  ctx.font = `500 10px ${mono || "ui-monospace"}, ui-monospace, monospace`;
+  if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.8px";
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = col.label;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  // The city's own name first; then each name only where it overlaps none already placed (4px apart).
+  const placed: [number, number, number, number][] = [];
+  const order = [...city.labels].sort((a, b) => Number(b[0] === site.workCity.name) - Number(a[0] === site.workCity.name));
+  for (const [name, lon, lat] of order) {
+    const p = projection([lon, lat]);
+    if (!p) continue;
+    const text = name.toUpperCase();
+    const half = ctx.measureText(text).width / 2 + 4;
+    const box: [number, number, number, number] = [p[0] - half, p[1] - 9, p[0] + half, p[1] + 9];
+    if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+    placed.push(box);
+    ctx.fillText(text, Math.round(p[0]), Math.round(p[1]));
+  }
+  ctx.restore();
 }
 
 const graticule30 = geoGraticule().step([30, 30])();

@@ -140,7 +140,12 @@ export type Project = StatusFields & {
   stackLevels: StackLevel[];
   primaryLevel?: StackLevel;
   caseStudy?: CaseStudy;
+  /** Its pin on the Work city map (a neighbourhood or landmark inside workCity.bbox). */
+  cityLocation?: CityLocation;
 };
+
+/** A place on the Work city map (BRIEF.md: Work as a city map → Places). */
+export type CityLocation = { name: string; lat: number; lon: number };
 
 
 export const site = {
@@ -208,6 +213,7 @@ export const site = {
   projects: [
     {
       slug: "placeholder-project-one",
+      cityLocation: { name: "Buccoo", lat: 11.1829, lon: -60.803 }, // [PLACEHOLDER place]
       status: "shipped",
       shippedAt: "2026-10-01",
       title: "Placeholder: Project one",
@@ -355,6 +361,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-two",
+      cityLocation: { name: "Bon Accord", lat: 11.155, lon: -60.8245 }, // [PLACEHOLDER place]
       status: "shipped",
       shippedAt: "2026-06-15",
       title: "Placeholder: Project two",
@@ -371,6 +378,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-three",
+      cityLocation: { name: "Mount Irvine", lat: 11.1863, lon: -60.794 }, // [PLACEHOLDER place]
       status: "shipped",
       shippedAt: "2026-03-20",
       title: "Placeholder: Project three",
@@ -400,6 +408,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-four",
+      cityLocation: { name: "Crown Point", lat: 11.1589, lon: -60.8346 }, // [PLACEHOLDER place]
       status: "in-progress",
       progress: { current: 3, total: 4, unit: "week" },
       startedAt: "2026-11-16",
@@ -440,6 +449,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     },
     {
       slug: "placeholder-project-five",
+      cityLocation: { name: "Canaan", lat: 11.1587, lon: -60.8103 }, // [PLACEHOLDER place]
       status: "planned",
       title: "Placeholder: Project five",
       summary: "Placeholder: one line on a security assessment.",

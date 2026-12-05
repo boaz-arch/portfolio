@@ -97,6 +97,20 @@ export default function AccessibilityPage() {
             </table>
           </Block>
 
+          <Block id="credits" title="Map data and credits">
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                Work city map: map data{" "}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+                  © OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                , available under the Open Database License.
+              </li>
+              <li>World map and globe: coastlines from Natural Earth (public domain), via the world-atlas package.</li>
+              <li>Lakes: Natural Earth 10m lakes (public domain).</li>
+            </ul>
+          </Block>
+
           <Block id="coordinator" title="Accessibility coordinator">
             <dl className="space-y-3">
               <div>

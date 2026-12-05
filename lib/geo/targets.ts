@@ -1,5 +1,6 @@
 import { site, type Location } from "@/content/site";
-import { locationFor, themeFor } from "@/lib/routes";
+import { locationFor, projectBySlug, themeFor } from "@/lib/routes";
+import { PIN_ZOOM, cityZoom } from "@/lib/geo/city";
 import type { Target } from "@/lib/geo/camera";
 
 /**
@@ -46,8 +47,23 @@ export function previewTarget(loc: Location, anchor: { ax: number; ay: number } 
   };
 }
 
+/** The centre of the strip (strip mode) or the margin anchor. */
+function workAnchor() {
+  return typeof document !== "undefined" && "geoStrip" in document.documentElement.dataset ? { ax: 0.5, ay: 0.5 } : marginAnchor();
+}
+
 export function targetForPath(path: string): Target {
   if (path === "/") return restTarget();
+  // Work city map (DESIGN.md: Work city map → Camera): street level, then a project's pin.
+  if (typeof window !== "undefined" && (path === "/work" || path.startsWith("/work/"))) {
+    const c = site.workCity;
+    const label = `${c.name}, ${c.region}`;
+    const project = path === "/work" ? null : projectBySlug(path.slice("/work/".length));
+    const pin = project?.cityLocation;
+    if (pin)
+      return { lon: pin.lon, lat: pin.lat, zoom: cityZoom("case") * PIN_ZOOM, ...marginAnchor(), label: `${pin.name}, ${c.name}`, highlight: "work", theme: themeFor(path) };
+    return { lon: c.lon, lat: c.lat, zoom: cityZoom("work"), ...workAnchor(), label, highlight: "work", theme: themeFor(path) };
+  }
   const loc = locationFor(path);
   if (!loc) return { ...restTarget(), ...marginAnchor() };
   return {

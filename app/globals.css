@@ -30,6 +30,9 @@
   --c-backdrop: rgb(15 20 27 / 0.6);
   --c-globe-line: #334050;
   --c-map-bg: #07080a;
+  --c-map-water: #0b1014;
+  --c-map-park: #0c110e;
+  --c-map-road: #1f262c;
   --c-map-line: #263137;
   --c-map-grid: #15171a;
   --c-map-label: #767c85;
@@ -61,6 +64,9 @@
   --c-backdrop: rgb(244 246 248 / 0.6);
   --c-globe-line: #c3cbd5;
   --c-map-bg: #f4f6f8;
+  --c-map-water: #e6edf2;
+  --c-map-park: #e9efe8;
+  --c-map-road: #cfd6dd;
   --c-map-line: #c3cbd5;
   --c-map-grid: #e3e7ec;
   --c-map-label: #545e6d;
@@ -471,6 +477,21 @@ html[data-geo="section"] .geo-map { opacity: 0.55; }
 html[data-geo="section"] .geo-globe { width: 72px; height: 72px; right: 16px; bottom: 16px; top: auto; }
 @media (max-width: 767.98px) {
   html[data-geo="section"] .geo-globe { width: 56px; height: 56px; top: calc(var(--header-h) + 12px); bottom: auto; }
+}
+/* /work: the city map at full strength in columns 9–12 (the mask above keeps the list clean). */
+html[data-geo-work] .geo-map { opacity: 1; }
+/* /work below lg: the map is drawn into the strip at the top of the page and scrolls away with it
+   (DESIGN.md: Work city map → Map placement). --strip-top / --strip-h / --strip-y are set by the geo layer. */
+html[data-geo-strip]:not([data-travel]) .geo-map {
+  inset: auto;
+  top: var(--strip-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--strip-h, 200px);
+  opacity: 1;
+  mask-image: none;
+  transform: translateY(var(--strip-y, 0px));
+  transition: none;
 }
 /* The page sits above the map. */
 .page-shell { position: relative; z-index: 1; }
