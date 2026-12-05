@@ -953,3 +953,10 @@ html:not(.js) .redaction-bar { display: none; }
 /* Mission tracker: bottom left, above the Inspect legend; on Home it sits above the tools row. */
 .mission-tracker { bottom: calc(var(--legend-h, 0px) + 16px); }
 .mission-tracker-home { bottom: calc(var(--legend-h, 0px) + 88px); }
+
+/* About: How I work fills step by step (DESIGN.md: The workbench). State, not motion; filled without JavaScript. */
+.how-step-square, .how-step-rule { transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
+.how-step[data-reached] .how-step-square,
+html:not(.js) .how-step .how-step-square { background: var(--accent); color: var(--accent); }
+.how-step[data-reached] .how-step-rule,
+html:not(.js) .how-step .how-step-rule { background: var(--accent); }

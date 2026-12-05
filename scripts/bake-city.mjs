@@ -364,6 +364,8 @@ out geom;`;
 
   const labels = els
     .filter((e) => e.type === "node" && (e.tags?.["name:en"] || e.tags?.name))
+    // Right-to-left names without an English form are left out: the canvas draws letter-spaced RTL text reversed.
+    .filter((e) => e.tags["name:en"] || !/[֐-ࣿ]/.test(e.tags.name))
     .sort((a, b) => (RANK[a.tags.place] ?? 9) - (RANK[b.tags.place] ?? 9))
     .map((e) => [e.tags["name:en"] || e.tags.name, Math.round(e.lon * SCALE) / SCALE, Math.round(e.lat * SCALE) / SCALE]);
 

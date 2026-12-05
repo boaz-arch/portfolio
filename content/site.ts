@@ -147,6 +147,36 @@ export type Project = StatusFields & {
 /** A place on the Work city map (BRIEF.md: Work as a city map → Places). */
 export type CityLocation = { name: string; lat: number; lon: number };
 
+/** About: one milestone in "git log of me" (BRIEF.md: About). Hashes and dates are labels, not real commits. */
+export type AboutCommit = {
+  hash: string;
+  date: string;
+  message: string;
+  story: string;
+  /** Path under /public, or "placeholder" for a marked placeholder frame. */
+  photo?: string;
+  alt?: string;
+  added: string[];
+  /** 0 = main line, 1 = a side branch (drawn on the rail). */
+  lane?: 0 | 1;
+  /** A merge commit: its side branch joins the main line here; the message says so in text. */
+  merge?: boolean;
+};
+
+/** Hobbies (BRIEF.md: Hobbies). */
+export type Achievement = {
+  id: string;
+  title: string;
+  date: string;
+  description: string;
+  photo?: string;
+  alt?: string;
+  link?: { label: string; href: string };
+  stats?: { label: string; value: string }[];
+  location?: { name: string; lat: number; lon: number };
+};
+export type Hobby = { id: string; name: string; description: string; since?: string; achievements: Achievement[] };
+
 /** Work experience (BRIEF.md: Systems → content model). No case study page; it expands in place on /work. */
 export type Experience = {
   id: string;
@@ -811,7 +841,74 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     ],
     photoAlt: "Placeholder: Portrait of Boaz King",
     lookingFor: "Placeholder: the roles or projects you are looking for, and where you are based.",
+    /** HEAD: what I'm doing now. */
+    now: "Placeholder: what you are working on right now, in one or two sentences.",
+    openTo: ["Placeholder: Full-time roles in product design and engineering", "Placeholder: Freelance projects", "Placeholder: Collaborations on security tooling"],
   },
+
+  /** "git log of me", newest first (BRIEF.md: About). [PLACEHOLDER] until real milestones are added. */
+  aboutLog: [
+    {
+      hash: "e41b7d0",
+      date: "2026-09",
+      message: "Merge: security into development",
+      story: "Placeholder: how the security branch came back into everyday engineering work, and what changed in how you build.",
+      added: ["Threat modelling", "Secure code review"],
+      merge: true,
+    },
+    {
+      hash: "9c02f6a",
+      date: "2026-05",
+      message: "[PLACEHOLDER] First CTF finished in the top 10%",
+      story: "Placeholder: the challenge, what you learned from losing at it first, and what finally worked.",
+      added: ["Burp Suite", "Linux privilege escalation"],
+      lane: 1,
+    },
+    {
+      hash: "5d8e310",
+      date: "2026-01",
+      message: "[PLACEHOLDER] Started on offensive security",
+      story: "Placeholder: why you started, and the first thing you broke on purpose.",
+      added: ["Nmap", "Wireshark"],
+      lane: 1,
+    },
+    {
+      hash: "a3f9c21",
+      date: "2025-06",
+      message: "[PLACEHOLDER] First homelab: old laptop running Ubuntu Server",
+      story: "Placeholder: what the homelab ran, what broke, and what it taught you about the machines under your code.",
+      photo: "placeholder",
+      alt: "Placeholder: the homelab laptop on a shelf",
+      added: ["Linux", "Docker", "Networking"],
+    },
+    {
+      hash: "7b4d2e8",
+      date: "2024-03",
+      message: "Merge: design into development",
+      story: "Placeholder: the moment design and code became one job for you.",
+      added: ["React", "TypeScript"],
+      merge: true,
+    },
+    {
+      hash: "c18f9a4",
+      date: "2023-08",
+      message: "[PLACEHOLDER] Shipped a first web app",
+      story: "Placeholder: what it was, who used it, and what you would do differently.",
+      added: ["JavaScript", "Git"],
+      lane: 1,
+    },
+    {
+      hash: "0f3a6b9",
+      date: "2021-10",
+      message: "[PLACEHOLDER] First design job",
+      story: "Placeholder: the role, the team, and the first product you designed end to end.",
+      added: ["Figma", "User research"],
+    },
+  ] satisfies AboutCommit[] as AboutCommit[],
+
+  /** Diff: then ↔ now. [PLACEHOLDER] */
+  skillsThen: ["Figma", "User research", "Prototyping", "HTML and CSS", "Photoshop"],
+  skillsNow: ["Figma", "User research", "Prototyping", "HTML and CSS", "TypeScript", "React", "Next.js", "Linux", "Docker", "Threat modelling", "Burp Suite"],
 
   contact: {
     email: "boaz@example.com", // Placeholder: real email
