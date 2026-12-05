@@ -194,6 +194,116 @@ const water = (page) =>
   await page.close();
 }
 
+// 1024: the narrowest split panel; nothing in it overflows (DESIGN.md: Section city maps → Layout)
+{
+  const page = await newPage({ viewport: { width: 1024, height: 768 } });
+  for (const path of ["/work", "/security", "/systems", "/about"]) {
+    await page.goto(base + path, { waitUntil: "load" });
+    await page.waitForTimeout(1800);
+    const g = await page.evaluate(() => {
+      const panel = document.querySelector(".page-panel");
+      const pr = panel.getBoundingClientRect();
+      const over = [...panel.querySelectorAll("*")]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          if (!r.width || s.position === "fixed") return false;
+          const scrolls = /(auto|scroll)/.test(s.overflowX);
+          return r.right > pr.right + 1 || (!scrolls && el.scrollWidth > el.clientWidth + 1 && s.overflowX !== "hidden" && el.clientWidth > 0 && s.display !== "inline");
+        })
+        .slice(0, 3)
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]}`);
+      return {
+        panel: Math.round(pr.right),
+        map: Math.round(document.querySelector(".geo-map").getBoundingClientRect().left),
+        scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        over,
+      };
+    });
+    ok(`1024 ${path}: split, nothing overflows`, Math.abs(g.panel - g.map) <= 1 && g.scroll === 0 && !g.over.length, JSON.stringify(g));
+    await page.screenshot({ path: `${out}/${path.slice(1)}-1024.png` });
+  }
+  await page.close();
+}
+
+// Light theme: sea and land apart, streets and labels visible
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => localStorage.setItem("theme", "light"));
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const path of ["/work", "/contact", "/about"]) {
+    await page.goto(base + path, { waitUntil: "load" });
+    await page.waitForTimeout(2200);
+    const c = await page.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      const hex = (v) => cs.getPropertyValue(v).trim();
+      const cv = document.querySelector(".geo-map canvas");
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+      const counts = new Map();
+      for (let p = 0; p < d.length; p += 16) {
+        const k = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+      const n = (h) => counts.get(parseInt(h.slice(1), 16)) ?? 0;
+      return { theme: document.documentElement.dataset.theme, water: n(hex("--c-map-water")), distinct: counts.size };
+    });
+    const sea = path !== "/about";
+    ok(`light ${path}: ${sea ? "sea drawn, " : ""}streets drawn`, c.theme === "light" && (!sea || c.water > 1000) && c.distinct > 20, JSON.stringify(c));
+    await page.screenshot({ path: `${out}/${path.slice(1)}-light-1440.png` });
+  }
+  await ctx.close();
+}
+
+// Reduced motion: section → section is an instant swap, no pull-out
+{
+  const page = await newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  await page.goto(base + "/about", { waitUntil: "load" });
+  await page.waitForTimeout(1500);
+  const zs = [];
+  await page.exposeFunction("__recR", (z) => zs.push(z));
+  const z0 = await page.evaluate(() => window.__geo.getCamera().zoom);
+  await page.evaluate(() => {
+    let n = 0;
+    const f = () => {
+      window.__recR(window.__geo.getCamera().zoom);
+      if (++n < 90) requestAnimationFrame(f);
+    };
+    f();
+  });
+  await page.locator("header nav").getByRole("link", { name: "Systems" }).click();
+  await page.waitForTimeout(2000);
+  const z1 = await page.evaluate(() => window.__geo.getCamera().zoom);
+  const between = zs.filter((z) => Math.abs(z - z0) > 1e-6 && Math.abs(z - z1) > 1e-6);
+  ok("reduced motion: instant swap", between.length === 0 && Math.min(...zs) >= Math.min(z0, z1) - 1e-6, `${between.length} in-between frames`);
+  await page.close();
+}
+
+// 375: the Systems depth bar never sits on the strip
+{
+  const page = await newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await page.goto(base + "/systems/host", { waitUntil: "load" });
+  await page.waitForTimeout(1500);
+  const bar = page.getByText("Level 4 of 6 · Host");
+  const clash = async () => {
+    const b = await bar.boundingBox();
+    const m = await page.evaluate(() => {
+      const r = document.querySelector(".geo-map").getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom };
+    });
+    return b && b.y < m.bottom - 1 && b.y + b.height > m.top + 1 ? `bar ${Math.round(b.y)}–${Math.round(b.y + b.height)}, strip ${Math.round(m.top)}–${Math.round(m.bottom)}` : "";
+  };
+  const atTop = await clash();
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(600);
+  const scrolled = await clash();
+  ok("375 systems: depth bar clear of the strip", !atTop && !scrolled, atTop || scrolled);
+  const globe = await page.evaluate(() => Math.round(document.querySelector(".geo-globe").getBoundingClientRect().bottom));
+  ok("375 systems: the globe scrolls away with the strip", globe <= 64, `globe bottom ${globe}`);
+  await page.screenshot({ path: `${out}/systems-host-375.png` });
+  await page.close();
+}
+
 ok("no console errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log(results.join("\n"));

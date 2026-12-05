@@ -508,6 +508,13 @@ html[data-geo="section"] .geo-globe { width: 72px; height: 72px; right: 16px; bo
     mask-image: none;
     transform: translateY(var(--strip-y, 0px));
     transition: none;
+  }  /* The globe sits in the strip's corner and scrolls away with it. */
+  html[data-strip]:not([data-travel]) .geo-globe {
+    top: calc(var(--header-h) + 12px);
+    bottom: auto;
+    width: 56px;
+    height: 56px;
+    transform: translateY(var(--strip-y, 0px));
   }
 }
 /* The page frame (components/layout/PageFrame.tsx). The frame is the size container for the panel maths. */

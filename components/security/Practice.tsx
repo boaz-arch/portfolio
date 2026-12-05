@@ -4,7 +4,7 @@ import { CheckIcon, HalfCircleIcon } from "@/components/icons";
 /** Practice platforms (DESIGN.md: Practice). */
 export function Practice() {
   return (
-    <ul className="grid gap-4 md:grid-cols-3" data-inspect="Practice" data-source="components/security/Practice.tsx">
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-4" data-inspect="Practice" data-source="components/security/Practice.tsx">
       {site.practice.map((p) => (
         <li key={p.platform} className="rounded-md border border-border p-5">
           <h3 className="text-subtitle text-text">{p.platform}</h3>
