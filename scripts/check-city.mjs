@@ -1,4 +1,5 @@
-// Work city map: city layer, camera, strip, pins and list link, case studies (DESIGN.md: Work city map).
+// Section city maps: every section's city, layouts, strip, travel; Work pins, list link, case studies
+// (DESIGN.md: Section city maps, Work city map).
 // node scripts/check-city.mjs <outDir>
 import { chromium } from "@playwright/test";
 const base = process.env.BASE_URL ?? "http://localhost:3000";
@@ -120,6 +121,76 @@ const water = (page) =>
   ok("case study camera on its pin", Math.abs(t.lat - one[0]) < 1e-6 && Math.abs(t.lon - one[1]) < 1e-6, `${t.lat},${t.lon} zoom ${Math.round(t.zoom)}`);
   ok("case study pin highlighted", (await pinFill(...one)).sum > 400);
   await page.screenshot({ path: `${out}/case-study-pin-1440.png` });
+  await page.close();
+}
+
+// Every section: its own city, the right layout, attribution (DESIGN.md: Section city maps)
+{
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
+  const fetched = () => page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("/geo/cities/")).map((r) => r.name.split("/").pop()));
+  for (const [path, id, kind] of [
+    ["/security", "security", "split"],
+    ["/systems", "systems", "split"],
+    ["/about", "about", "split"],
+    ["/systems/host", "systems", "full"],
+    ["/accessibility", null, "world"],
+  ]) {
+    await page.goto(base + path, { waitUntil: "load" });
+    await page.waitForTimeout(2000);
+    const files = await fetched();
+    const layout = await page.evaluate(() => document.documentElement.dataset.layout);
+    ok(`${path}: layout ${kind}`, layout === kind, layout);
+    ok(`${path}: loads ${id ?? "no city"} only`, id ? files.length === 1 && files[0] === `${id}.json` : files.length === 0, files.join(","));
+    if (kind === "split") {
+      const g = await page.evaluate(() => ({
+        panel: Math.round(document.querySelector(".page-panel").getBoundingClientRect().right),
+        map: Math.round(document.querySelector(".geo-map").getBoundingClientRect().left),
+        scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }));
+      ok(`${path}: split, no sideways scroll`, Math.abs(g.panel - g.map) <= 1 && g.scroll === 0, JSON.stringify(g));
+    }
+    if (id) ok(`${path}: attribution`, (await page.getByRole("link", { name: /OpenStreetMap contributors/ }).count()) === 1);
+    await page.screenshot({ path: `${out}/${path.slice(1).replace("/", "-")}-1440.png` });
+  }
+  // Travel: Jerusalem → Eilat pulls out to the region, not the world; Eilat → Toronto shows the world.
+  await page.goto(base + "/about", { waitUntil: "load" });
+  await page.waitForTimeout(2000);
+  // Recorded on the test side: /hobbies is not built yet, so its 404 page loads in full.
+  let zs = [];
+  await page.exposeFunction("__rec", (z) => zs.push(z));
+  const trip = async (name) => {
+    zs = [];
+    await page.evaluate(() => {
+      let n = 0;
+      const f = () => {
+        window.__rec(window.__geo.getCamera().zoom);
+        if (++n < 120) requestAnimationFrame(f);
+      };
+      f();
+    });
+    await page.locator("header nav").getByRole("link", { name }).click();
+    await page.waitForTimeout(2600);
+    return Math.min(...zs);
+  };
+  const regional = await trip("Hobbies");
+  ok("Jerusalem → Eilat: regional pull-out", regional > 40 && regional < 200, regional.toFixed(1));
+  const far = await trip("Systems");
+  ok("Eilat → Toronto: world pull-out", far < 6, far.toFixed(2));
+  await page.close();
+}
+
+// Mobile: strip on another section
+{
+  const page = await newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await page.goto(base + "/security", { waitUntil: "load" });
+  await page.waitForTimeout(2000);
+  const g = await page.evaluate(() => ({
+    strip: "strip" in document.documentElement.dataset,
+    h: Math.round(document.querySelector(".geo-map").getBoundingClientRect().height),
+    scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }));
+  ok("375 /security: strip 30svh, no sideways scroll", g.strip && Math.abs(g.h - Math.round(812 * 0.3)) <= 2 && g.scroll === 0, JSON.stringify(g));
+  await page.screenshot({ path: `${out}/security-375.png` });
   await page.close();
 }
 

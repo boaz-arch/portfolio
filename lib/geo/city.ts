@@ -54,6 +54,12 @@ export function onCityLoaded(fn: () => void) {
   };
 }
 
+/** Start loading a path's city (nav hover/focus, Home preview, travel). No-op on Home and world pages. */
+export function prefetchCity(path: string): Promise<CityData | null> {
+  const loc = cityFor(path);
+  return loc ? loadCity(loc.id) : Promise.resolve(null);
+}
+
 export const isWorkPath = (path: string) => path === "/work" || path.startsWith("/work/");
 
 /** px per degree of latitude that fits a bbox into 90% of an area. */

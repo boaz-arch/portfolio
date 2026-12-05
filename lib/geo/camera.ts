@@ -48,6 +48,12 @@ export type FlyOptions = {
   duration?: number;
   /** Minimum pull-out at mid-flight (0 = none); long journeys pull out more anyway. */
   minPullOut?: number;
+  /**
+   * Section → section: fit the pull-out to the trip, so at mid-flight the view
+   * just holds both places (zoomMid ≈ 216 / distance°, never wider than the
+   * world). Jerusalem ↔ Eilat shows the region; far trips show the world.
+   */
+  fit?: boolean;
 };
 
 export type GeoEvent = { type: "frame" } | { type: "jump"; dx: number; dy: number };
@@ -147,13 +153,25 @@ export function flyTo(t: Target, opts: FlyOptions = {}): Promise<boolean> {
     start: performance.now(),
     duration: opts.duration ?? FLIGHT_MS,
     interp: geoInterpolate(a, b),
-    // Long journeys pull out (up to 4× wider at mid-flight); short hops barely.
-    k: Math.max(Math.min(Math.max(deg / 40, 0), 3), opts.minPullOut ?? 0),
+    k: pullOut(cam.zoom, t.zoom, deg, opts),
     idleFrom: idle,
     done,
   };
   start();
   return promise;
+}
+
+/**
+ * Zoom divisor at mid-flight: z = exp(lerp(log z0, log z1)) / (1 + k·sin(πe)).
+ * Fitted: k so that z at e = ½ is the zoom that holds both places. Otherwise
+ * long journeys pull out (up to 4× wider at mid-flight) and short hops barely.
+ */
+function pullOut(z0: number, z1: number, deg: number, opts: FlyOptions) {
+  if (opts.fit) {
+    const zMid = Math.max(216 / Math.max(deg, 1e-6), 1);
+    return Math.max(Math.sqrt(z0 * z1) / zMid - 1, opts.minPullOut ?? 0);
+  }
+  return Math.max(Math.min(Math.max(deg / 40, 0), 3), opts.minPullOut ?? 0);
 }
 
 /** The slow idle turn of the globe (Home only; off under reduced motion). */

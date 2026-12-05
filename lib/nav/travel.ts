@@ -1,5 +1,6 @@
 import { flyTo } from "@/lib/geo/camera";
 import { travelTarget } from "@/lib/geo/targets";
+import { prefetchCity } from "@/lib/geo/city";
 import { clean, locationFor, transitionTypes } from "@/lib/routes";
 
 /**
@@ -21,6 +22,8 @@ import { clean, locationFor, transitionTypes } from "@/lib/routes";
 export type Kind = "travel" | "zoom-in" | "home" | null;
 
 const FADE_MS = 200;
+/** Longest the dive waits at the end for the destination city's file. */
+const CITY_WAIT_MS = 800;
 let token = 0;
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -50,11 +53,15 @@ export async function travelBefore(from: string, to: string): Promise<boolean> {
   const html = document.documentElement;
   html.dataset.travel = kind;
 
+  // The destination city loads during the flight (usually already prefetched on hover/focus).
+  const city = prefetchCity(to);
   const flight = flyTo(travelTarget(to, kind), {
     duration: kind === "travel" ? 900 : 700,
-    minPullOut: kind === "travel" ? 1 : 0,
+    fit: kind === "travel",
   });
   await Promise.all([flight, wait(FADE_MS)]);
+  if (mine !== token) return false;
+  await Promise.race([city, wait(CITY_WAIT_MS)]);
   return mine === token;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { prefetchCity } from "@/lib/geo/city";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { site, type Location } from "@/content/site";
 import { TransitionLink } from "@/components/nav/TransitionLink";
@@ -44,6 +45,7 @@ export function HomeMenu() {
   function preview(loc: Location, delay = 0) {
     clearTimeout(timer.current);
     setIdleHold(true);
+    void prefetchCity(loc.route);
     // The flight starts in the layout effect below, once the card is laid out.
     const go = () => {
       setActive(loc.id);
