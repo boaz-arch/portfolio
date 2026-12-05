@@ -86,8 +86,8 @@ export function Header() {
                     aria-current={ariaCurrent(item.href)}
                     className={[
                       "inline-flex min-h-11 items-center px-3 text-label transition-colors duration-(--dur-fast) ease-out",
-                      "hover:text-text",
-                      active === item.href ? "text-text" : "text-text-secondary",
+                      // White, grey on hover and focus, like Home's menu (no accent colors).
+                      "text-text hover:text-text-muted focus-visible:text-text-muted",
                     ].join(" ")}
                   >
                     {item.label}

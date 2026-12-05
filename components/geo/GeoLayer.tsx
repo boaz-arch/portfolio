@@ -40,7 +40,8 @@ type Colors = {
   globeLine: string;
   /** Solid fill of the globe disk, so the map never shows through it. */
   globeFill: string;
-  accent: (theme: string) => string;
+  /** The active place on the globe: text color (no section accents). */
+  text: string;
 };
 
 const DATA_URL = "/geo/world.json";
@@ -104,7 +105,7 @@ export function GeoLayer() {
             crossArm: "CanvasText",
             globeLine: "CanvasText",
             globeFill: "Canvas",
-            accent: () => "CanvasText",
+            text: "CanvasText",
           }
         : {
             line: v("--c-map-line"),
@@ -118,7 +119,7 @@ export function GeoLayer() {
             globeFill: v("--c-map-bg"),
             mark: v("--c-text-secondary"),
             strong: v("--c-border-strong"),
-            accent: (theme) => v(`--acc-${theme}`) || v("--c-text-secondary"),
+            text: v("--c-text"),
           };
     };
 
@@ -379,7 +380,7 @@ function drawMap(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: numbe
       ctx.lineTo(x + dx * 26, y + dy * 26);
     }
     ctx.stroke();
-    ctx.strokeStyle = target.highlight ? col.accent(target.theme) : col.crossRing;
+    ctx.strokeStyle = target.highlight ? col.mark : col.crossRing; // no section accents on the map
     ctx.beginPath();
     ctx.arc(x, y, 13, 0, Math.PI * 2);
     ctx.stroke();
@@ -435,7 +436,7 @@ function drawGlobe(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: num
   path({ type: "Sphere" });
   ctx.stroke();
 
-  // A dot for every place on the visible side; the active one larger, in its accent.
+  // A dot for every place on the visible side; the active one larger, in white.
   for (const l of site.locations) {
     if (geoDistance([l.lon, l.lat], center) > Math.PI / 2 - 0.05) continue;
     const p = projection([l.lon, l.lat]);
@@ -449,7 +450,7 @@ function drawGlobe(canvas: HTMLCanvasElement, { w, h, dpr }: { w: number; h: num
   if (active && geoDistance([active.lon, active.lat], center) < Math.PI / 2) {
     const p = projection([active.lon, active.lat]);
     if (p) {
-      ctx.fillStyle = col.accent(target.theme);
+      ctx.fillStyle = col.text; // white, no section accents
       ctx.fillRect(Math.round(p[0]) - 3, Math.round(p[1]) - 3, 6, 6);
     }
   }

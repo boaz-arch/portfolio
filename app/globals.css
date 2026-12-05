@@ -498,7 +498,7 @@ html[data-geo="section"] .geo-globe { width: 72px; height: 72px; right: 16px; bo
   right: 12px;
   bottom: 6px;
   height: 2px;
-  background: var(--accent);
+  background: var(--c-text);
   pointer-events: none;
 }
 @media (forced-colors: active) {
