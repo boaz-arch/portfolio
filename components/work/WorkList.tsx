@@ -5,7 +5,6 @@ import { CheckIcon, disciplineIcon } from "@/components/icons";
 import { disciplines, type Discipline, type Project } from "@/content/site";
 import { disciplineLabel } from "@/components/ui/Tag";
 import { ProjectRow, type Lens } from "@/components/work/ProjectRow";
-import type { Theme } from "@/lib/routes";
 import { highlightPin, panBack, panToward, setDimmed } from "@/lib/geo/pins";
 import { useHotPin, usePinPointer } from "@/components/work/usePinPointer";
 
@@ -29,12 +28,12 @@ export function pinHandlers(id: string) {
   };
 }
 
-const LENSES: { id: Lens; label: string; theme: Theme }[] = [
-  { id: "overview", label: "Overview", theme: "home" },
-  { id: "design", label: "Design", theme: "design" },
-  { id: "code", label: "Code", theme: "development" },
-  { id: "systems", label: "Systems", theme: "systems" },
-  { id: "security", label: "Security", theme: "security" },
+const LENSES: { id: Lens; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "design", label: "Design" },
+  { id: "code", label: "Code" },
+  { id: "systems", label: "Systems" },
+  { id: "security", label: "Security" },
 ];
 const isLens = (v: string | null): v is Lens => LENSES.some((l) => l.id === v);
 
@@ -42,13 +41,14 @@ type Filter = "all" | Discipline;
 
 /**
  * /work (DESIGN.md: Lenses). Filters choose which projects; lenses choose
- * what you see of them. The lens is mirrored to ?lens= and sets the page
- * theme (accent). One polite live region announces both.
+ * what you see of them. The lens is mirrored to ?lens=; lenses are neutral
+ * (no section accent). One polite live region announces both.
  */
 export function WorkList({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [lens, setLens] = useState<Lens>("overview");
   const lensName = useId();
+  const lensHelp = useId();
   const hot = useHotPin();
   usePinPointer();
 
@@ -90,14 +90,16 @@ export function WorkList({ projects }: { projects: Project[] }) {
       ? `Showing all ${projects.length} projects`
       : `Showing ${shown.length} of ${projects.length} projects tagged ${disciplineLabel(filter)}`) +
     (lens === "overview" ? "." : `, ${lensLabel} lens.`);
-  const theme = LENSES.find((l) => l.id === lens)!.theme;
 
   const options: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, ...disciplines];
 
   return (
-    <div data-section={theme} className="col-full grid grid-cols-subgrid">
-      <fieldset className="js-only col-full" data-inspect="LensSwitch" data-source="components/work/WorkList.tsx">
+    <div className="col-full grid grid-cols-subgrid">
+      <fieldset aria-describedby={lensHelp} className="js-only col-full" data-inspect="LensSwitch" data-source="components/work/WorkList.tsx">
         <legend className="text-label text-text-secondary">Lens</legend>
+        <p id={lensHelp} className="mt-1 text-small text-text-muted">
+          A lens changes what each project shows (its overview, design, code, systems or security), not which projects are listed.
+        </p>
         <div className="mt-2 flex flex-wrap gap-2 md:gap-0">
           {LENSES.map((l, i) => {
             const checked = lens === l.id;
@@ -122,11 +124,7 @@ export function WorkList({ projects }: { projects: Project[] }) {
                   onChange={() => chooseLens(l.id)}
                   className="sr-only"
                 />
-                <span
-                  aria-hidden="true"
-                  data-section={l.theme}
-                  className={`inline-block size-2 border ${checked ? "border-accent bg-accent" : "border-current"}`}
-                />
+                <span aria-hidden="true" className={`inline-block size-2 border border-current ${checked ? "bg-current" : ""}`} />
                 {l.label}
               </label>
             );
