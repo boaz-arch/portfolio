@@ -618,10 +618,16 @@ Projects are a **list of rows**, not a grid of same-size cards.
 - With the dev flag on, planned items show a dashed-border badge "Planned" (hollow circle icon).
 - Screen readers read the visible text; no `aria-label` override.
 
+### More projects (/work)
+- Between the project list and Experience: `h2` "More projects", then a plain list, each item the name (body, text) and one line (small, text-secondary). No pins, no pages, no lens content.
+
 ### Build log (case studies of in-progress projects)
 - Replaces the Outcome section and is titled "Build log" (`h2`, same place in the section order, same nav entry in the case study's section list).
 - An ordered list, newest first: each entry a `<time datetime>` (mono-annotation, text-muted, "2026-12-14") above one or two lines of body text. A 1px vertical rule in border-strong joins the entries, with a 6px square tick per entry (decoration, `aria-hidden`).
 - Under the list, small text-muted: "Started <date>" and, if set, the progress line ("Week 3 of 4").
+- Undated logs are grouped: `h3` "Done", "In progress", "Not started" (in that order, empty groups left out), each a list in the same rule-and-tick style; the in-progress tick is the half-filled status icon, not-started ticks are hollow squares. The words carry the state.
+- **Results so far** (in-progress projects with measured metrics) sits above the log: the outcome table with a "Result" column, and under it small text-muted "Last tested <date> on <device>".
+- **Next** (`h2`, after the build log or outcome, in the section list): a plain bulleted list.
 
 ### Coming soon panel (Systems levels, Security blocks)
 - A normal content block (not a live region; it is read in reading order like any section): surface-1, 1px dashed border-strong, radius md, 24px padding.
@@ -772,7 +778,8 @@ Each subject is its own world inside one system. **Never changes between themes:
 - **Lens switch:** a native radio group (`fieldset` + `legend` "Lens", five `input type="radio"` styled as a segmented control: Overview, Design, Code, Systems, Security; 44px, radius sm outer corners, border-strong). Arrow keys move between options (native). Overview is the default and is the project row as designed. The selected segment: surface-3 fill, text color, and a filled square in the text color (no accent; shape and fill, not color, mark it). Under the legend, a one-line description (small, text-muted, linked with `aria-describedby`): "A lens changes what each project shows (its overview, design, code, systems or security), not which projects are listed."
 - **Filters** stay as designed and are a separate control below the lens switch. One polite live region announces both: "Showing 3 of 5 projects tagged Security, Systems lens."
 - **Per-row lens content** replaces the row's frame area (columns 1–5 at lg; above the text below md):
-  - Design: the main screen or wireframe image (16:10, alt text; placeholder frame until real).
+  - Overview: the project's image (16:10) when there is one; until then its systems diagram, else its code, else its security lens.
+  - Design: the main screen or wireframe image (16:10, alt text). Without one, its text note ("Screenshots coming", "UI not designed yet") in the same dashed frame as Missing.
   - Code: one short code panel (≤ 8 lines) or, if there is no snippet, the stack as a list.
   - Systems: a mini architecture diagram (the content diagram style, vertical layout, title + text version).
   - Security: "Threat model" (one line) and "Main protection" (one line, shield icon, amber accent), as a definition list.

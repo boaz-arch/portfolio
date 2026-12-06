@@ -39,8 +39,8 @@ Real routes, not one long page. Each page has its own `<title>`, one `<h1>` and 
 | Route | Content |
 |---|---|
 | `/` | Home: the world map and the section menu (see Home below). The menu on Home is the way into sections. |
-| `/work` | All projects (4–6), tagged Design / Development / Systems / Security, with discipline filters and lenses |
-| `/work/[slug]` | Case study, one per project in `content/site.ts`: problem → design decisions → how it's built → system architecture diagram → security (threat model, protections, testing) → outcome with numbers. Ends with Previous / Next project. |
+| `/work` | All projects (up to 7), then "More projects" (name and one line each, no page, no pin) and Experience; projects tagged Design / Development / Systems / Security, with discipline filters and lenses |
+| `/work/[slug]` | Case study, one per project in `content/site.ts`: problem → design decisions → how it's built → system architecture diagram → security (threat model, protections, testing) → outcome with numbers. Every section is optional: one with no real content is left out (and out of the page's section list), never stubbed. Ends with Previous / Next project. |
 | `/security` | In order: the CV challenge (with the skip link first), write-ups, detection coverage (MITRE ATT&CK), practice (TryHackMe, HackTheBox, CTFs), certifications. See Security page below. |
 | `/systems` | Systems & infrastructure overview: the whole stack as a vertical depth gauge with an "Enter" button (see Descend the stack) |
 | `/systems/internet`, `/systems/edge`, `/systems/network`, `/systems/host`, `/systems/containers`, `/systems/os` | The six stack levels, one route each |
@@ -204,7 +204,15 @@ Rules for all themes:
 - Lenses work alongside the discipline filters: filters choose which projects, lenses choose what you see of them. The result count is announced via `aria-live`.
 - The chosen lens is in the URL (`?lens=security`), so it is shareable, and carries into the case study: the case study opens at the matching section.
 - A project with no content for a lens shows "Not part of this project" in muted text instead of hiding, so the list doesn't jump.
-- Content: each project gets `lenses: { design?, code?, systems?, security? }`.
+- Content: each project gets `lenses: { design?, code?, systems?, security? }`. A design lens can be text only (`note`, e.g. "Screenshots coming", "UI not designed yet") until there is an image.
+- Overview shows the project's image when there is one; until then it shows the project's real lens content (systems diagram, else code, else security), never a placeholder frame.
+
+### Case study content (real projects)
+
+- **Header:** title, status, one-line lead, meta (role when given, year or period, status detail), links (live site, repo, related pages) as real links, tags and stack depth.
+- **Sections, in template order, each only when it has real content:** the opening section ("Problem", or a project-specific title such as "How it works"); design decisions (chose / rejected / why); how it's built (prose, titled lists such as Features or Modes, stack, up to two code excerpts with their language); system architecture; security (threat model as prose or a table, protections, privacy, testing); outcome (metric, result, how it was measured; optional "last tested" date and device); build log; next.
+- **Metrics** that will be re-measured carry a "last tested" date and device, so they can be updated as tests grow.
+- **No invented content:** a section, table column (e.g. likelihood) or lens with nothing real is left out or shows "Not part of this project". No generated fallbacks.
 - Clicking a row keeps the existing morph into the case study.
 
 ### Work as a city map
@@ -216,7 +224,7 @@ Entering Work, the map flies to the Caribbean and keeps zooming down to street l
 - **Places:** every project and experience gets `cityLocation: { name, lat, lon }` (a neighbourhood or landmark). Pins: projects are numbered circles matching their row numbers; experiences are squares. A pin's small label (the place name) appears when its row or pin is hovered or focused. In-progress items show their status on the pin too.
 - **List and map are linked, both ways:** hovering or focusing a row highlights its pin and gently pans the map toward it. Hovering a pin highlights it and brings its row into view in the list (shown as if hovered); clicking a project pin opens its case study, clicking an experience pin opens that experience in the list. Pins are pointer shortcuts only: the list stays the keyboard and screen-reader route. Filters and lenses hide or dim the pins of projects that don't match.
 - **Opening a project:** the map zooms further onto its pin while the row morphs into the case-study header (the existing morph; no section-travel fade, since the place doesn't change). The case study (a full-width page) keeps the city faint behind the content with its pin at the map's anchor point, and the place name in the location line ("WORK · Pigeon Point, Buccoo · 11.16° N · 60.84° W"). Previous / Next travels across the city to the next pin. Back reverses all of it.
-- **Experiences** are listed on `/work` under the projects (`h2` "Experience", each a `<details>` with the role as its summary), expand in place, and the map pans to their pin. Until real ones are added there are two clearly marked placeholders (generic role and organisation, "[PLACEHOLDER]"), so the square pins can be built and checked.
+- **Experiences** are listed on `/work` under the projects (`h2` "Experience", each a `<details>` with the role as its summary), expand in place, and the map pans to their pin. Each has a square pin at a place inside the city bbox.
 - **Layout:** as every section page (City maps on section pages): at lg the list sits in the left panel (columns 1–6) and the city fills columns 7–12; below lg the strip at the top shows all pins, with the list below; tapping a row moves the map to its pin.
 - **Reduced motion:** no fly or zoom; the map jumps (with the usual fade and shift).
 - **Accessibility:** the canvas stays `aria-hidden`; every pin is mirrored by its row in the list, which is the keyboard and screen-reader route; place names are text in the rows. Pins are not separate tab stops.
@@ -491,9 +499,9 @@ Do NOT install an accessibility overlay/widget plugin. Build it accessible inste
 
 Most security and systems projects are still being built (over roughly 20 weeks from December 2026). The site shows this honestly and grows as they ship.
 
-- Every project, write-up and level item in `content/site.ts` has `status: 'planned' | 'in-progress' | 'shipped'`, plus optional `progress: { current, total, unit: 'week' | 'stage' }`, `startedAt` and `shippedAt` (ISO dates), and `buildLog: { date, text }[]`.
+- Every project, write-up and level item in `content/site.ts` has `status: 'planned' | 'in-progress' | 'shipped'`, plus optional `progress: { current, total, unit: 'week' | 'stage' }`, `startedAt` and `shippedAt` (ISO dates; a month `2026-11` is allowed, with display text), and `buildLog: { date?, state?, text }[]`. Entries with a `state` (`done` / `in-progress` / `not-started`) are grouped under those headings; dated entries are listed newest first.
 - **Shipped:** shown normally, no badge.
-- **In progress:** shown with a status badge (icon + words, e.g. "In progress · week 3 of 4") and whatever is finished so far. Its case study shows a dated **Build log** in place of the Outcome section.
+- **In progress:** shown with a status badge (icon + words, e.g. "In progress · week 3 of 4") and whatever is finished so far. Its case study shows a **Build log** (dated, or grouped by Done / In progress / Not started) in place of the Outcome section, plus its measured results so far when there are any, and a **Next** list.
 - **Planned:** hidden from visitors everywhere: no row, no pin, no case-study route (it 404s), not in Previous / Next, not in the terminal (`projects`, `open`, Tab completion), not in "Work at this level", not in Inspect excerpts or the sitemap. They show only with the dev flag `NEXT_PUBLIC_SHOW_PLANNED=1` (local builds), marked "Planned".
 - **Numbers:** project numbers ("01", "02", …) count only the visible projects, in content order, so there are never gaps. One function computes them for rows, pins, the case-study header, Previous / Next and the terminal's `open <n>`.
 - The "Coming soon" panels on Systems levels and Security blocks name planned work as plain text on the level or block, not as project records, so naming it never exposes a hidden record.
