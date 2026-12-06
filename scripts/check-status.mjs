@@ -36,7 +36,8 @@ for (const w of [1440, 375]) {
     await page.waitForTimeout(1200);
     await page.waitForTimeout(600);
     ok("design lens: Angie says UI not designed yet", (await rows.nth(0).getByText("UI not designed yet").count()) === 1);
-    ok("design lens: Velhunt says Screenshots coming", (await rows.nth(1).getByText("Screenshots coming").count()) === 1);
+    ok("design lens: Velhunt shows three screens with alt text", (await rows.nth(1).locator("img[alt]").count()) === 3);
+    ok("design lens: VerseScape says Screenshots coming", (await rows.nth(4).getByText("Screenshots coming").count()) === 1);
     ok("design lens: SOC lab says Not part of this project", (await rows.nth(2).getByText("Not part of this project").count()) === 1);
     await page.screenshot({ path: `${out}/work-design-lens-1440.png` });
     await page.goto(base + "/work?lens=security", { waitUntil: "networkidle" });
@@ -59,7 +60,7 @@ const page = await newPage({ viewport: { width: 1440, height: 900 } });
 const sections = async () => (await page.getByRole("navigation", { name: "On this page" }).getByRole("link").allInnerTexts()).join("|");
 for (const [slug, expect] of [
   ["angie", "Problem|Design decisions|How it's built|System architecture|Security|Build log"],
-  ["velhunt", "How it works|How it's built|System architecture|Security"],
+  ["velhunt", "How it works|Screens|How it's built|System architecture|Security"],
   ["home-soc-lab", "How it's built|System architecture|Security|Next"],
   ["myshell", "How it's built|System architecture|Build log|Next"],
   ["versescape", "How it's built|System architecture|Security|Build log|Next"],
@@ -82,6 +83,38 @@ await page.screenshot({ path: `${out}/case-angie-build-log-1440.png` });
 await page.goto(base + "/work/velhunt", { waitUntil: "networkidle" });
 ok("Velhunt: velhunt.com link opens in a new tab", (await page.getByRole("link", { name: /velhunt\.com/ }).getAttribute("target")) === "_blank");
 await page.screenshot({ path: `${out}/case-velhunt-1440.png` });
+const strip = page.getByRole("list", { name: "Velhunt screens, scroll sideways" });
+ok("Velhunt: nine screens, captions, focusable strip", (await strip.locator("figure").count()) === 9 && (await strip.getAttribute("tabindex")) === "0" && (await strip.locator("figcaption").first().innerText()) === "Sign in");
+await strip.scrollIntoViewIfNeeded();
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${out}/case-velhunt-screens-1440.png` });
+await page.goto(base + "/work/velhunt?lens=design", { waitUntil: "networkidle" });
+await page.waitForTimeout(1500);
+ok("?lens=design opens at Screens", await page.evaluate(() => document.activeElement?.id === "screens-title"));
+// Diagrams: card text stays inside its card (horizontal and vertical)
+for (const slug of ["angie", "home-soc-lab", "versescape", "market-signal-scanner"]) {
+  for (const w of [1440, 375]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto(base + "/work/" + slug, { waitUntil: "networkidle" });
+    const bad = await page.evaluate(() => {
+      const out = [];
+      for (const svg of document.querySelectorAll("#system-architecture svg[role=img]")) {
+        if (!svg.getBoundingClientRect().width) continue;
+        const rects = [...svg.querySelectorAll("rect")].map((r) => r.getBoundingClientRect());
+        for (const t of svg.querySelectorAll("text")) {
+          const b = t.getBoundingClientRect();
+          const box = rects.find((r) => b.top >= r.top - 2 && b.bottom <= r.bottom + 2 && b.left >= r.left - 2 && b.left <= r.right);
+          if (box && b.right > box.right + 1) out.push(t.textContent);
+        }
+        const sb = svg.getBoundingClientRect();
+        if (rects.some((r) => r.right > sb.right + 1)) out.push("card past the diagram edge");
+      }
+      return out;
+    });
+    ok(`${slug} ${w}: diagram text fits its cards`, bad.length === 0, bad.join(" | "));
+  }
+}
+await page.setViewportSize({ width: 1440, height: 900 });
 await page.goto(base + "/work/versescape", { waitUntil: "networkidle" });
 ok("VerseScape: links to /hobbies in the same tab", (await page.getByRole("link", { name: "The hikes behind the landscapes" }).getAttribute("target")) === null);
 await page.goto(base + "/work/home-soc-lab", { waitUntil: "networkidle" });

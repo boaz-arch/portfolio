@@ -97,7 +97,18 @@ function LensArea({ project, lens }: { project: Project; lens: Lens }) {
     </div>
   );
   const missing = note("Not part of this project");
-  const image = l.design?.image ? (
+  const screens = l.design?.images?.slice(0, 3);
+  const image = screens?.length ? (
+    // The first three app screens side by side (DESIGN.md: Screens gallery).
+    <ul className="grid aspect-[16/10] grid-cols-3 gap-2 rounded-md border border-border bg-surface-1 p-3">
+      {screens.map((sc) => (
+        <li key={sc.src} className="min-h-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={sc.src} alt={sc.alt} width={620} height={1342} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+        </li>
+      ))}
+    </ul>
+  ) : l.design?.image ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={l.design.image} alt={l.design.alt ?? ""} className="aspect-[16/10] w-full rounded-md border border-border object-cover" />
   ) : null;

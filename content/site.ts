@@ -109,10 +109,13 @@ export type AttackCoverage = {
   tactics: { id: string; name: string; techniques: { id: string; name: string; state: CoverageState; rule?: string }[] }[];
 };
 
+/** One app screen in a project's Screens gallery (BRIEF.md: Case study content). */
+export type Screen = { src: string; alt: string; caption: string };
+
 /** What each /work lens shows for a project. A missing lens shows "Not part of this project". */
 export type ProjectLenses = {
-  /** An image with alt text, or a text note until there is one ("Screenshots coming"). */
-  design?: { alt?: string; image?: string; note?: string };
+  /** An image with alt text, app screens (the Screens gallery), or a text note until there is one ("Screenshots coming"). */
+  design?: { alt?: string; image?: string; note?: string; images?: Screen[] };
   code?: { title: string; code: string } | { stack: string[] };
   systems?: FlowDiagram;
   security?: { threat: string; protection: string; /** Defaults: "Threat model", "Main protection". */ labels?: [string, string] };
@@ -491,7 +494,19 @@ export const site = {
       stackLevels: ["internet", "edge"],
       primaryLevel: "internet",
       lenses: {
-        design: { note: "Screenshots coming" },
+        design: {
+          images: [
+            { src: "/images/velhunt/01-sign-in.jpg", caption: "Sign in", alt: "Sign-in screen over a dark satellite map: username and password, Keep me signed in, Login, Play as guest and Create account." },
+            { src: "/images/velhunt/02-home.jpg", caption: "Home", alt: "Home screen with the player name Maya and buttons for Start game, Join game, Season and Store." },
+            { src: "/images/velhunt/03-modes.jpg", caption: "Choose a mode", alt: "Mode list: Tutorial, Practice, then illustrated cards for Classic, Hunters vs One and Infected, two marked Free today." },
+            { src: "/images/velhunt/04-join.jpg", caption: "Join a game", alt: "Join game screen with a QR code tip, six empty code boxes and a large number pad." },
+            { src: "/images/velhunt/05-lobby.jpg", caption: "Lobby", alt: "Lobby with game code 286153 and a QR icon, the Classic mode, two players, a map preview of the play area and game settings." },
+            { src: "/images/velhunt/06-hide-phase.jpg", caption: "Hide phase", alt: "Hider's map during hide time, 4:22 left: a round safe zone over a city park, two player markers and a Find your hiding spot prompt." },
+            { src: "/images/velhunt/07-match-hider.jpg", caption: "Match, as a hider", alt: "Hider's map in the match: the next safe zone drawn inside the current one, Next shrink in 3:06, a Talk button and an I've been caught button." },
+            { src: "/images/velhunt/08-match-hunter.jpg", caption: "Match, as a hunter", alt: "Hunter's map in the match: two remaining hiders, the shrinking zone and the hunter's marker next to a hider." },
+            { src: "/images/velhunt/09-results.jpg", caption: "Results", alt: "Results screen: Hunter victory, all hiders have been caught, your role Hunter, match duration 7 minutes 35 seconds." },
+          ],
+        },
         code: { stack: ["Flutter (flutter_map, geolocator, socket_io_client)", "Socket.IO", "Node.js / Express", "SQLite"] },
         systems: {
           id: "lens-velhunt",
@@ -837,10 +852,10 @@ MyShell>> jobs
           title: "VerseScape architecture",
           summary: "App over HTTPS to Apache, then a Dart account server in Docker.",
           description:
-            "The app reaches apps.livnelavan.com over HTTPS. Apache passes requests to my Dart account server, which runs in Docker on Ubuntu with SQLite. VerseScape Control manages the server over SSH, and updates come from a GitHub Releases feed.",
+            "The app reaches my home server over HTTPS. Apache passes requests to my Dart account server, which runs in Docker on Ubuntu with SQLite. VerseScape Control manages the server over SSH, and updates come from a GitHub Releases feed.",
           nodes: [
             { id: "app", label: "Flutter app" },
-            { id: "apache", label: "Apache", detail: "apps.livnelavan.com", security: true },
+            { id: "apache", label: "Apache", detail: "Home server", security: true },
             { id: "server", label: "Dart server", detail: "Docker on Ubuntu" },
             { id: "db", label: "SQLite" },
           ],
@@ -863,7 +878,7 @@ MyShell>> jobs
         built: {
           prose: [
             "The landscapes come from my own hikes and photos friends sent me.",
-            "My own Dart and SQLite account server runs in Docker on Ubuntu behind Apache, at apps.livnelavan.com. VerseScape Control, my Windows app, manages accounts, prices, releases, the server over SSH, backups and the audit trail.",
+            "My own Dart and SQLite account server runs in Docker on Ubuntu behind Apache, on my home server. VerseScape Control, my Windows app, manages accounts, prices, releases, the server over SSH, backups and the audit trail.",
           ],
           lists: [
             {
@@ -906,10 +921,10 @@ MyShell>> jobs
           title: "VerseScape architecture",
           summary: "App over HTTPS to Apache, then a Dart account server in Docker.",
           description:
-            "The app reaches apps.livnelavan.com over HTTPS. Apache passes requests to my Dart account server, which runs in Docker on Ubuntu with SQLite. VerseScape Control manages the server over SSH, and updates come from a GitHub Releases feed.",
+            "The app reaches my home server over HTTPS. Apache passes requests to my Dart account server, which runs in Docker on Ubuntu with SQLite. VerseScape Control manages the server over SSH, and updates come from a GitHub Releases feed.",
           nodes: [
             { id: "app", label: "Flutter app" },
-            { id: "apache", label: "Apache", detail: "apps.livnelavan.com", security: true },
+            { id: "apache", label: "Apache", detail: "Home server", security: true },
             { id: "server", label: "Dart server", detail: "Docker on Ubuntu" },
             { id: "db", label: "SQLite" },
           ],

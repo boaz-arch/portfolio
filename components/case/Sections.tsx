@@ -49,6 +49,34 @@ export function CaseProblem({ cs, source }: SectionProps) {
   );
 }
 
+/** App screens in a sideways strip (DESIGN.md: Screens gallery). */
+export function CaseScreens({ project, source }: { project: Project; source?: Excerpt }) {
+  const screens = project.lenses.design?.images ?? [];
+  if (!screens.length) return null;
+  return (
+    <CaseSection id="screens" source={source}>
+      <div className="col-text min-w-0">
+        <p className="mb-3 text-small text-text-muted tabular-nums">{screens.length} screens</p>
+        <ul
+          tabIndex={0}
+          aria-label={`${project.title} screens, scroll sideways`}
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+        >
+          {screens.map((sc) => (
+            <li key={sc.src} className="shrink-0 snap-start">
+              <figure className="w-[160px] md:w-[200px]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sc.src} alt={sc.alt} width={620} height={1342} loading="lazy" decoding="async" className="h-auto w-full rounded-md border border-border" />
+                <figcaption className="mt-2 text-small text-text-secondary">{sc.caption}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </CaseSection>
+  );
+}
+
 export function CaseDecisions({ cs, source }: SectionProps) {
   if (!cs.decisions?.length) return null;
   return (

@@ -5,7 +5,8 @@ import { ShieldIcon } from "@/components/icons";
  * Content diagram (DESIGN.md: Diagram style). Pure SVG, rendered on the
  * server. Two layouts: horizontal when the figure is at least 760px wide,
  * vertical below, so labels never shrink under 14px and nothing scrolls
- * sideways. Each SVG has a <title> and <desc>; a <details> text version
+ * sideways. Card text wraps to the card's width; a horizontal chain of more
+ * than four steps (no group, no response path) breaks into two rows. Each SVG has a <title> and <desc>; a <details> text version
  * lists the same flow step by step (List Twin Rule).
  */
 
@@ -19,15 +20,38 @@ const NODE_GAP_H = 64;
 const NODE_GAP_V = 64;
 const LINE_H = 20;
 
-function nodeLines(n: FlowNode): { text: string; tone: "label" | "detail" | "security" }[] {
-  const lines: { text: string; tone: "label" | "detail" | "security" }[] = [{ text: n.label, tone: "label" }];
+/** Average advance of a 14px glyph (semibold, a little generous), for wrapping card text. */
+const CHAR_W = 8.2;
+
+/** Greedy word wrap to `max` characters; a word longer than a line is split. */
+function wrap(text: string, max: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (let word of text.split(/\s+/)) {
+    while (word.length > max) {
+      if (line) out.push(line), (line = "");
+      out.push(word.slice(0, max));
+      word = word.slice(max);
+    }
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= max) line += " " + word;
+    else out.push(line), (line = word);
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+type Line = { text: string; tone: "label" | "detail" | "security" };
+
+/** A card's lines at width `w` (label, "Security", detail), each wrapped to fit inside 12px padding. */
+function nodeLines(n: FlowNode, w = 260): Line[] {
+  const max = Math.max(6, Math.floor((w - 24) / CHAR_W));
+  const lines: Line[] = wrap(n.label, max).map((text) => ({ text, tone: "label" as const }));
   if (n.security) lines.push({ text: "Security", tone: "security" });
   if (n.detail) {
     const m = n.detail.match(/^(Placeholder:)\s*(.*)$/);
-    if (m) {
-      lines.push({ text: m[1], tone: "detail" });
-      if (m[2]) lines.push({ text: m[2], tone: "detail" });
-    } else lines.push({ text: n.detail, tone: "detail" });
+    const parts = m ? [m[1], m[2]].filter(Boolean) : [n.detail];
+    for (const part of parts) for (const text of wrap(part, max)) lines.push({ text, tone: "detail" });
   }
   return lines;
 }
@@ -44,7 +68,8 @@ function Arrowhead({ x, y, dir, security }: { x: number; y: number; dir: "right"
 }
 
 function NodeBox({ n, x, y, w, h, delay }: { n: FlowNode; x: number; y: number; w: number; h: number; delay?: number }) {
-  const lines = nodeLines(n);
+  const lines = nodeLines(n, w);
+  const shieldAt = lines.findIndex((l) => l.tone === "security");
   return (
     <g className={delay !== undefined ? "flow-node" : undefined} style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}>
       <rect
@@ -73,7 +98,7 @@ function NodeBox({ n, x, y, w, h, delay }: { n: FlowNode; x: number; y: number; 
         </text>
       ))}
       {n.security ? (
-        <g transform={`translate(${x + 12} ${y + 24 + LINE_H - 13})`} className="text-security">
+        <g transform={`translate(${x + 12} ${y + 24 + shieldAt * LINE_H - 13})`} className="text-security">
           <ShieldIcon size={14} />
         </g>
       ) : null}
@@ -84,14 +109,20 @@ function NodeBox({ n, x, y, w, h, delay }: { n: FlowNode; x: number; y: number; 
 function Horizontal({ d, titleId, descId, animate }: { d: Flow; titleId: string; descId: string; animate?: boolean }) {
   const W = 760;
   const n = d.nodes.length;
-  const w = (W - (n - 1) * NODE_GAP_H) / n;
-  const maxLines = Math.max(...d.nodes.map((x) => nodeLines(x).length));
+  // Long chains wrap into two rows, read left to right, top row first.
+  const perRow = n > 4 && !d.group && !d.response ? Math.ceil(n / 2) : n;
+  const rows = Math.ceil(n / perRow);
+  const w = (W - (perRow - 1) * NODE_GAP_H) / perRow;
+  const maxLines = Math.max(...d.nodes.map((x) => nodeLines(x, w).length));
   const h = 16 + maxLines * LINE_H;
-  const y = d.group ? 44 : 8;
-  const bottom = y + h;
+  const ROW_GAP = 72;
+  const y0 = d.group ? 44 : 8;
+  const rowOf = (i: number) => Math.floor(i / perRow);
+  const xOf = (i: number) => (i % perRow) * (w + NODE_GAP_H);
+  const yOf = (i: number) => y0 + rowOf(i) * (h + ROW_GAP);
+  const bottom = yOf(n - 1) + h;
   const H = bottom + (d.response ? 96 : 48);
-  const xOf = (i: number) => i * (w + NODE_GAP_H);
-  const cy = y + 24;
+  const cyOf = (i: number) => yOf(i) + 24;
 
   return (
     <svg viewBox={`-16 0 ${W + 32} ${H}`} role="img" aria-labelledby={`${titleId} ${descId}`} className="h-auto w-full">
@@ -101,49 +132,60 @@ function Horizontal({ d, titleId, descId, animate }: { d: Flow; titleId: string;
         <g>
           <rect
             x={xOf(d.group.from) - 10}
-            y={y - 30}
+            y={y0 - 30}
             width={xOf(d.group.to) + w - xOf(d.group.from) + 20}
             height={h + 42}
             className="fill-none stroke-border-strong"
             strokeDasharray="6 4"
           />
-          <text x={xOf(d.group.from) - 2} y={y - 12} className="fill-text-secondary text-[14px]">
+          <text x={xOf(d.group.from) - 2} y={y0 - 12} className="fill-text-secondary text-[14px]">
             {d.group.label}
           </text>
         </g>
       ) : null}
       {d.edges.map((e, i) => {
+        const stroke = e.security ? "stroke-security" : "stroke-text-secondary";
+        const style = animate ? { animationDelay: `${buildDelay(i, n) + 80}ms` } : undefined;
+        if (rowOf(i) !== rowOf(i + 1)) {
+          // Row break: down from the last card, back to the first card of the next row.
+          const x1 = xOf(i) + w / 2;
+          const yMid = yOf(i) + h + ROW_GAP / 2;
+          const x2 = xOf(i + 1) + w / 2;
+          return (
+            <g key={i} className={animate ? "flow-node" : undefined} style={style}>
+              <path d={`M ${x1} ${yOf(i) + h} V ${yMid} H ${x2} V ${yOf(i + 1) - 1}`} className={`fill-none ${stroke}`} strokeWidth={1.5} />
+              <Arrowhead x={x2} y={yOf(i + 1)} dir="down" security={e.security} />
+              {e.label ? (
+                <text x={(x1 + x2) / 2} y={yMid - 8} textAnchor="middle" className="fill-text-secondary text-[14px]">
+                  {e.label}
+                  {e.security ? " (security)" : ""}
+                </text>
+              ) : null}
+            </g>
+          );
+        }
         const x1 = xOf(i) + w;
         const x2 = xOf(i + 1);
+        const cy = cyOf(i);
+        const rowBottom = yOf(i) + h;
         return (
-          <g key={i} className={animate ? "flow-edge-h" : undefined} style={animate ? { animationDelay: `${buildDelay(i, n) + 80}ms` } : undefined}>
-            <line x1={x1} y1={cy} x2={x2 - 1} y2={cy} className={e.security ? "stroke-security" : "stroke-text-secondary"} strokeWidth={1.5} />
+          <g key={i} className={animate ? "flow-edge-h" : undefined} style={style}>
+            <line x1={x1} y1={cy} x2={x2 - 1} y2={cy} className={stroke} strokeWidth={1.5} />
             <Arrowhead x={x2} y={cy} dir="right" security={e.security} />
             {e.label ? (
-              <text x={(x1 + x2) / 2} y={bottom + 28} textAnchor="middle" className="fill-text-secondary text-[14px]">
-                {e.label}
-                {e.security ? " (security)" : ""}
-              </text>
+              <>
+                <line x1={x1 + NODE_GAP_H / 2} y1={cy + 6} x2={x1 + NODE_GAP_H / 2} y2={rowBottom + 12} className="stroke-border-strong" strokeWidth={1} strokeDasharray="2 3" />
+                <text x={(x1 + x2) / 2} y={rowBottom + 28} textAnchor="middle" className="fill-text-secondary text-[14px]">
+                  {e.label}
+                  {e.security ? " (security)" : ""}
+                </text>
+              </>
             ) : null}
           </g>
         );
       })}
-      {d.edges.map((e, i) =>
-        e.label ? (
-          <line
-            key={`t${i}`}
-            x1={xOf(i) + w + NODE_GAP_H / 2}
-            y1={cy + 6}
-            x2={xOf(i) + w + NODE_GAP_H / 2}
-            y2={bottom + 12}
-            className="stroke-border-strong"
-            strokeWidth={1}
-            strokeDasharray="2 3"
-          />
-        ) : null,
-      )}
       {d.nodes.map((node, i) => (
-        <NodeBox key={node.id} n={node} x={xOf(i)} y={y} w={w} h={h} delay={animate ? buildDelay(i, n) : undefined} />
+        <NodeBox key={node.id} n={node} x={xOf(i)} y={yOf(i)} w={w} h={h} delay={animate ? buildDelay(i, n) : undefined} />
       ))}
       {d.response ? (
         <g className={animate ? "flow-node" : undefined} style={animate ? { animationDelay: `${buildDelay(n - 1, n) + 200}ms` } : undefined}>
@@ -168,7 +210,7 @@ function Vertical({ d, titleId, descId, animate }: { d: Flow; titleId: string; d
   const x = 12;
   const w = d.response ? 224 : 260;
   const n = d.nodes.length;
-  const hs = d.nodes.map((node) => 16 + nodeLines(node).length * LINE_H);
+  const hs = d.nodes.map((node) => 16 + nodeLines(node, w).length * LINE_H);
   const ys: number[] = [];
   let acc = d.group && d.group.from === 0 ? 36 : 4;
   for (let i = 0; i < n; i++) {

@@ -13,7 +13,8 @@ export function LensScroll() {
   useEffect(() => {
     const lens = new URLSearchParams(location.search).get("lens");
     if (!lens) return;
-    const target = CASE_SECTIONS.find((s) => s.lens !== null && s.lens === lens);
+    // The first section for this lens that this case study has (Screens, else Design decisions).
+    const target = CASE_SECTIONS.find((s) => s.lens !== null && s.lens === lens && document.getElementById(`${s.id}-title`));
     if (!target) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t = setTimeout(

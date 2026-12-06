@@ -90,7 +90,7 @@ export function CaseHeader({ project, cs }: { project: Project; cs: CaseStudy })
 
           <nav aria-label="On this page" className="col-text mt-2 border-t border-border pt-6">
             <ul className="flex flex-wrap gap-x-6 gap-y-1">
-              {caseSections(cs, project.status === "in-progress").map((s) => (
+              {caseSections(cs, project.status === "in-progress", project.lenses.design?.images?.length ?? 0).map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-label text-text-secondary underline hover:text-text">
                     {s.title}

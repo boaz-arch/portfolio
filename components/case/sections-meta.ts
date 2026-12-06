@@ -3,6 +3,7 @@ import type { CaseStudy } from "@/content/site";
 /** Case study section order and ids, shared by server sections and client nav (BRIEF.md template order). */
 export const CASE_SECTIONS = [
   { id: "problem", title: "Problem", fn: "CaseProblem", lens: null },
+  { id: "screens", title: "Screens", fn: "CaseScreens", lens: "design" },
   { id: "design-decisions", title: "Design decisions", fn: "CaseDecisions", lens: "design" },
   { id: "how-its-built", title: "How it's built", fn: "CaseBuilt", lens: "code" },
   { id: "system-architecture", title: "System architecture", fn: "CaseArchitecture", lens: "systems" },
@@ -16,9 +17,10 @@ export const CASE_SECTIONS = [
 export type CaseSectionId = (typeof CASE_SECTIONS)[number]["id"];
 
 /** The sections this case study actually has, with its own titles. A section with no real content is left out. */
-export function caseSections(cs: CaseStudy, inProgress: boolean) {
+export function caseSections(cs: CaseStudy, inProgress: boolean, screens = 0) {
   const has: Record<CaseSectionId, boolean> = {
     problem: cs.problem.length > 0,
+    screens: screens > 0,
     "design-decisions": !!cs.decisions?.length,
     "how-its-built": true,
     "system-architecture": !!cs.architecture,

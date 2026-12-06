@@ -13,6 +13,7 @@ import {
   CaseBuilt,
   CaseDecisions,
   CaseNext,
+  CaseScreens,
   CaseOutcome,
   CaseProblem,
   CaseSecurity,
@@ -54,6 +55,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
     <article aria-labelledby="case-title" data-section={theme}>
       <CaseHeader project={project} cs={cs} />
       <CaseProblem cs={cs} source={s.CaseProblem} />
+      <CaseScreens project={project} source={s.CaseScreens} />
       <CaseDecisions cs={cs} source={s.CaseDecisions} />
       <CaseBuilt cs={cs} source={s.CaseBuilt} />
       <CaseArchitecture cs={cs} source={s.CaseArchitecture} />
