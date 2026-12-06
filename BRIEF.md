@@ -59,7 +59,7 @@ Each section is a real place. Locations live in `content/site.ts` as a `location
 
 | Section | Place | Coordinates | Status |
 |---|---|---|---|
-| Work | The Caribbean: Buccoo (Tobago) | 11.17° N, 60.80° W | [PLACEHOLDER city] |
+| Work | The Caribbean: Buccoo (Tobago) | 11.17° N, 60.80° W | |
 | Security | Russia: Chernyshevka | 55.96° N, 49.29° E | [PLACEHOLDER city] |
 | Systems | Canada: Toronto | 43.65° N, 79.38° W | [PLACEHOLDER city] |
 | About | Jerusalem, Israel | 31.78° N, 35.22° E | Final |
@@ -205,7 +205,7 @@ Rules for all themes:
 - The chosen lens is in the URL (`?lens=security`), so it is shareable, and carries into the case study: the case study opens at the matching section.
 - A project with no content for a lens shows "Not part of this project" in muted text instead of hiding, so the list doesn't jump.
 - Content: each project gets `lenses: { design?, code?, systems?, security? }`. A design lens can be text only (`note`, e.g. "Screenshots coming", "UI not designed yet") until there is an image.
-- Overview shows the project's image when there is one; until then it shows the project's real lens content (systems diagram, else code, else security), never a placeholder frame.
+- Overview shows the project's image when there is one; until then it shows the project's real lens content in the same 16:10 frame (code, else security, else systems), never a placeholder frame.
 
 ### Case study content (real projects)
 
@@ -217,7 +217,7 @@ Rules for all themes:
 
 ### Work as a city map
 
-Entering Work, the map flies to the Caribbean and keeps zooming down to street level in one place (placeholder: Buccoo, Tobago: a village with its bay, Bon Accord Lagoon, Buccoo Reef and Pigeon Point; chosen over San Juan by the client, and OSM has enough detail there). Each project and each work experience is a different place in that city.
+Entering Work, the map flies to the Caribbean and keeps zooming down to street level in one place (Buccoo, Tobago: a village with its bay, Bon Accord Lagoon, Buccoo Reef and Pigeon Point; chosen over San Juan by the client, and OSM has enough detail there). Each project and each work experience is a different place in that city.
 - **City config:** `workCity: { name, region, lat, lon, bbox, zoom? }`, kept with the other places in `content/locations.ts` (the hand-edited places file) and exposed as `site.workCity`. Changing city means changing `workCity` and re-running the bake script. The street-level zoom is fitted to the bbox at runtime (it depends on the map area, which is a column at lg and a strip on phones); the optional `zoom` only multiplies the fit (default 1).
 - **City layer:** sea and coastline, inland water and wetland, parks, the reef outline, main roads and (fainter) minor streets, plus a few place names, drawn on the same persistent map canvas. It fades in as the zoom passes city level, so it reads as one continuous dive from the globe. The world grid, degree labels and the world coastline fade out at city zoom.
 - **City data:** `scripts/bake-city.mjs` takes the bbox, pulls OpenStreetMap data once from the Overpass API (run locally, never at runtime; the raw response is cached in the git-ignored `scripts/data/` so re-baking does not call the API again; the script fails if a ring does not close or the output passes 250 KB), simplifies it and writes `public/geo/work-city.json` (< 250 KB raw). Committed, self-hosted, no runtime fetches to anyone else, CSP unchanged. The "© OpenStreetMap contributors" attribution is shown on `/work` and in the credits on `/accessibility`.

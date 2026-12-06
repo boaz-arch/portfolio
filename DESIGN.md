@@ -778,7 +778,7 @@ Each subject is its own world inside one system. **Never changes between themes:
 - **Lens switch:** a native radio group (`fieldset` + `legend` "Lens", five `input type="radio"` styled as a segmented control: Overview, Design, Code, Systems, Security; 44px, radius sm outer corners, border-strong). Arrow keys move between options (native). Overview is the default and is the project row as designed. The selected segment: surface-3 fill, text color, and a filled square in the text color (no accent; shape and fill, not color, mark it). Under the legend, a one-line description (small, text-muted, linked with `aria-describedby`): "A lens changes what each project shows (its overview, design, code, systems or security), not which projects are listed."
 - **Filters** stay as designed and are a separate control below the lens switch. One polite live region announces both: "Showing 3 of 5 projects tagged Security, Systems lens."
 - **Per-row lens content** replaces the row's frame area (columns 1–5 at lg; above the text below md):
-  - Overview: the project's image (16:10) when there is one; until then its systems diagram, else its code, else its security lens.
+  - Overview: the project's image (16:10) when there is one; until then its code lens (snippet or stack), else its security lens, else its systems diagram, so rows keep the frame height.
   - Design: the main screen or wireframe image (16:10, alt text). Without one, its text note ("Screenshots coming", "UI not designed yet") in the same dashed frame as Missing.
   - Code: one short code panel (≤ 8 lines) or, if there is no snippet, the stack as a list.
   - Systems: a mini architecture diagram (the content diagram style, vertical layout, title + text version).
