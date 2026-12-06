@@ -919,7 +919,7 @@ The Systems theme's signature is a descent through six levels of the stack, each
 
 **Routes and order.** `/systems` (overview, depth 0) → `internet` (1) → `edge` (2) → `network` (3) → `host` (4) → `containers` (5) → `os` (6), all under `/systems/`. In nav order they all count as Systems; between themselves, depth decides the transition.
 
-**Coming-soon levels** (`levelStatus: 'coming-soon'`, all six for now). Same layout, gauge, bottom controls, keyboard shortcuts and zoom transitions as a live level; the content column holds only:
+**Coming-soon levels** (`levelStatus: 'coming-soon'`; none at the moment, kept for future levels). Same layout, gauge, bottom controls, keyboard shortcuts and zoom transitions as a live level; the content column holds only:
 1. `h1` (page-title) and the description line ("Level 4 · Host: the machines everything runs on", lead type, text-secondary).
 2. The **outline diagram**: the level's diagram shapes as 1px border-strong outlines on bg, no labels, no buttons, no details (an `svg role="img"` titled "Outline of the <level> diagram, not yet documented"). The way-down shape is drawn with the accent dashed border and carries `level-frame-<next>`, so the zoom still grows out of it. Below md the outline is a vertical stack of 5 bars.
 3. The **Coming soon panel** (see Components), naming the planned projects for the level.
@@ -934,11 +934,11 @@ The Systems theme's signature is a descent through six levels of the stack, each
 
 **Below lg.** The gauge becomes a compact bar directly under the header (48px, sticky): "Level 3 of 6 · Network" plus six 24px tick links in a row. The diagram becomes a vertical stack of nodes (one column of full-width node buttons with their links drawn as short vertical connectors). The details panel follows the diagram in the flow.
 
-**Diagram.** Inline SVG plus real `<button>` elements positioned over the nodes (the SVG draws links and frames; the buttons are the nodes, so focus, names and states are native).
+**Diagram.** Inline SVG plus real `<button>` elements (the SVG draws links and frames; the buttons are the nodes, so focus, names and states are native). The buttons sit in a grid inside a 1px border-strong frame (3 columns at lg, 2 at md, 1 below md; the way-down node last, full width); the SVG behind them draws each stated link from button edge to button edge, measured after layout and on resize, with its label at the midpoint on a bg plate. The frame carries `level-frame-<level>` and the way-down node `level-frame-<next>` for the zoom.
 - Node button: surface-1, 1px border-strong, radius xs, 44px min height, label (subtitle) and role (small, text-secondary). States, each with text and an icon:
   - **Selected:** `aria-pressed="true"`, accent border 2px, filled square icon.
   - **Way down:** accent dashed border, chevron-down icon, visible label "Go deeper: <next level>". Selecting it navigates (it is a link, not a toggle).
-  - **Healthy:** check icon and the word "Up" in signal green.
+  - **Healthy:** check icon and the word "Up" in signal green, only for nodes with real health data (none yet).
   - **Has related work:** a briefcase icon and the text "Has related work" (small).
 - Hover or focus on a node highlights its links (accent, 1.5px → 2px) and dims unrelated links to border color.
 - Selecting a node fills the **details panel**: `<section role="region" aria-labelledby>` titled with the node name; role, specs, ports, config notes, and related work items. Focus moves to the panel heading (`tabindex="-1"`); Escape returns focus to the node button.
@@ -949,6 +949,8 @@ The Systems theme's signature is a descent through six levels of the stack, each
 - **Also at this level:** a compact `<ul>`, each item with an `h3` (title), period and tags. Projects link; experience items are `<details>`.
 - No work at a level: the whole section is omitted (no empty state), and `next build` logs `[stack] No work at level: <level>`.
 
+**Next at this level.** After Work at this level: one line, small text-muted, clock icon + "Next at this level:" and the planned work as plain text.
+
 **Info blocks.** Three blocks in a row at md+ (stacked below): "What lives here", "How I secure it" (shield icon, amber accent border on the block, "Security" in text), "Tools I use" (plain list).
 
 **Bottom controls.** "Go up: <parent>" and "Go deeper: <next>" as two buttons (link styled as secondary buttons, 44px) at the end of each level. The OS level ends with "Back to surface" (to `/systems`, zoom-out) and the link "See how I attack and defend this stack" (to `/security`).
@@ -957,7 +959,7 @@ The Systems theme's signature is a descent through six levels of the stack, each
 
 **Case study stack strip.** Under the case study meta: `nav aria-label="Stack depth"` with the levels the project touches as small linked ticks (square + level name), in depth order. Following one uses the zoom-in transition.
 
-**Trace a request** (on `/systems/internet`). A toggle button (`aria-pressed`) "Trace a request" reveals a vertical schematic on this page (no route changes), headed "Live path: this site" (a small filled-circle icon and the words; not color alone). Stops, each tagged with its level: 1 DNS lookup (Internet), 2 Vercel edge, TLS handshake (Edge), 3 Security headers attached (Edge), 4 Next.js route, prerendered page from the edge cache (Edge), 5 Response to the browser. A 6px square packet steps through them.
+**Trace a request** (on `/systems/internet`). Two toggle buttons (`aria-pressed`, one pressed at a time): "A page of this site" and "A Velhunt location update"; choosing one shows its vertical schematic on this page (no route changes) and restarts at step 1. The site trace is headed "Live path: this site" (a small filled-circle icon and the words; not color alone). Stops, each tagged with its level: 1 DNS lookup (Internet), 2 Vercel edge, TLS handshake (Edge), 3 Security headers attached (Edge), 4 Next.js route, prerendered page from the edge cache (Edge), 5 Response to the browser. A 6px square packet steps through them.
 - A stop at a **live** level shows its one line and, when that level has a featured item, "I worked here: <title>" with a link. A stop at a **coming-soon** level shows the level name and "Coming soon" (clock icon) instead, so with every level coming soon the trace is mostly "Coming soon" stops: honest, and it fills in as levels go live.
 - One line under the schematic: "This site runs on Vercel, so the homelab levels (Network, Host, Containers, OS) aren't on its path."
 - Advances every 3.5s. Visible controls: Pause / Play, Previous step, Next step (44px). Pauses on hover and while focus is inside the trace. The current step is announced in a polite live region ("Step 3 of 6: firewall check").

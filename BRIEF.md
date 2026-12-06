@@ -342,7 +342,14 @@ Navigation aids:
 - The OS level ends with "Back to surface" (zooms all the way out) and a link to the Security page: "See how I attack and defend this stack."
 - Case study pages show a small "Stack depth" strip with the levels the project touches, each linking to that level.
 
-**Level status (coming soon vs live).** Each level in `content/site.ts` has `levelStatus: 'coming-soon' | 'live'`. All six start as coming soon; switching a level to live is a one-value change once its content is ready.
+**Level status (coming soon vs live).** Each level in `content/site.ts` has `levelStatus: 'coming-soon' | 'live'`. All six are live since December 2026; coming-soon support stays in the code (unused) for future levels.
+
+**Live level content** (`live` on each level, only real facts):
+- `nodes: { id, label, role? }[]`: the level's real components. `links: { from, to, label? }[]` only where the relation is stated in the content (no implied wiring). The **way down** is its own extra node at the end of the diagram ("Go deeper: <next level>"), not one of the real components.
+- The details panel shows a node's label, role and related work; specs, ports or health only when they exist as data (no "Up" state without real health data).
+- `work: { featured, also[] }`: chosen per level, each item `{ project? | experience? | title?, text, nodes? }` with a level-specific line, so one project can be featured on several levels (Velhunt on Internet and Edge). `title` is for work without a page ("This portfolio"). `nodes` marks those nodes "Has related work". This replaces picking the featured item by `primaryLevel`.
+- `whatLivesHere?` (defaults to the node list), `secure` ("How I secure it"), `tools[]`.
+- `next?`: planned work at this level, shown as one small "Next at this level" line, never as work items.
 - **The dive always works:** all seven routes, the depth gauge, the zoom transitions, Go deeper / Go up and the stack keys work at every level, live or not. The gauge marks coming-soon levels with the words "Coming soon" beside the tick.
 - **A coming-soon level shows:** its `h1`, its one-line description ("Level 4 · Host: the machines everything runs on"), a simple **outline diagram** (shapes only, no node names or details, the way-down shape still marked so the zoom has somewhere to go), and a **Coming soon panel** (see DESIGN.md) saying what will be documented there and naming the project(s) planned for it. Nothing else: no placeholder text, no fake metrics, no empty "Work at this level", no info blocks.
 - **A live level shows** the full spec above (interactive diagram, details panel, Work at this level, the three info blocks). Its diagram uses that level's real components, and every metric (scores, grades, detection counts) comes from `content/site.ts` as data with a label and a unit, never typed into a component.
@@ -355,6 +362,7 @@ Navigation aids:
   - OS: "Linux OS simulator" (scheduler, virtual filesystem, users and permissions, sudo, cron, syscalls) and "Server hardening".
 
 "Trace a request" (signature moment), on `/systems/internet`:
+- Two traces, chosen with two toggle buttons (`aria-pressed`): **"A page of this site"** and **"A Velhunt location update"** (phone GPS (geolocator) → Socket.IO over HTTPS → Velhunt server → game state in memory → visibility check (who may see this position) → only the allowed phones receive it). The original:
 - A toggle, "Trace a request", marked **"Live path: this site"**. A single packet follows a real request to this portfolio: DNS lookup (Internet) → Vercel edge and TLS (Edge) → security headers (Edge) → Next.js route, served from the edge (Edge) → response back to the browser. Each stop is tagged with the level it really belongs to.
 - A stop shows its full step (one line on what happens there, and "I worked here: <title>" with a link when that level has a featured item) only when its level is live. At a coming-soon level the stop shows the level's name and "Coming soon".
 - This site is hosted on Vercel, so its live path never touches the Network, Host, Containers or OS levels (those belong to the homelab). The trace says so in one line under the schematic ("The homelab levels aren't on this site's path") rather than pretending a request passes through them. A second, homelab path can be added once those levels are live.
