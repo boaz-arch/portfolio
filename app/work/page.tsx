@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { site, visibleProjects } from "@/content/site";
 import { WorkList } from "@/components/work/WorkList";
 import { ExperienceList } from "@/components/work/ExperienceList";
+import { MoreProjects } from "@/components/work/MoreProjects";
 import { LocationLine } from "@/components/ui/LocationLine";
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function WorkPage() {
         </div>
         <div className="col-full mt-12 grid grid-cols-subgrid lg:col-span-8">
           <WorkList projects={visibleProjects()} />
+          <MoreProjects items={site.moreProjects} />
           <ExperienceList experiences={site.experiences} />
         </div>
       </div>

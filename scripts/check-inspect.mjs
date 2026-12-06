@@ -51,7 +51,7 @@ for (const [path, w, h] of [["/", 1440, 900], ["/work", 1440, 900], ["/", 375, 8
   page.on("pageerror", (e) => errors.push(e.message));
   const t = (id) => page.locator(`[data-layer-toggle=${id}]:visible`).first();
   for (const path of [
-    "/work/placeholder-project-one",
+    "/work/angie",
     "/security",
     "/systems",
     "/systems/host",

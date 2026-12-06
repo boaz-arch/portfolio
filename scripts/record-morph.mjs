@@ -13,14 +13,14 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const viewport = { width: 1440, height: 900 };
 
-// 1) Real-time video: /work → Project one → Back.
+// 1) Real-time video: /work → Angie → Back.
 {
   const ctx = await browser.newContext({ viewport, recordVideo: { dir: out, size: viewport } });
   const page = await ctx.newPage();
   await page.goto(base + "/work", { waitUntil: "load" });
   await page.waitForTimeout(800);
-  await page.getByRole("link", { name: /Project one\s*: case study/ }).click();
-  await page.waitForURL("**/placeholder-project-one");
+  await page.getByRole("link", { name: /Angie\s*: case study/ }).click();
+  await page.waitForURL("**/angie");
   await page.waitForTimeout(1200);
   await page.goBack();
   await page.waitForURL("**/work");
@@ -37,8 +37,8 @@ async function frames(label, action) {
   await page.goto(base + "/work", { waitUntil: "load" });
   await page.waitForTimeout(600);
   if (label === "back") {
-    await page.getByRole("link", { name: /Project one\s*: case study/ }).click();
-    await page.waitForURL("**/placeholder-project-one");
+    await page.getByRole("link", { name: /Angie\s*: case study/ }).click();
+    await page.waitForURL("**/angie");
     await page.waitForTimeout(1000);
   }
   const cdp = await ctx.newCDPSession(page);
@@ -52,7 +52,7 @@ async function frames(label, action) {
   await ctx.close();
 }
 
-await frames("forward", (page) => page.getByRole("link", { name: /Project one\s*: case study/ }).click());
+await frames("forward", (page) => page.getByRole("link", { name: /Angie\s*: case study/ }).click());
 await frames("back", (page) => page.goBack());
 
 await browser.close();

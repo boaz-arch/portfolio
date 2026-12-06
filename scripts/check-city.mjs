@@ -102,7 +102,7 @@ const water = (page) =>
   const one = [11.1829, -60.803]; // project 01, Buccoo
   const before = await pinFill(...one);
   ok("pin 01 drawn, not highlighted", before.sum > 0 && before.sum < 200, JSON.stringify(before));
-  await page.locator("main ul li").filter({ has: page.getByRole("heading", { level: 2, name: /Project one/ }) }).hover();
+  await page.locator("main ul li").filter({ has: page.getByRole("heading", { level: 2, name: /^Angie/ }) }).hover();
   await page.waitForTimeout(700);
   const hi = await pinFill(...one);
   ok("row hover highlights its pin", hi.sum > 500, JSON.stringify(hi));
@@ -112,7 +112,7 @@ const water = (page) =>
   ok("leaving the row clears the highlight", (await pinFill(...one)).sum < 200);
   // Pin → list (DESIGN.md: Work city map → Pin → list)
   const drawn = await page.evaluate(() => window.__geo.pins());
-  const p3 = drawn.find((p) => p.id.startsWith("p:") && !p.id.endsWith("one")) ?? drawn[0];
+  const p3 = drawn.find((p) => p.id === "p:velhunt") ?? drawn[0];
   const rowSel = `[data-pin="${p3.id}"]`;
   await page.evaluate(() => scrollTo(0, 0));
   await page.mouse.move(p3.x, p3.y);
@@ -152,7 +152,7 @@ const water = (page) =>
   await page.locator("details summary").first().click();
   ok("experience expands", await page.locator("details").first().evaluate((d) => d.open));
   // Case study: its own pin highlighted at the margin anchor, no world crosshair
-  await page.goto(base + "/work/placeholder-project-one", { waitUntil: "networkidle" });
+  await page.goto(base + "/work/angie", { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
   const t = await page.evaluate(() => window.__geo.getTarget());
   ok("case study camera on its pin", Math.abs(t.lat - one[0]) < 1e-6 && Math.abs(t.lon - one[1]) < 1e-6, `${t.lat},${t.lon} zoom ${Math.round(t.zoom)}`);

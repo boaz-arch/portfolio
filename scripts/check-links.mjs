@@ -91,7 +91,7 @@ for (const [cmd, want] of [
 await run("/hobbies", "cd ..", "/");
 await run("/systems/host", "cd ..", "/systems/network");
 await run("/systems/internet", "cd ..", "/systems");
-await run("/work/placeholder-project-one", "cd ..", "/work");
+await run("/work/angie", "cd ..", "/work");
 for (const l of ["internet", "edge", "network", "host", "containers", "os"]) await run("/systems", `systems ${l}`, `/systems/${l}`);
 const projects = [...seen.keys()].filter((p) => /^\/work\/[^/]+$/.test(p));
 ok(`crawl found case studies (${projects.length})`, projects.length > 0);

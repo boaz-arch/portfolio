@@ -42,6 +42,9 @@ const newPage = async (opts) => {
   await velhunt.click();
   await page.waitForTimeout(400);
   ok("Velhunt commit links to velhunt.com", (await page.getByRole("link", { name: /velhunt\.com/ }).getAttribute("href")) === "https://velhunt.com");
+  const cs = page.getByRole("link", { name: "Case study: Velhunt" });
+  ok("Velhunt commit links to its case study, same tab", (await cs.getAttribute("href")) === "/work/velhunt" && (await cs.getAttribute("target")) === null);
+  ok("Velhunt commit lists its stack", (await commits.filter({ hasText: "Velhunt" }).getByText("Socket.IO").count()) === 1);
   await page.screenshot({ path: `${out}/about-1440.png` });
 
   const diff = page.getByRole("button", { name: "Diff: then ↔ now" });

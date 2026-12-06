@@ -39,17 +39,23 @@ export type CodeSample = { title: string; language: string; code: string };
 export type CaseStudy = {
   lead: string;
   meta: { label: string; value: string }[];
+  /** Real links shown in the header (live site, repo, related pages). */
+  links?: { label: string; href: string }[];
+  /** The opening section's title; "Problem" by default. Empty `problem` leaves the section out. */
+  problemTitle?: string;
   problem: string[];
-  decisions: { title: string; decision: string; rejected: string; why: string }[];
-  built: { prose: string[]; stack: string[]; code: CodeSample[] };
-  architecture: FlowDiagram;
-  security: {
-    threats: { asset: string; threat: string; likelihood: string; mitigation: string }[];
-    protections: string[];
-    testing: string[];
+  decisions?: { title: string; decision: string; rejected: string; why: string }[];
+  built: { prose: string[]; lists?: { title: string; items: string[] }[]; stack: string[]; code: CodeSample[] };
+  architecture?: FlowDiagram;
+  security?: {
+    blocks: { title: string; items: string[]; shield?: boolean }[];
     note?: string;
   };
-  outcome: { metric: string; before: string; after: string; method: string }[];
+  /** Measured results; shown as Outcome (shipped) or "Results so far" (in progress). */
+  outcome?: { metric: string; result: string; method: string }[];
+  /** When and on what the outcome was last measured. */
+  tested?: { device: string; date?: string };
+  next?: string[];
 };
 
 /** The six levels of the Systems stack, top to bottom (BRIEF.md: Descend the stack). */
@@ -105,10 +111,11 @@ export type AttackCoverage = {
 
 /** What each /work lens shows for a project. A missing lens shows "Not part of this project". */
 export type ProjectLenses = {
-  design?: { alt: string; image?: string };
+  /** An image with alt text, or a text note until there is one ("Screenshots coming"). */
+  design?: { alt?: string; image?: string; note?: string };
   code?: { title: string; code: string } | { stack: string[] };
   systems?: FlowDiagram;
-  security?: { threat: string; protection: string };
+  security?: { threat: string; protection: string; /** Defaults: "Threat model", "Main protection". */ labels?: [string, string] };
 };
 
 /**
@@ -118,7 +125,8 @@ export type ProjectLenses = {
  */
 export type Status = "planned" | "in-progress" | "shipped";
 export type Progress = { current: number; total: number; unit: "week" | "stage" };
-export type BuildLogEntry = { date: string; text: string };
+/** Dated entries list newest first; entries with a state are grouped under Done / In progress / Not started. */
+export type BuildLogEntry = { date?: string; state?: "done" | "in-progress" | "not-started"; text: string };
 export type StatusFields = {
   status: Status;
   progress?: Progress;
@@ -131,15 +139,13 @@ export type Project = StatusFields & {
   slug: string;
   title: string;
   summary: string;
-  outcome: string;
   tags: Discipline[];
-  role: string;
+  role?: string;
   year: string;
-  screenshotAlt: string;
   lenses: ProjectLenses;
   stackLevels: StackLevel[];
   primaryLevel?: StackLevel;
-  caseStudy?: CaseStudy;
+  caseStudy: CaseStudy;
   /** Its pin on the Work city map (a neighbourhood or landmark inside workCity.bbox). */
   cityLocation?: CityLocation;
 };
@@ -163,6 +169,8 @@ export type AboutCommit = {
   merge?: string;
   /** An optional link, named by its destination. */
   link?: { label: string; href: string };
+  /** Its project on /work (same tab): "Case study: <title>". */
+  project?: { slug: string; title: string };
 };
 
 /** Hobbies (BRIEF.md: Hobbies). */
@@ -221,12 +229,12 @@ export type Experience = {
 
 /** Toolbox (BRIEF.md: About), grouped by area. Also the "Now" side of About's diff. */
 const toolbox = [
-  { area: "Languages", tools: ["C", "C++", "Assembly", "Python", "Java", "JavaScript", "Kotlin", "Rust", "TypeScript", "SQL (MySQL)", "Bash"] },
+  { area: "Languages", tools: ["C", "C++", "Assembly", "Python", "Java", "JavaScript", "Kotlin", "Rust", "TypeScript", "Dart", "SQL (MySQL)", "Bash"] },
   { area: "Web and mobile", tools: ["HTML", "CSS", "Flutter", "Android SDK", "Android services (VpnService, AccessibilityService, DevicePolicyManager)"] },
-  { area: "Backend", tools: ["Node.js", "REST APIs", "Databases", "PostgreSQL", "Google Cloud"] },
-  { area: "Systems", tools: ["Linux and Windows administration", "Docker", "Virtual machines", "Microcontrollers"] },
+  { area: "Backend", tools: ["Node.js", "Express", "Socket.IO", "REST APIs", "Databases", "PostgreSQL", "SQLite", "Google Cloud", "pandas", "TA-Lib"] },
+  { area: "Systems", tools: ["Linux and Windows administration", "Docker", "Apache", "Caddy", "Virtual machines", "Microcontrollers"] },
   { area: "Networking", tools: ["Routers and switches", "Firewalls", "VPNs", "Wireshark", "nmap"] },
-  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "Log analysis", "Encrypted DNS bypass protection", "ECDSA-signed tokens", "On-device privacy design"] },
+  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "Log analysis", "Encrypted DNS bypass protection", "ECDSA-signed tokens", "On-device privacy design", "Microsoft Entra ID (MSAL)"] },
   { area: "Hardware", tools: ["CCTV and security camera systems"] },
   {
     area: "Ways of working",
@@ -296,289 +304,784 @@ export const site = {
     },
   },
 
-  /** Work experience, listed on /work under the projects. [PLACEHOLDER] until real roles are added. */
+  /** Work experience, listed on /work under the projects. */
   experiences: [
     {
-      id: "experience-one",
-      role: "[PLACEHOLDER] Role title",
-      organisation: "[PLACEHOLDER] Organisation",
-      period: "2023 – 2025",
-      summary: "Placeholder: one line on what the role was for.",
-      whatIDid: ["Placeholder: something I did and what it changed.", "Placeholder: a second thing, with its result."],
-      tools: ["Placeholder tool", "Placeholder tool"],
-      stackLevels: ["host"],
-      cityLocation: { name: "Mount Pleasant", lat: 11.167, lon: -60.7929 }, // [PLACEHOLDER place]
-    },
-    {
-      id: "experience-two",
-      role: "[PLACEHOLDER] Role title",
-      organisation: "[PLACEHOLDER] Organisation",
-      period: "2021 – 2023",
-      summary: "Placeholder: one line on what the role was for.",
-      whatIDid: ["Placeholder: something I did and what it changed."],
-      tools: ["Placeholder tool"],
-      stackLevels: ["network"],
-      cityLocation: { name: "Lowlands", lat: 11.1567, lon: -60.782 }, // [PLACEHOLDER place]
+      id: "livne-lavan",
+      role: "IT & Infrastructure Technician",
+      organisation: "Livne Lavan Enterprises Ltd.",
+      period: "2019–present",
+      summary:
+        "End-to-end IT support and infrastructure for private clients and religious institutions across Jerusalem, including the Ratisbonne Monastery and several churches.",
+      whatIDid: [
+        "I design and deploy local networks, configure routers and switches, manage servers, maintenance and backups, and install CCTV systems.",
+      ],
+      tools: ["Networking", "Routers and switches", "Linux and Windows servers", "Backups", "CCTV"],
+      stackLevels: ["network", "host"],
+      primaryLevel: "network",
+      cityLocation: { name: "Bethel", lat: 11.18283, lon: -60.78493 },
     },
   ] as Experience[],
+
+  /** Projects on /work, in this order (BRIEF.md: Work). Each sits at a place baked into the Buccoo map. */
   projects: [
     {
-      slug: "placeholder-project-one",
-      cityLocation: { name: "Buccoo", lat: 11.1829, lon: -60.803 }, // [PLACEHOLDER place]
-      status: "shipped",
-      shippedAt: "2026-10-01",
-      title: "Placeholder: Project one",
-      summary: "Placeholder: one line on what this product does and who it is for.",
-      outcome: "Placeholder: one-line outcome with a number.",
-      tags: ["design", "development", "security"],
-      role: "Placeholder: Lead designer and engineer",
+      slug: "angie",
+      cityLocation: { name: "Buccoo", lat: 11.1829, lon: -60.803 },
+      status: "in-progress",
+      startedAt: "2026-11",
+      title: "Angie",
+      summary: "A privacy-first content filter with a voluntary commitment lock, proven on a real phone: under 1 ms per lookup, 100% of removal attempts blocked.",
+      tags: ["development", "systems", "security", "design"],
+      role: "Founder and product owner, solo developer",
       year: "2026",
-      screenshotAlt: "Placeholder: describe what the screenshot shows",
-      stackLevels: ["edge", "containers"],
-      primaryLevel: "containers",
+      stackLevels: ["network", "os"],
+      primaryLevel: "network",
+      buildLog: [
+        { state: "done", text: "Rust VPN filter (prototype, tested on the S24)" },
+        { state: "done", text: "Encrypted DNS, VPN switch-off and Safe Mode protections (prototype, tested on the S24)" },
+        { state: "done", text: "Settings guard (prototype, tested on the S24)" },
+        { state: "done", text: "Device Owner mode (prototype, tested on the S24)" },
+        { state: "done", text: "ECDSA-signed early release (prototype, tested on the S24)" },
+        { state: "done", text: "Product and architecture defined (40+ decisions)" },
+        { state: "in-progress", text: "The uninstall lock as a finished product feature (almost done)" },
+        { state: "not-started", text: "Flutter app" },
+        { state: "not-started", text: "Backend" },
+        { state: "not-started", text: "Households and roles" },
+        { state: "not-started", text: "Accountability partner" },
+        { state: "not-started", text: "Subscriptions" },
+        { state: "not-started", text: "On-device AI detection" },
+        { state: "not-started", text: "iOS, Windows, macOS and TV" },
+      ],
       lenses: {
-        design: { alt: "Placeholder: main screen of Project one, describe what it shows" },
-        code: {
-          title: "Placeholder: middleware/rate-limit.ts",
-          code: `export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
-  const now = Date.now();
-  const hits = (store.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) return { allowed: false };
-  store.set(key, [...hits, now]);
-  return { allowed: true };
-}`,
-        },
+        design: { note: "UI not designed yet" },
+        code: { stack: ["Rust (shared core, UniFFI)", "Kotlin/Android", "Flutter", "Node.js/TypeScript", "PostgreSQL", "Google Cloud"] },
         systems: {
-          id: "lens-p1",
-          title: "Placeholder: Project one, mini architecture",
-          summary: "Placeholder: browser to CDN to app server to database.",
-          description: "Placeholder: browser to CDN to app server to database.",
+          id: "lens-angie",
+          title: "Angie architecture",
+          summary: "Rust core, bindings, Kotlin and Swift, Flutter UI, and a Node.js and PostgreSQL backend on Google Cloud.",
+          description:
+            "A shared Rust rules engine is bound through UniFFI to the platform layers (Kotlin on Android, Swift on Apple), under one Flutter UI, with a Node.js and PostgreSQL backend on Google Cloud. The Android layer is prototyped; the Flutter app, the backend and the Apple platforms are not started.",
           nodes: [
-            { id: "b", label: "Browser" },
-            { id: "c", label: "CDN", security: true },
-            { id: "a", label: "App" },
-            { id: "d", label: "Database" },
+            { id: "core", label: "Rust core", detail: "Rules engine", security: true },
+            { id: "ffi", label: "Bindings", detail: "UniFFI" },
+            { id: "native", label: "Kotlin / Swift", detail: "Android built" },
+            { id: "ui", label: "Flutter UI", detail: "Not started" },
+            { id: "api", label: "Backend", detail: "Not started" },
           ],
-          edges: [{ label: "HTTPS" }, { label: "Forward" }, { label: "Query" }],
+          edges: [{}, {}, {}, {}],
         },
         security: {
-          threat: "Placeholder: credential stuffing against user accounts.",
-          protection: "Placeholder: rate limiting plus breached-password checks.",
+          threat: "The user in a weak moment, or a child getting around a parent's settings, with the phone in hand and time.",
+          protection: "Settings guard or Device Owner, signed release tokens, encrypted-DNS blocking, and VPN switch-off and Safe Mode handling.",
         },
       },
       caseStudy: {
-        lead: "Placeholder: one or two sentences on the outcome this project delivered.",
+        lead: "A privacy-first content filter with a voluntary commitment lock, proven on a real phone: under 1 ms per lookup, 100% of removal attempts blocked.",
         meta: [
-          { label: "Role", value: "Placeholder: Design, frontend, infrastructure" },
-          { label: "Timeline", value: "Placeholder: 12 weeks" },
-          { label: "Team", value: "Placeholder: 3 people" },
-          { label: "Stack", value: "Placeholder: Next.js, PostgreSQL, Docker" },
+          { label: "Role", value: "Founder and product owner, solo developer" },
+          { label: "Started", value: "Late November 2026" },
+          { label: "Name", value: "Angie is a working name" },
         ],
         problem: [
-          "Placeholder: what was broken or missing, for whom, and how you knew.",
-          "Placeholder: the constraint that made it hard (time, budget, legacy, compliance).",
+          "Most content blockers are easy to switch off in a weak moment: uninstall the app, turn off the VPN, or change the DNS. Many also send your browsing data to their servers.",
+          "The idea started years ago in a conversation with a friend; I'm the one building it: a blocker that can't be removed during a period you choose, that tells you honestly what it can and can't block, and that never sends what you see off your phone.",
         ],
         decisions: [
           {
-            title: "Placeholder: First design decision",
-            decision: "Placeholder: what you chose.",
-            rejected: "Placeholder: the alternative you rejected.",
-            why: "Placeholder: the evidence that settled it.",
+            title: "One shared rules engine",
+            decision: "One shared Rust rules engine (UniFFI bindings).",
+            rejected: "Separate Kotlin and Swift filters.",
+            why: "One base that behaves the same on every platform. Rust works best as a low-level cross-platform language, so the rules are written once.",
           },
           {
-            title: "Placeholder: Second design decision",
-            decision: "Placeholder: what you chose.",
-            rejected: "Placeholder: the alternative you rejected.",
-            why: "Placeholder: the evidence that settled it.",
+            title: "A local on-device VPN",
+            decision: "A local on-device VPN (VpnService). It's not a real VPN: traffic never leaves the phone.",
+            rejected: "DNS-only, or a browser extension.",
+            why: "It's the only way Android lets an app see all traffic, so nothing slips through and there's no workaround.",
+          },
+          {
+            title: "Two lock levels",
+            decision: "Two lock levels the user picks: Settings guard (Accessibility) or Device Owner.",
+            rejected: "Device Owner for everyone.",
+            why: "The normal lock can still be bypassed in one way, which I won't describe publicly. Device Owner closes it but needs a factory reset, which is too much to ask of everyone.",
+          },
+          {
+            title: "Early release by signed token",
+            decision: "Early release only through a server-signed ECDSA token.",
+            rejected: "A PIN or password.",
+            why: "A PIN can be guessed, shared or brute-forced on the device. A signed token can't be forged without the server's key, and keeps the phone and the server in sync.",
           },
         ],
         built: {
           prose: [
-            "Placeholder: how the system is put together, in two or three sentences.",
-            "Placeholder: the most interesting engineering problem and how you solved it.",
+            "AI-assisted development: Claude Opus for planning and review, Sonnet for implementation. I write the specs, review the code and run every test on real devices.",
           ],
-          stack: ["Placeholder: Framework", "Placeholder: Database", "Placeholder: Hosting", "Placeholder: CI/CD"],
+          lists: [
+            {
+              title: "Product (defined, not built yet)",
+              items: ["Households and roles", "An accountability partner with alerts", "A Free/Plus model", "A consent-based commitment lock", "40+ documented architecture decisions"],
+            },
+          ],
+          stack: [
+            "Rust (shared core, UniFFI)",
+            "Kotlin/Android (VpnService, AccessibilityService, DevicePolicyManager)",
+            "Flutter",
+            "Node.js/TypeScript",
+            "PostgreSQL",
+            "Google Cloud",
+          ],
+          code: [],
+        },
+        architecture: {
+          id: "arch-angie",
+          title: "Angie architecture",
+          summary: "Rust core, bindings, Kotlin and Swift, Flutter UI, and a Node.js and PostgreSQL backend on Google Cloud.",
+          description:
+            "A shared Rust rules engine is bound through UniFFI to the platform layers (Kotlin on Android, Swift on Apple), under one Flutter UI, with a Node.js and PostgreSQL backend on Google Cloud. The Android layer is prototyped; the Flutter app, the backend and the Apple platforms are not started.",
+          nodes: [
+            { id: "core", label: "Rust core", detail: "Rules engine", security: true },
+            { id: "ffi", label: "Bindings", detail: "UniFFI" },
+            { id: "native", label: "Kotlin / Swift", detail: "Android built" },
+            { id: "ui", label: "Flutter UI", detail: "Not started" },
+            { id: "api", label: "Node.js + PostgreSQL", detail: "Google Cloud, not started" },
+          ],
+          edges: [{}, {}, {}, {}],
+        },
+        security: {
+          blocks: [
+            {
+              title: "Threat model",
+              items: [
+                "Who: the user in a weak moment, and a child getting around a parent's settings, with the phone in hand and time.",
+                "What they'll try: uninstalling, turning off the VPN, encrypted DNS (Private DNS, Chrome secure DNS), Safe Mode and settings changes.",
+              ],
+            },
+            {
+              title: "Protections",
+              shield: true,
+              items: [
+                "Settings guard",
+                "Device Owner mode",
+                "Signed release tokens",
+                "Encrypted-DNS blocking",
+                "VPN switch-off and Safe Mode handling",
+                "Honest “Full / Partial” labels",
+              ],
+            },
+            { title: "Privacy", items: ["Detection on the device.", "No browsing or message content stored or sent.", "EU hosting."] },
+          ],
+        },
+        outcome: [
+          { metric: "Lookup overhead", result: "Under 1 ms", method: "Added per lookup by the Rust filter" },
+          { metric: "Removal attempts blocked", result: "100%", method: "Removal attempts against the Settings guard" },
+        ],
+        tested: { device: "Samsung Galaxy S24 (Android 17)" },
+      },
+    },
+    {
+      slug: "velhunt",
+      cityLocation: { name: "Mount Pleasant", lat: 11.167, lon: -60.7929 },
+      status: "shipped",
+      title: "Velhunt",
+      summary: "A live multiplayer GPS game I built alone: a server-authoritative Node.js game engine, a Flutter app for web, Android and iPhone, 8 game modes, 8 languages.",
+      tags: ["development", "systems", "security", "design"],
+      role: "Solo developer",
+      year: "2026",
+      stackLevels: ["internet", "edge"],
+      primaryLevel: "internet",
+      lenses: {
+        design: { note: "Screenshots coming" },
+        code: { stack: ["Flutter (flutter_map, geolocator, socket_io_client)", "Socket.IO", "Node.js / Express", "SQLite"] },
+        systems: {
+          id: "lens-velhunt",
+          title: "Velhunt architecture",
+          summary: "Flutter app to a Node.js game server over Socket.IO, with SQLite for accounts, stats and seasons.",
+          description:
+            "The Flutter app talks to a Node.js/Express server over Socket.IO. The server keeps live game state in memory and uses REST and SQLite for accounts, stats and seasons.",
+          nodes: [
+            { id: "app", label: "Flutter app", detail: "Web, Android, iPhone" },
+            { id: "server", label: "Node.js server", detail: "Live game state in memory", security: true },
+            { id: "db", label: "SQLite", detail: "Accounts, stats, seasons" },
+          ],
+          edges: [{ label: "Socket.IO" }, {}],
+        },
+        security: {
+          threat: "Cheating, and exposing where players are.",
+          protection: "The server is in charge: it checks catches, decides who wins and sends each phone only the positions that player may see.",
+        },
+      },
+      caseStudy: {
+        lead: "A live multiplayer GPS game I built alone: a server-authoritative Node.js game engine, a Flutter app for web, Android and iPhone, 8 game modes, 8 languages.",
+        links: [{ label: "velhunt.com", href: "https://velhunt.com" }],
+        meta: [
+          { label: "Role", value: "Solo developer" },
+          { label: "Year", value: "2026" },
+          { label: "Status", value: "Live at velhunt.com; App Store and Google Play coming" },
+          { label: "Code", value: "Not open source (© Livne Lavan Enterprises Ltd.)" },
+        ],
+        problemTitle: "How it works",
+        problem: [
+          "Hiders survive inside a shrinking safe zone while hunters track them on a live map, everyone outside on their own phone.",
+          "Lobbies with a 6-digit code or QR, host settings and presets, red zones, supply drops, seasons and ranks, VelHunt Plus (never pay-to-win), team voice and automatic rejoin.",
+        ],
+        built: {
+          prose: [
+            "A Flutter app (flutter_map, geolocator, socket_io_client) talks to a Node.js/Express server over Socket.IO, with live game state in memory. REST and SQLite hold accounts, stats and seasons. Map tiles and fonts are fetched by the server from Mapbox and Google and passed on.",
+            "VelHunt Control, my own Windows tool, checks, builds and publishes releases.",
+          ],
+          lists: [
+            { title: "Game modes", items: ["Classic", "Hunters vs One", "Infected", "Chaos", "Capture the Flag", "War", "Bounty Hunt", "Unit 767"] },
+            {
+              title: "Accessibility",
+              items: [
+                "48 × 48 tap targets",
+                "Screen reader labels",
+                "Reduced motion",
+                "Movable and resizable buttons",
+                "An accessibility statement",
+                "English, Hebrew, Arabic (RTL), Russian, Spanish, Romanian, German, Chinese",
+              ],
+            },
+            { title: "Tests", items: ["flutter analyze, with zero issues", "flutter test", "Server test suite"] },
+          ],
+          stack: ["Flutter (flutter_map, geolocator, socket_io_client)", "Socket.IO", "Node.js / Express", "REST", "SQLite"],
+          code: [],
+        },
+        architecture: {
+          id: "arch-velhunt",
+          title: "Velhunt architecture",
+          summary: "Flutter app to a Node.js game server over Socket.IO, with SQLite for accounts, stats and seasons.",
+          description:
+            "The Flutter app talks to a Node.js/Express server over Socket.IO. The server keeps live game state in memory and uses REST and SQLite for accounts, stats and seasons. It also fetches map tiles and fonts from Mapbox and Google and passes them on, so players' IP addresses are never exposed.",
+          nodes: [
+            { id: "app", label: "Flutter app", detail: "Web, Android, iPhone" },
+            { id: "server", label: "Node.js / Express", detail: "Live game state in memory", security: true },
+            { id: "db", label: "SQLite", detail: "Accounts, stats, seasons" },
+          ],
+          edges: [{ label: "Socket.IO" }, {}],
+        },
+        security: {
+          blocks: [
+            {
+              title: "Protections",
+              shield: true,
+              items: [
+                "The server is in charge: it runs timers, checks catches, decides who wins and sends each phone only the positions that player may see (anti-cheat by design).",
+                "Passwords and recovery codes are stored only as salted hashes; changing the password signs out everywhere else.",
+              ],
+            },
+            {
+              title: "Privacy",
+              items: [
+                "Locations only during lobbies and matches, in server memory only, deleted when the game closes.",
+                "Maps, fonts and team voice go through my server, so players' IP addresses are never exposed; voice is never recorded.",
+                "No ads, analytics, trackers or session replay.",
+                "Unit 767: clothing photos become a fingerprint on the phone and are deleted; optional face recognition only for signed-in players 18+ when everyone agrees, sending only numbers.",
+              ],
+            },
+          ],
+        },
+      },
+    },
+    {
+      slug: "home-soc-lab",
+      cityLocation: { name: "Lowlands", lat: 11.1567, lon: -60.782 },
+      status: "shipped",
+      shippedAt: "2026-08",
+      title: "Wazuh home SOC lab",
+      summary: "Encoded PowerShell detected and emailed end to end: Sysmon → Wazuh → custom rule → Python → inbox.",
+      tags: ["security", "systems"],
+      year: "2026",
+      stackLevels: ["containers", "os"],
+      primaryLevel: "containers",
+      lenses: {
+        code: {
+          title: "wazuh_file_email.py",
+          code: `if (
+    level >= 10
+    or rule_id == "100500"
+    or rule_id == "100501"
+):
+    agent = alert.get("agent", {}).get("name", "Unknown")
+    description = rule.get("description", "No description")`,
+        },
+        systems: {
+          id: "lens-soc",
+          title: "Home SOC lab pipeline",
+          summary: "Windows endpoint with Sysmon, Wazuh agent, Wazuh manager in Docker, custom rules, Python alerting, Gmail.",
+          description:
+            "A Windows 11 endpoint with Sysmon sends events through the Wazuh agent to a Wazuh 4.9.2 manager in Docker on Ubuntu. Custom detection rules raise alerts, and a Python script emails them to Gmail.",
+          nodes: [
+            { id: "endpoint", label: "Windows 11", detail: "Sysmon" },
+            { id: "agent", label: "Wazuh agent" },
+            { id: "manager", label: "Wazuh manager", detail: "4.9.2, Docker" },
+            { id: "rules", label: "Custom rules", detail: "100500, 100501", security: true },
+            { id: "python", label: "Python alerting" },
+            { id: "gmail", label: "Gmail" },
+          ],
+          edges: [{}, {}, {}, {}, {}],
+        },
+        security: {
+          labels: ["Detects", "Validated"],
+          threat: "Rule 100500, PowerShell execution (T1059.001); rule 100501, Base64-encoded PowerShell (T1059.001, T1027).",
+          protection: "powershell.exe -enc … → Sysmon event → Wazuh alert → email delivered.",
+        },
+      },
+      caseStudy: {
+        lead: "Encoded PowerShell detected and emailed end to end: Sysmon → Wazuh → custom rule → Python → inbox.",
+        links: [{ label: "Home-SOC-Platform on GitHub", href: "https://github.com/boaz-arch/Home-SOC-Platform" }],
+        meta: [
+          { label: "Version", value: "v1, August 2026" },
+          { label: "Wazuh", value: "4.9.2, in Docker on Ubuntu" },
+        ],
+        problem: [],
+        built: {
+          prose: [
+            "A Windows 11 endpoint with Sysmon → Wazuh agent → Wazuh 4.9.2 manager in Docker on Ubuntu → custom detection rules → Python alert automation → Gmail notification.",
+          ],
+          lists: [
+            {
+              title: "Alerting",
+              items: ["Emails for rules 100500 and 100501, and anything level 10+", "Each with the rule ID, description, agent, level and timestamp"],
+            },
+          ],
+          stack: ["Wazuh 4.9.2", "Sysmon", "Docker", "Ubuntu", "Windows 11", "Python"],
           code: [
             {
-              title: "Placeholder: middleware/rate-limit.ts",
-              language: "ts",
-              code: `// Placeholder: replace with a real excerpt from this project.
-export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
-  const now = Date.now();
-  const hits = (store.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= limit) return { allowed: false, retryAfter: windowMs - (now - hits[0]) };
-  store.set(key, [...hits, now]);
-  return { allowed: true };
-}`,
+              title: "wazuh_file_email.py (excerpt)",
+              language: "python",
+              code: `rule = alert.get("rule", {})
+level = rule.get("level", 0)
+rule_id = str(rule.get("id", ""))
+
+if (
+    level >= 10
+    or rule_id == "100500"
+    or rule_id == "100501"
+):
+    agent = alert.get("agent", {}).get("name", "Unknown")
+    description = rule.get("description", "No description")
+
+    body = f"""
+WAZUH ALERT
+
+Agent: {agent}
+Rule ID: {rule_id}
+Description: {description}
+Level: {level}
+Timestamp: {alert.get('timestamp')}
+"""`,
             },
           ],
         },
         architecture: {
-          id: "case-architecture",
-          title: "Placeholder: Project one architecture",
-          summary: "Placeholder: requests pass through a CDN with TLS, an app server and a database.",
+          id: "arch-soc",
+          title: "Home SOC lab pipeline",
+          summary: "Windows endpoint with Sysmon, Wazuh agent, Wazuh manager in Docker, custom rules, Python alerting, Gmail.",
           description:
-            "Placeholder: a browser request reaches the CDN, which terminates TLS and forwards to the application server. The server reads and writes the database and returns the response through the CDN.",
+            "A Windows 11 endpoint with Sysmon sends events through the Wazuh agent to a Wazuh 4.9.2 manager in Docker on Ubuntu. Custom detection rules 100500 and 100501 raise alerts, and a Python script emails them to Gmail.",
           nodes: [
-            { id: "browser", label: "Browser" },
-            { id: "cdn", label: "CDN edge", detail: "TLS 1.3", security: true },
-            { id: "app", label: "App server", detail: "Placeholder" },
-            { id: "auth", label: "Auth check", detail: "Placeholder", security: true },
-            { id: "db", label: "Database", detail: "Placeholder" },
+            { id: "endpoint", label: "Windows 11", detail: "Sysmon" },
+            { id: "agent", label: "Wazuh agent" },
+            { id: "manager", label: "Wazuh manager", detail: "4.9.2, Docker on Ubuntu" },
+            { id: "rules", label: "Custom rules", detail: "100500, 100501", security: true },
+            { id: "python", label: "Python alerting" },
+            { id: "gmail", label: "Gmail" },
           ],
-          edges: [{ label: "HTTPS" }, { label: "Forward" }, { label: "Session" }, { label: "Query" }],
-          response: "Response",
-          group: { label: "Placeholder: Private network", from: 2, to: 4 },
+          edges: [{}, {}, {}, {}, {}],
         },
         security: {
-          threats: [
+          blocks: [
             {
-              asset: "Placeholder: User accounts",
-              threat: "Placeholder: Credential stuffing",
-              likelihood: "Placeholder: High",
-              mitigation: "Placeholder: Rate limiting and breached-password check",
+              title: "Detection rules",
+              shield: true,
+              items: ["100500: PowerShell execution (T1059.001)", "100501: Base64-encoded PowerShell (T1059.001, T1027)"],
             },
-            {
-              asset: "Placeholder: Customer data",
-              threat: "Placeholder: SQL injection",
-              likelihood: "Placeholder: Medium",
-              mitigation: "Placeholder: Parameterised queries, least-privilege DB role",
-            },
-            {
-              asset: "Placeholder: Session tokens",
-              threat: "Placeholder: Cross-site scripting",
-              likelihood: "Placeholder: Medium",
-              mitigation: "Placeholder: CSP, HttpOnly cookies, output encoding",
-            },
+            { title: "Validation", items: ["powershell.exe -enc … → Sysmon event → Wazuh alert → email delivered."] },
           ],
-          protections: [
-            "Placeholder: HTTPS everywhere with HSTS preload.",
-            "Placeholder: Content-Security-Policy with no third-party scripts.",
-            "Placeholder: Secrets in a vault, rotated every 90 days.",
-          ],
-          testing: [
-            "Placeholder: what you tested (OWASP ASVS level, scope).",
-            "Placeholder: which tools you used and what they found.",
-            "Placeholder: what you fixed and how you verified the fix.",
-          ],
-          note: "Placeholder: one security finding worth calling out, and how it was resolved.",
         },
-        outcome: [
-          { metric: "Placeholder: Task completion time", before: "[Placeholder: metric]", after: "[Placeholder: metric]", method: "Placeholder: how it was measured" },
-          { metric: "Placeholder: Lighthouse performance", before: "[Placeholder: metric]", after: "[Placeholder: metric]", method: "Placeholder: how it was measured" },
-          { metric: "Placeholder: Critical vulnerabilities", before: "[Placeholder: metric]", after: "[Placeholder: metric]", method: "Placeholder: how it was measured" },
+        next: [
+          "More ATT&CK detections (persistence, lateral movement)",
+          "IOC rules",
+          "VirusTotal enrichment",
+          "Threat intelligence",
+          "Active response",
+          "Slack/Teams alerts",
+          "Dashboards",
         ],
       },
     },
     {
-      slug: "placeholder-project-two",
-      cityLocation: { name: "Bon Accord", lat: 11.155, lon: -60.8245 }, // [PLACEHOLDER place]
+      slug: "myshell",
+      cityLocation: { name: "Bon Accord", lat: 11.155, lon: -60.8245 },
+      status: "in-progress",
+      startedAt: "2025",
+      title: "myshell",
+      summary: "A Unix-like shell written from scratch in C on POSIX system calls: pipelines of any length, redirection, background jobs and signal-based job control.",
+      tags: ["systems", "development"],
+      year: "2025–2026",
+      stackLevels: ["os"],
+      primaryLevel: "os",
+      buildLog: [
+        { state: "done", text: "External commands (fork, execvp, waitpid)" },
+        { state: "done", text: "Built-ins: cd, pwd, exit, history, jobs" },
+        { state: "done", text: "< > >> redirection (open, dup2)" },
+        { state: "done", text: "Multi-pipe pipelines" },
+        { state: "done", text: "Background jobs with &" },
+        { state: "done", text: "Job table and completion notices (SIGCHLD, WNOHANG)" },
+        { state: "done", text: "Ctrl+C (SIGINT) and Ctrl+Z (SIGTSTP, WUNTRACED)" },
+      ],
+      lenses: {
+        code: {
+          title: "Example session",
+          code: `MyShell>> sleep 30 &
+[1] 4187
+
+MyShell>> sleep 100
+^Z
+[2] Stopped sleep 100`,
+        },
+        systems: {
+          id: "lens-myshell",
+          title: "myshell modules",
+          summary: "Input and history, parser, built-ins and executor, redirection and pipelines, jobs and signals.",
+          description:
+            "A line is saved to history and parsed into commands. Built-ins run in the shell; other commands are forked and executed, with redirection and pipelines wired up first. Jobs and signals track background and stopped processes.",
+          nodes: [
+            { id: "input", label: "Input", detail: "History" },
+            { id: "parser", label: "Parser" },
+            { id: "exec", label: "Executor", detail: "Built-ins" },
+            { id: "io", label: "Redirection", detail: "Pipelines" },
+            { id: "jobs", label: "Jobs", detail: "Signals" },
+          ],
+          edges: [{}, {}, {}, {}],
+        },
+      },
+      caseStudy: {
+        lead: "A Unix-like shell written from scratch in C on POSIX system calls: pipelines of any length, redirection, background jobs and signal-based job control.",
+        links: [{ label: "myshell on GitHub", href: "https://github.com/boaz-arch/myshell" }],
+        meta: [{ label: "Timeline", value: "First version 2025, rewritten July–August 2026" }],
+        problem: [],
+        built: {
+          prose: ["Modules for the parser, executor, redirection, pipeline, jobs, signals, history and built-ins."],
+          stack: ["C", "POSIX system calls"],
+          code: [
+            {
+              title: "Example session (README)",
+              language: "text",
+              code: `MyShell>> sleep 30 &
+[1] 4187
+
+MyShell>> jobs
+[1] Running sleep 30
+
+MyShell>> sleep 100
+^Z
+[2] Stopped sleep 100
+
+MyShell>> jobs
+[1] Running sleep 30
+[2] Stopped sleep 100
+
+[1] Done                    sleep 30`,
+            },
+          ],
+        },
+        architecture: {
+          id: "arch-myshell",
+          title: "myshell modules",
+          summary: "Input and history, parser, built-ins and executor, redirection and pipelines, jobs and signals.",
+          description:
+            "A line is saved to history and parsed into commands. Built-ins run in the shell; other commands are forked and executed, with redirection and pipelines wired up first. Jobs and signals track background and stopped processes.",
+          nodes: [
+            { id: "input", label: "Input", detail: "History" },
+            { id: "parser", label: "Parser" },
+            { id: "exec", label: "Executor", detail: "Built-ins" },
+            { id: "io", label: "Redirection", detail: "Pipelines" },
+            { id: "jobs", label: "Jobs", detail: "Signals" },
+          ],
+          edges: [{}, {}, {}, {}],
+        },
+        next: [
+          "fg / bg and process groups (setpgid, killpg)",
+          "Quotes and environment variables",
+          "Command chaining (; && ||)",
+          "A ulimit built-in (getrlimit/setrlimit)",
+          "Then OS extensions: a virtual memory simulator (demand paging, page tables, FIFO/LRU), a scheduler simulator (FCFS, Round Robin, Priority) and multi-threaded workloads",
+          "Later: the engine behind the simulated machine in this site's Security challenge",
+        ],
+      },
+    },
+    {
+      slug: "versescape",
+      cityLocation: { name: "Mount Irvine", lat: 11.1863, lon: -60.794 },
+      status: "in-progress",
+      title: "VerseScape",
+      summary: "A Flutter app that renders Bible verses over landscape photos from my own hikes onto the lock screen, with its own self-hosted account server and release tooling.",
+      tags: ["development", "systems", "security", "design"],
+      role: "Solo developer",
+      year: "2026",
+      stackLevels: ["edge", "host", "containers"],
+      primaryLevel: "edge",
+      buildLog: [
+        { state: "done", text: "v0.0.7 published for Android, sideloaded with in-app updates" },
+        { state: "not-started", text: "Store releases" },
+        { state: "not-started", text: "Payments connected" },
+      ],
+      lenses: {
+        design: { note: "Screenshots coming" },
+        code: { stack: ["Flutter/Dart", "Kotlin and Java plugin", "Swift widget", "Dart server"] },
+        systems: {
+          id: "lens-versescape",
+          title: "VerseScape architecture",
+          summary: "App over HTTPS to Apache, then a Dart account server in Docker.",
+          description:
+            "The app reaches apps.livnelavan.com over HTTPS. Apache passes requests to my Dart account server, which runs in Docker on Ubuntu with SQLite. VerseScape Control manages the server over SSH, and updates come from a GitHub Releases feed.",
+          nodes: [
+            { id: "app", label: "Flutter app" },
+            { id: "apache", label: "Apache", detail: "apps.livnelavan.com", security: true },
+            { id: "server", label: "Dart server", detail: "Docker on Ubuntu" },
+            { id: "db", label: "SQLite" },
+          ],
+          edges: [{ label: "HTTPS", security: true }, {}, {}],
+        },
+        security: {
+          threat: "SQL injection, slow-regex input, oversized or malformed requests, and tampered updates.",
+          protection: "A scan that fails the build on unsafe patterns, security tests, and APK updates verified by SHA-256 before install.",
+        },
+      },
+      caseStudy: {
+        lead: "A Flutter app that renders Bible verses over landscape photos from my own hikes onto the lock screen, with its own self-hosted account server and release tooling.",
+        links: [{ label: "The hikes behind the landscapes", href: "/hobbies" }],
+        meta: [
+          { label: "Role", value: "Solo developer" },
+          { label: "Year", value: "2026" },
+          { label: "Status", value: "v0.0.7 published for Android, sideloaded with in-app updates; not in the stores yet; payments not connected" },
+        ],
+        problem: [],
+        built: {
+          prose: [
+            "The landscapes come from my own hikes and photos friends sent me.",
+            "My own Dart and SQLite account server runs in Docker on Ubuntu behind Apache, at apps.livnelavan.com. VerseScape Control, my Windows app, manages accounts, prices, releases, the server over SSH, backups and the audit trail.",
+          ],
+          lists: [
+            {
+              title: "Features",
+              items: [
+                "Wallpaper renderer (pure dart:ui, preview = export)",
+                "Scheduled changes from every 15 minutes to daily, landing on the hour",
+                "Daily verse with no recent repeats and theme-matched landscapes",
+                "5 fonts and full styling",
+                "Verse library and favourites",
+                "Personal photos",
+                "Daily inspiration",
+                "Plus and Family plans",
+              ],
+            },
+            {
+              title: "On iPhone",
+              items: [
+                "iOS can't set wallpapers programmatically, so there are three legitimate paths: save to Photos, a Lock Screen widget, and a Shortcuts automation fed 7 days ahead.",
+              ],
+            },
+            {
+              title: "Content",
+              items: [
+                "Public-domain Bibles (WEB, KJV, Hebrew, Russian Synodal, Romanian Cornilescu) mapped onto one verse layout",
+                "Licences checked for ESV and NIV before any paid release",
+                "App in English, Hebrew (RTL), Russian and Romanian",
+              ],
+            },
+            {
+              title: "Accessibility",
+              items: ["Aimed at IS 5568 / WCAG AA", "Screen reader labels", "AA contrast", "48-point targets", "Large text", "RTL", "An automated accessibility test"],
+            },
+          ],
+          stack: ["Flutter/Dart", "Kotlin and Java plugin", "Swift widget", "Dart server", "SQLite", "Docker", "Apache"],
+          code: [],
+        },
+        architecture: {
+          id: "arch-versescape",
+          title: "VerseScape architecture",
+          summary: "App over HTTPS to Apache, then a Dart account server in Docker.",
+          description:
+            "The app reaches apps.livnelavan.com over HTTPS. Apache passes requests to my Dart account server, which runs in Docker on Ubuntu with SQLite. VerseScape Control manages the server over SSH, and updates come from a GitHub Releases feed.",
+          nodes: [
+            { id: "app", label: "Flutter app" },
+            { id: "apache", label: "Apache", detail: "apps.livnelavan.com", security: true },
+            { id: "server", label: "Dart server", detail: "Docker on Ubuntu" },
+            { id: "db", label: "SQLite" },
+          ],
+          edges: [{ label: "HTTPS", security: true }, {}, {}],
+        },
+        security: {
+          blocks: [
+            {
+              title: "Build scan",
+              shield: true,
+              items: [
+                "Fails the build on SQL built from values, regexes built from variables, plain http://, secrets in git and unsafe Android manifest flags.",
+              ],
+            },
+            {
+              title: "Security tests",
+              items: ["SQL injection", "Slow-regex input", "Links in user text", "Oversized or malformed requests", "Admin access", "The update feed"],
+            },
+            {
+              title: "Releases",
+              shield: true,
+              items: ["APK updates verified by SHA-256 before install.", "Signing key never in git.", "A sealed audit trail."],
+            },
+          ],
+        },
+        next: [
+          "Own domain",
+          "Payments (Lemon Squeezy or Paddle)",
+          "Password reset by email",
+          "Native-speaker review",
+          "Legal review",
+          "Real-device testing (TalkBack/VoiceOver, OEM battery savers)",
+        ],
+      },
+    },
+    {
+      slug: "support-visit-app",
+      cityLocation: { name: "Crown Point", lat: 11.1589, lon: -60.8346 },
       status: "shipped",
-      shippedAt: "2026-06-15",
-      title: "Placeholder: Project two",
-      summary: "Placeholder: one line on a design-led project.",
-      outcome: "Placeholder: one-line outcome with a number.",
-      tags: ["design"],
-      role: "Placeholder: Product designer",
-      year: "2025",
-      screenshotAlt: "Placeholder: describe what the screenshot shows",
+      title: "Support visit app",
+      summary: "An Android app my dad and I use for every customer visit. It replaced Excel and paper.",
+      tags: ["development"],
+      year: "2026",
       stackLevels: [],
       lenses: {
-        design: { alt: "Placeholder: wireframe of Project two's main flow, describe it" },
+        code: { stack: ["Kotlin", "Android SDK", "AndroidX", "Coroutines", "JSON in internal storage"] },
+        security: {
+          threat: "The visit records hold client names and emails.",
+          protection: "Microsoft sign-in (MSAL, Microsoft Entra ID), with the app registration config kept out of git.",
+        },
+      },
+      caseStudy: {
+        lead: "An Android app my dad and I use for every customer visit. It replaced Excel and paper.",
+        meta: [
+          { label: "Built for", value: "Livne Lavan, at my dad's request, with the help of AI" },
+          { label: "Status", value: "Shipped, in daily use" },
+        ],
+        problem: [],
+        built: {
+          prose: [],
+          lists: [
+            {
+              title: "Features",
+              items: [
+                "Create visit reports: client, date, start and end time, work done, client email, PDF report link",
+                "History with search by client, date or description",
+                "Local JSON storage",
+                "Safeguards for missing, empty, invalid or corrupted records",
+              ],
+            },
+          ],
+          stack: ["Kotlin", "Android SDK", "AndroidX", "RecyclerView", "ViewBinding", "Coroutines", "Lifecycle components", "JSON in internal storage"],
+          code: [],
+        },
+        security: {
+          blocks: [
+            {
+              title: "Protections",
+              shield: true,
+              items: [
+                "Microsoft sign-in (MSAL, Microsoft Entra ID).",
+                "The Azure app registration config is kept out of git, and the build fails clearly if it's missing.",
+              ],
+            },
+          ],
+        },
+        next: ["Encrypt the local visit file (Android EncryptedFile), since it holds client names and emails."],
       },
     },
     {
-      slug: "placeholder-project-three",
-      cityLocation: { name: "Mount Irvine", lat: 11.1863, lon: -60.794 }, // [PLACEHOLDER place]
+      slug: "market-signal-scanner",
+      cityLocation: { name: "Canaan", lat: 11.1587, lon: -60.8103 },
       status: "shipped",
-      shippedAt: "2026-03-20",
-      title: "Placeholder: Project three",
-      summary: "Placeholder: one line on a full-stack build.",
-      outcome: "Placeholder: one-line outcome with a number.",
+      title: "Real-time market signal scanner",
+      summary: "A resilient real-time pipeline that streams live prices for 20 currency pairs, detects signals and grades its own results.",
       tags: ["development", "systems"],
-      role: "Placeholder: Full-stack developer",
-      year: "2025",
-      screenshotAlt: "Placeholder: describe what the screenshot shows",
-      stackLevels: ["host", "containers", "os"],
-      primaryLevel: "os",
+      year: "2025–2026",
+      stackLevels: [],
       lenses: {
-        code: { stack: ["Placeholder: TypeScript", "Placeholder: Node.js", "Placeholder: PostgreSQL", "Placeholder: Docker"] },
+        code: { stack: ["Python", "pandas", "requests", "TA-Lib", "OANDA v3 REST and streaming APIs", "Telegram Bot API"] },
         systems: {
-          id: "lens-p3",
-          title: "Placeholder: Project three, mini architecture",
-          summary: "Placeholder: reverse proxy to API container to database.",
-          description: "Placeholder: reverse proxy to API container to database.",
+          id: "lens-scanner",
+          title: "Signal scanner pipeline",
+          summary: "Price stream, candles, strategies, alert, expiry worker, stats.",
+          description:
+            "Live 1-minute prices stream in and become candles. Strategies look for signals and send a Telegram alert. An expiry worker grades every signal, and the results are rolled up into stats.",
           nodes: [
-            { id: "p", label: "Proxy", security: true },
-            { id: "a", label: "API" },
-            { id: "d", label: "Database" },
+            { id: "stream", label: "Price stream", detail: "OANDA v3" },
+            { id: "candles", label: "Candles", detail: "1 minute" },
+            { id: "strategies", label: "Strategies", detail: "TA-Lib" },
+            { id: "alert", label: "Alert", detail: "Telegram" },
+            { id: "expiry", label: "Expiry worker" },
+            { id: "stats", label: "Stats", detail: "CSV roll-ups" },
           ],
-          edges: [{ label: "TLS" }, { label: "Query" }],
-        },
-      },
-    },
-    {
-      slug: "placeholder-project-four",
-      cityLocation: { name: "Crown Point", lat: 11.1589, lon: -60.8346 }, // [PLACEHOLDER place]
-      status: "in-progress",
-      progress: { current: 3, total: 4, unit: "week" },
-      startedAt: "2026-11-16",
-      buildLog: [
-        { date: "2026-12-07", text: "Placeholder: what got finished this week, in one or two lines." },
-        { date: "2026-11-30", text: "Placeholder: a decision made or a problem solved." },
-        { date: "2026-11-23", text: "Placeholder: first working version of the core piece." },
-        { date: "2026-11-16", text: "Placeholder: started; the goal and the plan in one line." },
-      ],
-      title: "Placeholder: Project four",
-      summary: "Placeholder: one line on an infrastructure project.",
-      outcome: "Placeholder: one-line outcome with a number.",
-      tags: ["systems", "security"],
-      role: "Placeholder: Infrastructure engineer",
-      year: "2024",
-      screenshotAlt: "Placeholder: describe what the screenshot shows",
-      stackLevels: ["internet", "network", "host"],
-      primaryLevel: "network",
-      lenses: {
-        systems: {
-          id: "lens-p4",
-          title: "Placeholder: Project four, mini architecture",
-          summary: "Placeholder: WAN to firewall to VLANs to hosts.",
-          description: "Placeholder: WAN to firewall to VLANs to hosts.",
-          nodes: [
-            { id: "w", label: "WAN" },
-            { id: "f", label: "Firewall", security: true },
-            { id: "v", label: "VLANs" },
-            { id: "h", label: "Hosts" },
-          ],
-          edges: [{ label: "Inbound" }, { label: "Filtered", security: true }, { label: "Trunk" }],
+          edges: [{}, {}, {}, {}, {}],
         },
         security: {
-          threat: "Placeholder: lateral movement between segments.",
-          protection: "Placeholder: default-deny firewall rules between VLANs.",
+          threat: "Leaked API credentials.",
+          protection: "Credentials only from environment variables, never in code.",
         },
       },
-    },
-    {
-      slug: "placeholder-project-five",
-      cityLocation: { name: "Canaan", lat: 11.1587, lon: -60.8103 }, // [PLACEHOLDER place]
-      status: "planned",
-      title: "Placeholder: Project five",
-      summary: "Placeholder: one line on a security assessment.",
-      outcome: "Placeholder: one-line outcome with a number.",
-      tags: ["security"],
-      role: "Placeholder: Security tester",
-      year: "2024",
-      screenshotAlt: "Placeholder: describe what the screenshot shows",
-      stackLevels: ["edge", "network"],
-      primaryLevel: "edge",
-      lenses: {
+      caseStudy: {
+        lead: "A resilient real-time pipeline that streams live prices for 20 currency pairs, detects signals and grades its own results.",
+        meta: [{ label: "Period", value: "2025–2026" }],
+        problem: [],
+        built: {
+          prose: ["Signals only: it never places trades."],
+          lists: [
+            {
+              title: "Pipeline",
+              items: [
+                "OANDA v3 streaming of 1-minute prices in batched connections, with automatic reconnect and backoff, REST backfill for missing bars and a stale-stream watchdog",
+                "Signal detection with TA-Lib: engulfing candles at swing levels in ATR-defined ranges, and RSI reversals",
+                "Telegram alerts timed before each 5-minute candle close",
+                "An expiry worker that grades every signal",
+                "CSV logging with hourly and daily roll-ups by symbol and strategy",
+                "A supervisor that restarts after crashes and pauses on weekends (Israel time)",
+                "Dry-run mode",
+              ],
+            },
+          ],
+          stack: ["Python", "pandas", "requests", "TA-Lib", "OANDA v3 REST and streaming APIs", "Telegram Bot API"],
+          code: [],
+        },
+        architecture: {
+          id: "arch-scanner",
+          title: "Signal scanner pipeline",
+          summary: "Price stream, candles, strategies, alert, expiry worker, stats.",
+          description:
+            "Live 1-minute prices stream in and become candles. Strategies look for signals and send a Telegram alert. An expiry worker grades every signal, and the results are rolled up into stats.",
+          nodes: [
+            { id: "stream", label: "Price stream", detail: "OANDA v3" },
+            { id: "candles", label: "Candles", detail: "1 minute" },
+            { id: "strategies", label: "Strategies", detail: "TA-Lib" },
+            { id: "alert", label: "Alert", detail: "Telegram" },
+            { id: "expiry", label: "Expiry worker" },
+            { id: "stats", label: "Stats", detail: "CSV roll-ups" },
+          ],
+          edges: [{}, {}, {}, {}, {}],
+        },
         security: {
-          threat: "Placeholder: exposed admin panel behind a weak WAF rule.",
-          protection: "Placeholder: admin moved behind VPN, WAF rule tightened.",
+          blocks: [{ title: "Credentials", shield: true, items: ["Credentials only from environment variables, never in code."] }],
         },
       },
     },
   ] satisfies Project[] as Project[],
+
+  /** Smaller projects on /work: name and one line, no page, no pin. */
+  moreProjects: [
+    { name: "Chess and checkers engines", text: "With Minimax AI (Python, Java)" },
+    { name: "Flappy Bird clone", text: "Physics and collision" },
+  ],
 
   securityWork: [
     {
@@ -892,7 +1395,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       message: "Founded Angie: cross-platform content protection",
       story:
         "The idea started years ago in a conversation with a friend and now I'm the one building it: a privacy-first app that helps adults and families block unwanted content, with a voluntary commitment lock that makes it hard to remove during a period you choose. I lead the product and architecture, and I proved the risky parts first on a real phone: a Rust filter adding under 1 ms per lookup, and a Settings guard that blocked every removal attempt.",
-      // link: the Angie case study on /work, once it exists
+      project: { slug: "angie", title: "Angie" },
       added: ["Rust", "Android system services", "Product architecture", "Cryptographic signing (ECDSA)"],
     },
     {
@@ -901,6 +1404,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       message: "Built a home SOC lab with Wazuh",
       story:
         "A home Security Operations Center with Wazuh, Sysmon and Docker. I wrote my own detection rules for PowerShell abuse and Base64-encoded commands, mapped to MITRE ATT&CK, and a Python pipeline that emails me high-severity alerts, for example when a terminal is opened.",
+      project: { slug: "home-soc-lab", title: "Wazuh home SOC lab" },
       added: ["Wazuh", "Sysmon", "Detection engineering", "MITRE ATT&CK"],
     },
     {
@@ -909,7 +1413,8 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       message: "Shipped Velhunt, a real-life hide-and-seek game",
       story: "Velhunt is live at velhunt.com, with App Store and Google Play releases coming soon.",
       link: { label: "velhunt.com", href: "https://velhunt.com" },
-      added: [], // Velhunt's stack: to confirm
+      project: { slug: "velhunt", title: "Velhunt" },
+      added: ["Flutter", "Node.js", "Socket.IO", "Real-time multiplayer"],
     },
     {
       hash: "d17b4e3",
@@ -925,6 +1430,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
       message: "First OS simulator: a Unix shell in C",
       story:
         "I built a Unix shell from scratch in C with piping, job control, I/O redirection and signal handling, plus a virtual memory simulation with demand paging and FIFO replacement. In 2026 I rewrote and improved it.",
+      project: { slug: "myshell", title: "myshell" },
       added: ["C", "POSIX", "Memory management", "Process scheduling"],
     },
     {
@@ -1183,61 +1689,7 @@ export function statusText(item: StatusFields) {
   return p ? `In progress · ${p.unit} ${p.current} of ${p.total}` : "In progress";
 }
 
-/**
- * Every project has a case study page (DESIGN.md). Projects without written
- * content get the template filled with visibly marked placeholders.
- */
+/** Every project has a case study page with only its real content (BRIEF.md: Case study content). */
 export function caseStudyFor(p: Project): CaseStudy {
-  if (p.caseStudy) return p.caseStudy;
-  const name = p.title.replace(/^Placeholder:s*/, "");
-  return {
-    lead: p.outcome,
-    meta: [
-      { label: "Role", value: p.role },
-      { label: "Year", value: p.year },
-      { label: "Team", value: "Placeholder: team size" },
-      { label: "Stack", value: "Placeholder: main technologies" },
-    ],
-    problem: ["Placeholder: what was broken or missing, for whom, and how you knew."],
-    decisions: [
-      {
-        title: "Placeholder: Key decision",
-        decision: "Placeholder: what you chose.",
-        rejected: "Placeholder: the alternative you rejected.",
-        why: "Placeholder: the evidence that settled it.",
-      },
-    ],
-    built: {
-      prose: ["Placeholder: how it is put together, in two or three sentences."],
-      stack: p.lenses.code && "stack" in p.lenses.code ? p.lenses.code.stack : ["Placeholder: main technologies"],
-      code: p.lenses.code && "code" in p.lenses.code ? [{ title: p.lenses.code.title, language: "ts", code: p.lenses.code.code }] : [],
-    },
-    architecture: p.lenses.systems
-      ? { ...p.lenses.systems, id: `arch-${p.slug}` }
-      : {
-          id: `arch-${p.slug}`,
-          title: `Placeholder: ${name} architecture`,
-          summary: "Placeholder: the main parts of the system and how a request moves through them.",
-          description: "Placeholder: the main parts of the system and how a request moves through them.",
-          nodes: [
-            { id: "client", label: "Client" },
-            { id: "service", label: "Service", detail: "Placeholder" },
-            { id: "data", label: "Data store", detail: "Placeholder" },
-          ],
-          edges: [{ label: "Request" }, { label: "Query" }],
-        },
-    security: {
-      threats: [
-        {
-          asset: "Placeholder: Main asset",
-          threat: p.lenses.security?.threat ?? "Placeholder: Main threat",
-          likelihood: "Placeholder: Likelihood",
-          mitigation: p.lenses.security?.protection ?? "Placeholder: Mitigation",
-        },
-      ],
-      protections: [p.lenses.security?.protection ?? "Placeholder: the main protection."],
-      testing: ["Placeholder: how it was tested."],
-    },
-    outcome: [{ metric: "Placeholder: Main result", before: "[Placeholder: metric]", after: "[Placeholder: metric]", method: "Placeholder: how it was measured" }],
-  };
+  return p.caseStudy;
 }

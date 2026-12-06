@@ -5,7 +5,6 @@ import { projectNumber, type Project } from "@/content/site";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TransitionLink } from "@/components/nav/TransitionLink";
 import { TagList } from "@/components/ui/Tag";
-import { PlaceholderFrame } from "@/components/ui/Placeholder";
 import { CodePanel } from "@/components/ui/CodePanel";
 import { FlowDiagram } from "@/components/ui/FlowDiagram";
 import { ShieldIcon } from "@/components/icons";
@@ -82,9 +81,7 @@ export function ProjectRow({
               <TagList tags={project.tags} />
             </div>
           </ViewTransition>
-          <p className="text-small text-text-muted">
-            {project.role} · {project.year}
-          </p>
+          <p className="text-small text-text-muted">{project.role ? `${project.role} · ${project.year}` : project.year}</p>
         </div>
       </article>
     </ViewTransition>
@@ -94,24 +91,32 @@ export function ProjectRow({
 /** What the row shows for the current lens. Missing content keeps the frame's height. */
 function LensArea({ project, lens }: { project: Project; lens: Lens }) {
   const l = project.lenses;
-  const missing = (
+  const note = (text: string) => (
     <div className="flex aspect-[16/10] items-center justify-center rounded-md border border-dashed border-border px-6 text-center text-small text-text-muted">
-      Not part of this project
+      {text}
     </div>
   );
+  const missing = note("Not part of this project");
+  const image = l.design?.image ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={l.design.image} alt={l.design.alt ?? ""} className="aspect-[16/10] w-full rounded-md border border-border object-cover" />
+  ) : null;
 
   switch (lens) {
     case "overview":
-      return <PlaceholderFrame label="Placeholder: project screenshot" className="transition-colors duration-(--dur-fast) ease-out group-hover:border-border-strong in-data-[pin-hot]:border-border-strong" />;
+      // The image when there is one; until then the project's real lens content (BRIEF.md: Work).
+      if (image) return image;
+      return <LensArea project={project} lens={l.code ? "code" : l.security ? "security" : "systems"} />;
     case "design":
-      return l.design ? <PlaceholderFrame label={`Placeholder: design image. ${l.design.alt}`} /> : missing;
+      if (image) return image;
+      return l.design?.note ? note(l.design.note) : missing;
     case "code":
       if (!l.code) return missing;
-      if ("code" in l.code) return <CodePanel title={l.code.title} code={l.code.code} className="relative z-[1]" />;
+      if ("code" in l.code) return <CodePanel title={l.code.title} code={l.code.code} wrap className="relative z-[1]" />;
       return (
         <div className="aspect-[16/10] rounded-md border border-border bg-surface-1 p-6">
           <p className="text-label text-text-secondary">Stack</p>
-          <ul className="mt-3 space-y-1 text-body text-text">
+          <ul className="mt-3 space-y-1 text-body text-text [overflow-wrap:anywhere]">
             {l.code.stack.map((s) => (
               <li key={s}>{s}</li>
             ))}
@@ -130,13 +135,13 @@ function LensArea({ project, lens }: { project: Project; lens: Lens }) {
       return l.security ? (
         <dl className="flex aspect-[16/10] flex-col justify-center gap-4 rounded-md border border-border bg-surface-1 p-6 text-body">
           <div>
-            <dt className="text-small text-text-muted">Threat model</dt>
+            <dt className="text-small text-text-muted">{l.security.labels?.[0] ?? "Threat model"}</dt>
             <dd className="text-text">{l.security.threat}</dd>
           </div>
           <div>
             <dt className="flex items-center gap-2 text-small text-text-muted">
               <ShieldIcon size={14} className="text-accent" />
-              Main protection
+              {l.security.labels?.[1] ?? "Main protection"}
             </dt>
             <dd className="text-text">{l.security.protection}</dd>
           </div>

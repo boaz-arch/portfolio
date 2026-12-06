@@ -1,3 +1,5 @@
+import type { CaseStudy } from "@/content/site";
+
 /** Case study section order and ids, shared by server sections and client nav (BRIEF.md template order). */
 export const CASE_SECTIONS = [
   { id: "problem", title: "Problem", fn: "CaseProblem", lens: null },
@@ -8,4 +10,22 @@ export const CASE_SECTIONS = [
   { id: "outcome", title: "Outcome", fn: "CaseOutcome", lens: null },
   // In-progress projects show the build log in place of the outcome (BRIEF.md: Project status).
   { id: "build-log", title: "Build log", fn: "CaseBuildLog", lens: null },
+  { id: "next", title: "Next", fn: "CaseNext", lens: null },
 ] as const;
+
+export type CaseSectionId = (typeof CASE_SECTIONS)[number]["id"];
+
+/** The sections this case study actually has, with its own titles. A section with no real content is left out. */
+export function caseSections(cs: CaseStudy, inProgress: boolean) {
+  const has: Record<CaseSectionId, boolean> = {
+    problem: cs.problem.length > 0,
+    "design-decisions": !!cs.decisions?.length,
+    "how-its-built": true,
+    "system-architecture": !!cs.architecture,
+    security: !!cs.security?.blocks.length,
+    outcome: !inProgress && !!cs.outcome?.length,
+    "build-log": inProgress,
+    next: !!cs.next?.length,
+  };
+  return CASE_SECTIONS.filter((s) => has[s.id]).map((s) => ({ ...s, title: s.id === "problem" && cs.problemTitle ? cs.problemTitle : s.title }));
+}

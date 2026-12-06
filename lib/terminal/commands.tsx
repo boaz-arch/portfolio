@@ -204,7 +204,7 @@ export const COMMANDS: Record<string, Command> = {
               {ctx.link(`/work/${p.slug}`, p.title)}
               <span className="text-text-secondary">
                 {" "}
-                · {p.tags.map((t) => disciplines.find((d) => d.id === t)?.label).join(", ")} · {statusText(p) ?? p.outcome}
+                · {p.tags.map((t) => disciplines.find((d) => d.id === t)?.label).join(", ")} · {statusText(p) ?? p.year}
               </span>
             </span>
           </li>

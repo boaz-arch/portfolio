@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import type { AboutCommit } from "@/content/site";
 import { ChevronIcon } from "@/components/icons";
 import { PlaceholderFrame } from "@/components/ui/Placeholder";
+import { TransitionLink } from "@/components/nav/TransitionLink";
 
 /**
  * "git log of me" (DESIGN.md: The workbench). A real <ol> of commits, newest
@@ -112,6 +113,13 @@ function Commit({ commit: c, older, lane }: { commit: AboutCommit; older?: About
                   {c.link.label}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
+              </p>
+            ) : null}
+            {c.project ? (
+              <p className="mt-3">
+                <TransitionLink href={`/work/${c.project.slug}`} className="text-body text-text underline underline-offset-4">
+                  Case study: {c.project.title}
+                </TransitionLink>
               </p>
             ) : null}
             {c.added.length ? (

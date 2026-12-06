@@ -2,7 +2,7 @@ import type { CaseStudy, Project } from "@/content/site";
 import { FlowDiagram } from "@/components/ui/FlowDiagram";
 import { CodePanel } from "@/components/ui/CodePanel";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
-import { ShieldIcon } from "@/components/icons";
+import { CheckIcon, HalfCircleIcon, ShieldIcon } from "@/components/icons";
 import { ViewSource } from "@/components/case/ViewSource";
 import type { Excerpt } from "@/lib/source-excerpt";
 import { CASE_SECTIONS } from "@/components/case/sections-meta";
@@ -10,13 +10,15 @@ import { CASE_SECTIONS } from "@/components/case/sections-meta";
 /**
  * Case study sections, one function each, in template order (BRIEF.md):
  * problem → design decisions → how it's built → system architecture →
- * security → outcome. The editor theme shows each function's own source.
+ * security → outcome (or build log) → next. Each renders only when it has
+ * real content (BRIEF.md: Case study content). The editor theme shows each
+ * function's own source.
  */
 
 type SectionProps = { cs: CaseStudy; source?: Excerpt };
 
-function CaseSection({ id, source, children }: { id: (typeof CASE_SECTIONS)[number]["id"]; source?: Excerpt; children: React.ReactNode }) {
-  const meta = CASE_SECTIONS.find((s) => s.id === id)!;
+function CaseSection({ id, title, source, children }: { id: (typeof CASE_SECTIONS)[number]["id"]; title?: string; source?: Excerpt; children: React.ReactNode }) {
+  const meta = { ...CASE_SECTIONS.find((s) => s.id === id)!, ...(title ? { title } : {}) };
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="section" data-inspect="CaseSection" data-source="components/case/Sections.tsx">
       <div className="wrap">
@@ -35,8 +37,9 @@ function CaseSection({ id, source, children }: { id: (typeof CASE_SECTIONS)[numb
 }
 
 export function CaseProblem({ cs, source }: SectionProps) {
+  if (!cs.problem.length) return null;
   return (
-    <CaseSection id="problem" source={source}>
+    <CaseSection id="problem" title={cs.problemTitle} source={source}>
       <div className="col-text space-y-4 text-body text-text">
         {cs.problem.map((t) => (
           <p key={t}>{t}</p>
@@ -47,6 +50,7 @@ export function CaseProblem({ cs, source }: SectionProps) {
 }
 
 export function CaseDecisions({ cs, source }: SectionProps) {
+  if (!cs.decisions?.length) return null;
   return (
     <CaseSection id="design-decisions" source={source}>
       <div className="col-text space-y-12">
@@ -81,6 +85,16 @@ export function CaseBuilt({ cs, source }: SectionProps) {
         {cs.built.prose.map((t) => (
           <p key={t}>{t}</p>
         ))}
+        {cs.built.lists?.map((l) => (
+          <div key={l.title}>
+            <h3 className="pt-8 text-title text-text">{l.title}</h3>
+            <ul className="mt-4 list-disc space-y-1 pl-6 text-text">
+              {l.items.map((i) => (
+                <li key={i}>{i}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
         <h3 className="pt-8 text-title text-text">Stack</h3>
         <ul className="list-disc space-y-1 pl-6 text-text-secondary">
           {cs.built.stack.map((s) => (
@@ -98,6 +112,7 @@ export function CaseBuilt({ cs, source }: SectionProps) {
 }
 
 export function CaseArchitecture({ cs, source }: SectionProps) {
+  if (!cs.architecture) return null;
   return (
     <CaseSection id="system-architecture" source={source}>
       <div className="col-text">
@@ -108,40 +123,31 @@ export function CaseArchitecture({ cs, source }: SectionProps) {
 }
 
 export function CaseSecurity({ cs, source }: SectionProps) {
+  if (!cs.security?.blocks.length) return null;
   return (
     <CaseSection id="security" source={source}>
       <div className="col-text space-y-12">
-        <div>
-          <h3 className="text-title text-text">Threat model</h3>
-          <ResponsiveTable
-            className="mt-4"
-            caption="Threat model: assets, threats, likelihood and mitigations"
-            columns={["Asset", "Threat", "Likelihood", "Mitigation"]}
-            rows={cs.security.threats.map((t) => [t.asset, t.threat, t.likelihood, t.mitigation])}
-          />
-        </div>
-        <div>
-          <h3 className="text-title text-text">Protections</h3>
-          <ul className="mt-4 space-y-3">
-            {cs.security.protections.map((p) => (
-              <li key={p} className="flex gap-3 text-body text-text">
-                <ShieldIcon size={16} className="mt-1 shrink-0 text-accent" />
-                <span>
-                  <span className="font-semibold">Protection: </span>
-                  {p}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3 className="text-title text-text">Testing</h3>
-          <ul className="mt-4 list-disc space-y-2 pl-6 text-body text-text">
-            {cs.security.testing.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </div>
+        {cs.security.blocks.map((b) => (
+          <div key={b.title}>
+            <h3 className="text-title text-text">{b.title}</h3>
+            {b.shield ? (
+              <ul className="mt-4 space-y-3">
+                {b.items.map((p) => (
+                  <li key={p} className="flex gap-3 text-body text-text">
+                    <ShieldIcon size={16} className="mt-1 shrink-0 text-accent" />
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="mt-4 list-disc space-y-2 pl-6 text-body text-text">
+                {b.items.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
         {cs.security.note ? (
           <aside aria-label="Security note" className="rounded-sm border border-security bg-security-tint p-6">
             <p className="flex items-center gap-2 text-label text-security">
@@ -156,44 +162,126 @@ export function CaseSecurity({ cs, source }: SectionProps) {
   );
 }
 
+function OutcomeTable({ cs, caption }: { cs: CaseStudy; caption: string }) {
+  if (!cs.outcome?.length) return null;
+  return (
+    <>
+      <ResponsiveTable
+        caption={caption}
+        columns={["Metric", "Result", "How it was measured"]}
+        rows={cs.outcome.map((o) => [o.metric, o.result, o.method])}
+        numeric={[1]}
+      />
+      {cs.tested ? (
+        <p className="mt-3 text-small text-text-muted tabular-nums">
+          Last tested{" "}
+          {cs.tested.date ? (
+            <>
+              <time dateTime={cs.tested.date}>{cs.tested.date}</time>{" "}
+            </>
+          ) : null}
+          on {cs.tested.device}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function CaseOutcome({ cs, source }: SectionProps) {
+  if (!cs.outcome?.length) return null;
   return (
     <CaseSection id="outcome" source={source}>
       <div className="col-text">
-        <ResponsiveTable
-          caption="Outcome: each metric before and after, and how it was measured"
-          columns={["Metric", "Before", "After", "How it was measured"]}
-          rows={cs.outcome.map((o) => [o.metric, o.before, o.after, o.method])}
-          numeric={[1, 2]}
-        />
+        <OutcomeTable cs={cs} caption="Outcome: each metric, its result, and how it was measured" />
       </div>
     </CaseSection>
   );
 }
 
-/** In-progress projects: dated build log, newest first, in place of the outcome (DESIGN.md: Build log). */
-export function CaseBuildLog({ project }: { project: Project }) {
-  const log = [...(project.buildLog ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+const STATES = [
+  { id: "done", title: "Done" },
+  { id: "in-progress", title: "In progress" },
+  { id: "not-started", title: "Not started" },
+] as const;
+
+/** One rule-and-tick list (DESIGN.md: Build log). */
+function LogList({ entries, tick }: { entries: { date?: string; text: string }[]; tick: "done" | "in-progress" | "not-started" | "dated" }) {
+  return (
+    <ol className="relative space-y-4 border-l border-border-strong pl-6">
+      {entries.map((e) => (
+        <li key={(e.date ?? "") + e.text} className="relative">
+          {tick === "in-progress" ? (
+            <HalfCircleIcon size={12} aria-hidden="true" className="absolute top-[6px] -left-[30px] bg-bg text-accent" />
+          ) : tick === "not-started" ? (
+            <span aria-hidden="true" className="absolute top-[7px] -left-[28px] size-[8px] border border-text-muted bg-bg" />
+          ) : tick === "done" ? (
+            <CheckIcon size={12} aria-hidden="true" className="absolute top-[6px] -left-[30px] bg-bg text-text-muted" />
+          ) : (
+            <span aria-hidden="true" className="absolute top-[6px] -left-[27px] size-[6px] bg-text-muted" />
+          )}
+          {e.date ? (
+            <time dateTime={e.date} className="block font-mono text-mono-annotation text-text-muted tabular-nums">
+              {e.date}
+            </time>
+          ) : null}
+          <p className={`${e.date ? "mt-1 " : ""}text-body text-text`}>{e.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** In-progress projects: results so far, then the build log, dated or grouped by state (DESIGN.md: Build log). */
+export function CaseBuildLog({ project, cs }: { project: Project; cs: CaseStudy }) {
+  const all = project.buildLog ?? [];
+  const dated = all.filter((e) => !e.state).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
   const p = project.progress;
   return (
     <CaseSection id="build-log">
+      <div className="col-text space-y-10">
+        {cs.outcome?.length ? (
+          <div>
+            <h3 className="mb-4 text-title text-text">Results so far</h3>
+            <OutcomeTable cs={cs} caption="Results so far: each metric, its result, and how it was measured" />
+          </div>
+        ) : null}
+        {STATES.map((st) => {
+          const items = all.filter((e) => e.state === st.id);
+          return items.length ? (
+            <div key={st.id}>
+              <h3 className="mb-4 text-title text-text">{st.title}</h3>
+              <LogList entries={items} tick={st.id} />
+            </div>
+          ) : null;
+        })}
+        {dated.length ? <LogList entries={dated} tick="dated" /> : null}
+        {project.startedAt || p ? (
+          <p className="text-small text-text-muted tabular-nums">
+            {project.startedAt ? (
+              <>
+                Started <time dateTime={project.startedAt}>{project.startedAt}</time>
+              </>
+            ) : null}
+            {project.startedAt && p ? " · " : null}
+            {p ? `${p.unit[0].toUpperCase()}${p.unit.slice(1)} ${p.current} of ${p.total}` : null}
+          </p>
+        ) : null}
+      </div>
+    </CaseSection>
+  );
+}
+
+/** What comes next (BRIEF.md: Case study content). */
+export function CaseNext({ cs }: { cs: CaseStudy }) {
+  if (!cs.next?.length) return null;
+  return (
+    <CaseSection id="next">
       <div className="col-text">
-        <ol className="relative space-y-6 border-l border-border-strong pl-6">
-          {log.map((e) => (
-            <li key={e.date + e.text} className="relative">
-              <span aria-hidden="true" className="absolute top-[6px] -left-[27px] size-[6px] bg-text-muted" />
-              <time dateTime={e.date} className="font-mono text-mono-annotation text-text-muted tabular-nums">
-                {e.date}
-              </time>
-              <p className="mt-1 text-body text-text">{e.text}</p>
-            </li>
+        <ul className="list-disc space-y-2 pl-6 text-body text-text">
+          {cs.next.map((n) => (
+            <li key={n}>{n}</li>
           ))}
-        </ol>
-        <p className="mt-6 text-small text-text-muted tabular-nums">
-          {project.startedAt ? <>Started <time dateTime={project.startedAt}>{project.startedAt}</time></> : null}
-          {project.startedAt && p ? " · " : null}
-          {p ? `${p.unit[0].toUpperCase()}${p.unit.slice(1)} ${p.current} of ${p.total}` : null}
-        </p>
+        </ul>
       </div>
     </CaseSection>
   );

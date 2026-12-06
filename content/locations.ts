@@ -47,7 +47,7 @@ export const locations: Location[] = [
   {
     id: "work",
     section: "Work",
-    name: "Buccoo", // [PLACEHOLDER city]
+    name: "Buccoo",
     region: "The Caribbean",
     lat: 11.167,
     lon: -60.80,

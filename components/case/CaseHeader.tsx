@@ -6,7 +6,7 @@ import { projectNumber, stackLevels, type CaseStudy, type Project } from "@/cont
 import { TagList } from "@/components/ui/Tag";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TransitionLink } from "@/components/nav/TransitionLink";
-import { CASE_SECTIONS } from "@/components/case/sections-meta";
+import { caseSections } from "@/components/case/sections-meta";
 
 /** Same names and class map as the project row, so the row morphs into this header (and back). */
 const SHARE = { morph: "morph", "morph-back": "morph", default: "morph" } as const;
@@ -34,6 +34,27 @@ export function CaseHeader({ project, cs }: { project: Project; cs: CaseStudy })
             <LocationLine id="work" />
             <StatusBadge item={project} className="mt-3" />
             <p className="mt-4 text-lead text-text-secondary">{cs.lead}</p>
+            {cs.links?.length ? (
+              <ul className="mt-4 flex flex-wrap gap-x-6">
+                {cs.links.map((l) => {
+                  const external = /^https?:/.test(l.href);
+                  return (
+                    <li key={l.href}>
+                      {external ? (
+                        <a href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-label text-text underline underline-offset-4">
+                          {l.label}
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      ) : (
+                        <TransitionLink href={l.href} className="inline-flex min-h-11 items-center text-label text-text underline underline-offset-4">
+                          {l.label}
+                        </TransitionLink>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </div>
           <div className="col-text">
             <ViewTransition name={`project-tags-${slug}`} share={SHARE} default="none">
@@ -69,7 +90,7 @@ export function CaseHeader({ project, cs }: { project: Project; cs: CaseStudy })
 
           <nav aria-label="On this page" className="col-text mt-2 border-t border-border pt-6">
             <ul className="flex flex-wrap gap-x-6 gap-y-1">
-              {CASE_SECTIONS.filter((s) => (project.status === "in-progress" ? s.id !== "outcome" : s.id !== "build-log")).map((s) => (
+              {caseSections(cs, project.status === "in-progress").map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-label text-text-secondary underline hover:text-text">
                     {s.title}

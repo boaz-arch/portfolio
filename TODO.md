@@ -4,15 +4,16 @@ Things the site needs from you. Each one is a placeholder on the live site, or a
 
 ## Content to send
 
-- [ ] **Velhunt's stack**: the "Shipped Velhunt" commit on About has no "Added" skills yet.
 - [ ] **CV**: add `Boaz_King_CV_web.pdf` (no phone number) to the project. It will be served as `/files/cv.pdf` with all metadata stripped.
-- [ ] **Work: projects 1 to 5**: name, summary, stack, links, case study (problem, approach, result), and the city places for each. Angie should be one of them.
-- [ ] **Work: the two experiences**: role, company, dates, what you did.
-- [ ] **Work: the in-progress build log**.
 - [ ] **Security write-ups**: the pentest report, Juice Shop and SSH brute-force texts.
 - [ ] **Security: the CTF row in Practice**: platform, rank or rooms, link. Leave empty to hide the row.
 - [ ] **Systems**: the homelab diagram and its three items (homelab, Linux servers, cloud).
-- [ ] **Cities**: confirm or replace the Buccoo, Chernyshevka and Toronto labels.
+- [ ] **Cities**: confirm or replace the Chernyshevka (Security) and Toronto (Systems) labels.
+- [ ] **Velhunt screenshots**: the 9 from the Velhunt repo (`docs/screenshots`: home, modes, lobby, hide phase, hider match, hunter match, results, join, sign-in) into `public/images/velhunt/`. Until then the Design lens says "Screenshots coming".
+- [ ] **VerseScape screenshots**: same, for its Design lens.
+- [ ] **Angie: last tested date**: the date the two metrics (under 1 ms, 100%) were measured. The page says "Last tested on Samsung Galaxy S24 (Android 17)" without a date until then.
+- [ ] **Support visit app: code excerpt**: you asked for the `Visit` data class. The repo I could see (ClientReceiptTracker) has `VisitEntity` on Room, with OneDrive sync and signatures, which doesn't match "local JSON storage". Tell me which code is right, or update the description.
+- [ ] **Detection rule links**: the coverage grid can link T1059.001 and T1027 to the rule file on GitHub. Home-SOC-Platform has no rules file yet (only the two Python scripts).
 - [ ] **Profiles**: LinkedIn, TryHackMe and HackTheBox URLs. They stay hidden until added.
 - [ ] **PGP key** (optional): a fingerprint and public key file. The key card row stays hidden without one.
 - [ ] **Hike GPX files** (optional): drop them in `scripts/data/routes/<hike-id>.gpx`. They stay local, are stripped of timestamps, and lose their first and last 200 m.
@@ -27,7 +28,3 @@ Things the site needs from you. Each one is a placeholder on the live site, or a
 
 - [ ] **About diff wording**: "Then ↔ now" counts the four 2019 skills as "removed". Keep it, or reword?
 - [ ] **Accessibility**: run a screen-reader test (NVDA or VoiceOver) so it can be listed under "Tested with".
-
-## Once the work exists
-
-- [ ] Link the "Founded Angie" commit on About to the Angie case study on `/work`.

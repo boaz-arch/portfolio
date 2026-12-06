@@ -15,12 +15,15 @@ export function CodePanel({
   code,
   startLine = 1,
   totalLines,
+  wrap = false,
   className = "",
 }: {
   title: string;
   code: string;
   startLine?: number;
   totalLines?: number;
+  /** Wrap long lines instead of scrolling (narrow previews such as /work lens rows). */
+  wrap?: boolean;
   className?: string;
 }) {
   const captionId = useId();
@@ -86,7 +89,7 @@ export function CodePanel({
       <pre
         ref={preRef}
         tabIndex={overflowing ? 0 : undefined}
-        className="code-lines overflow-x-auto p-4 font-mono text-mono-code text-text"
+        className={`code-lines p-4 font-mono text-mono-code text-text ${wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "overflow-x-auto"}`}
         style={{ counterReset: `line ${startLine - 1}` }}
       >
         <code>
