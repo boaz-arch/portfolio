@@ -7,7 +7,6 @@ Things the site needs from you. Each one is a placeholder on the live site, or a
 - [ ] **CV**: add `Boaz_King_CV_web.pdf` (no phone number) to the project. It will be served as `/files/cv.pdf` with all metadata stripped.
 - [ ] **Security write-ups**: the pentest report, Juice Shop and SSH brute-force texts.
 - [ ] **Security: the CTF row in Practice**: platform, rank or rooms, link. Leave empty to hide the row.
-- [ ] **Systems**: the homelab diagram and its three items (homelab, Linux servers, cloud).
 - [ ] **Cities**: confirm or replace the Chernyshevka (Security) and Toronto (Systems) labels.
 - [ ] **Velhunt screenshots**: the 9 from the Velhunt repo (`docs/screenshots`: home, modes, lobby, hide phase, hider match, hunter match, results, join, sign-in) into `public/images/velhunt/`. Until then the Design lens says "Screenshots coming".
 - [ ] **VerseScape screenshots**: same, for its Design lens.

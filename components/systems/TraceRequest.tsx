@@ -1,20 +1,39 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ClockIcon } from "@/components/icons";
+import { TransitionLink } from "@/components/nav/TransitionLink";
 import type { SystemsLevel, TraceStop } from "@/content/site";
+
+export type Trace = { id: string; label: string; heading: string; stops: TraceStop[]; note?: string };
 
 const STEP_MS = 3500;
 
 /**
- * Trace a request (DESIGN.md: Trace a request): this site's live path, stop
- * by stop. A stop shows its line only when its level is live; otherwise its
+ * Trace a request (DESIGN.md: Trace a request): two traces (a page of this
+ * site, a Velhunt location update), chosen with two toggle buttons, stop by
+ * stop. A stop at a live level shows "I worked here" when the level has a
+ * featured item. A stop shows its line only when its level is live; otherwise its
  * level name and "Coming soon". Auto-advances every 3.5s with Pause, Previous
  * and Next (WCAG 2.2.2); pauses on hover and focus. Reduced motion: no
  * auto-advance and no packet movement.
  */
-export function TraceRequest({ stops, levels }: { stops: TraceStop[]; levels: SystemsLevel[] }) {
-  const [on, setOn] = useState(false);
+export function TraceRequest({
+  traces,
+  levels,
+  worked,
+}: {
+  traces: Trace[];
+  levels: SystemsLevel[];
+  /** Level id → its featured work, for "I worked here: <title>". */
+  worked: Record<string, { title: string; href?: string } | null>;
+}) {
+  const [which, setWhich] = useState<string | null>(null);
+  const on = which !== null;
+  const trace = traces.find((t) => t.id === which) ?? traces[0];
+  const stops = trace.stops;
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const [packetY, setPacketY] = useState(20);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [held, setHeld] = useState(false);
@@ -37,6 +56,16 @@ export function TraceRequest({ stops, levels }: { stops: TraceStop[]; levels: Sy
     return () => clearTimeout(t);
   }, [on, playing, held, reduced, step, n]);
 
+  useLayoutEffect(() => {
+    const li = items.current[step];
+    if (li) setPacketY(li.offsetTop + 10);
+  }, [step, which]);
+
+  const choose = (id: string) => {
+    setStep(0);
+    setWhich(which === id ? null : id);
+  };
+
   const levelOf = (id: string) => levels.find((l) => l.id === id)!;
   const describe = (i: number) => {
     const s = stops[i];
@@ -51,10 +80,14 @@ export function TraceRequest({ stops, levels }: { stops: TraceStop[]; levels: Sy
       <h2 id={`${panelId}-h`} className="text-headline text-text">
         Trace a request
       </h2>
-      <button type="button" aria-pressed={on} aria-controls={panelId} onClick={() => setOn(!on)} className={control + " mt-4"}>
-        <span aria-hidden="true" className={`inline-block size-2 border border-current ${on ? "bg-current" : ""}`} />
-        Trace a request
-      </button>
+      <div role="group" aria-label="Which request" className="mt-4 flex flex-wrap gap-2">
+        {traces.map((t) => (
+          <button key={t.id} type="button" aria-pressed={which === t.id} aria-controls={panelId} onClick={() => choose(t.id)} className={control}>
+            <span aria-hidden="true" className={`inline-block size-2 border border-current ${which === t.id ? "bg-current" : ""}`} />
+            {t.label}
+          </button>
+        ))}
+      </div>
 
       <div
         id={panelId}
@@ -70,7 +103,7 @@ export function TraceRequest({ stops, levels }: { stops: TraceStop[]; levels: Sy
       >
         <p className="flex items-center gap-2 text-label text-text">
           <span aria-hidden="true" className="inline-block size-2 rounded-full bg-accent" />
-          Live path: this site
+          {trace.heading}
         </p>
 
         <div className="relative mt-4 pl-8">
@@ -78,23 +111,46 @@ export function TraceRequest({ stops, levels }: { stops: TraceStop[]; levels: Sy
           <span
             aria-hidden="true"
             className="absolute left-[9px] top-0 size-[6px] bg-accent motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-out"
-            style={{ transform: `translateY(${step * 72 + 20}px)` }}
+            style={{ transform: `translateY(${packetY}px)` }}
           />
           <span aria-hidden="true" className="absolute top-2 bottom-2 left-[11px] w-px bg-border-strong" />
-          <ol>
+          <ol className="space-y-4">
             {stops.map((s, i) => {
               const l = levelOf(s.level);
               const live = l.levelStatus === "live";
               const here = i === step;
+              // "I worked here" once per level in a row of stops, not on every stop.
+              const w = live && stops[i - 1]?.level !== s.level ? worked[s.level] : null;
               return (
-                <li key={s.title} aria-current={here ? "step" : undefined} className="flex h-[72px] flex-col justify-center">
+                <li
+                  key={trace.id + s.title}
+                  ref={(el) => {
+                    items.current[i] = el;
+                  }}
+                  aria-current={here ? "step" : undefined}
+                  className="flex min-h-[56px] flex-col justify-center"
+                >
                   <p className={`text-label ${here ? "text-text" : "text-text-secondary"}`}>
                     <span className="tabular-nums">{i + 1}</span> · {s.title}{" "}
                     <span className="text-small text-text-muted">({l.name})</span>
                     {here ? <span className="sr-only"> (current step)</span> : null}
                   </p>
                   {live ? (
-                    <p className="text-small text-text-secondary">{s.text}</p>
+                    <>
+                      <p className="text-small text-text-secondary">{s.text}</p>
+                      {w ? (
+                        <p className="text-small text-text-muted">
+                          I worked here:{" "}
+                          {w.href ? (
+                            <TransitionLink href={w.href} className="text-text underline underline-offset-2">
+                              {w.title}
+                            </TransitionLink>
+                          ) : (
+                            w.title
+                          )}
+                        </p>
+                      ) : null}
+                    </>
                   ) : (
                     <p className="flex items-center gap-[6px] text-small text-text-muted">
                       <ClockIcon size={14} /> Coming soon
@@ -122,9 +178,7 @@ export function TraceRequest({ stops, levels }: { stops: TraceStop[]; levels: Sy
         <p aria-live="polite" className="sr-only">
           {on ? `Step ${step + 1} of ${n}: ${describe(step)}` : ""}
         </p>
-        <p className="mt-6 max-w-[60ch] text-small text-text-muted">
-          This site runs on Vercel, so the homelab levels (Network, Host, Containers, OS) aren&apos;t on its path.
-        </p>
+        {trace.note ? <p className="mt-6 max-w-[60ch] text-small text-text-muted">{trace.note}</p> : null}
       </div>
     </section>
   );

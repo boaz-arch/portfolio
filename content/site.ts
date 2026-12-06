@@ -81,6 +81,25 @@ export type SystemsLevel = {
   description: string;
   levelStatus: "coming-soon" | "live";
   comingSoon: ComingSoon;
+  /** What a live level shows (BRIEF.md: Live level content). */
+  live?: LiveLevel;
+};
+
+/** A real component on a level's diagram. */
+export type LevelNode = { id: string; label: string; role?: string };
+/** Work shown at a level, with a line about this level. `title` names work without a page; `nodes` get "Has related work". */
+export type LevelWork = { project?: string; experience?: string; title?: string; text: string; nodes?: string[] };
+export type LiveLevel = {
+  nodes: LevelNode[];
+  /** Only relations stated in the content. */
+  links?: { from: string; to: string; label?: string }[];
+  work: { featured: LevelWork; also: LevelWork[] };
+  /** Defaults to the node list. */
+  whatLivesHere?: string;
+  secure: string;
+  tools: string[];
+  /** Planned work at this level, as plain text. */
+  next?: string;
 };
 
 /** A stop on "Trace a request" (this site's live path), tagged with the level it belongs to. */
@@ -608,7 +627,7 @@ export const site = {
       summary: "Encoded PowerShell detected and emailed end to end: Sysmon → Wazuh → custom rule → Python → inbox.",
       tags: ["security", "systems"],
       year: "2026",
-      stackLevels: ["containers", "os"],
+      stackLevels: ["host", "containers", "os"],
       primaryLevel: "containers",
       lenses: {
         code: {
@@ -1233,60 +1252,9 @@ MyShell>> jobs
     { platform: "CTFs", rank: "[PLACEHOLDER] 3 events", completed: "[PLACEHOLDER] Best: 12th of 400", asOf: "2026-11", href: "https://ctftime.org/" },
   ],
 
-  systems: {
-    diagram: {
-      id: "homelab",
-      title: "Homelab network",
-      summary: "Placeholder: traffic from the internet passes a firewall, then a VLAN switch, to a virtualisation host running containers.",
-      description:
-        "Placeholder: inbound traffic is filtered by the firewall, segmented onto VLANs by the managed switch, and served by containers on a Proxmox host.",
-      nodes: [
-        { id: "internet", label: "Internet" },
-        { id: "fw", label: "Firewall", detail: "Placeholder: OPNsense", security: true },
-        { id: "switch", label: "Switch", detail: "Placeholder: VLANs" },
-        { id: "host", label: "Host", detail: "Placeholder: Proxmox" },
-        { id: "docker", label: "Containers", detail: "Placeholder: Docker" },
-      ],
-      edges: [{ label: "WAN" }, { label: "Filtered", security: true }, { label: "Trunk" }, { label: "Bridge" }],
-      group: { label: "Placeholder: Home lab", from: 2, to: 4 },
-    } satisfies FlowDiagram,
-    items: [
-      {
-        title: "Placeholder: Homelab",
-        kind: "Infrastructure",
-        date: "Ongoing",
-        platform: "Placeholder: Proxmox, OPNsense",
-        summary: "Placeholder: what runs in the homelab and why.",
-        approach: "Placeholder: how it is segmented and backed up.",
-        tools: "Placeholder: Proxmox, OPNsense, WireGuard",
-        takeaway: "Placeholder: what it taught you.",
-      },
-      {
-        title: "Placeholder: Linux servers",
-        kind: "Servers",
-        date: "Ongoing",
-        platform: "Placeholder: Debian, Ubuntu",
-        summary: "Placeholder: what you administer.",
-        approach: "Placeholder: hardening and patching routine.",
-        tools: "Placeholder: Ansible, systemd, fail2ban",
-        takeaway: "Placeholder: what it taught you.",
-      },
-      {
-        title: "Placeholder: Cloud and Docker",
-        kind: "Cloud",
-        date: "2026",
-        platform: "Placeholder: AWS, Docker",
-        summary: "Placeholder: what you deploy and where.",
-        approach: "Placeholder: infrastructure as code approach.",
-        tools: "Placeholder: Terraform, Docker Compose",
-        takeaway: "Placeholder: what it taught you.",
-      },
-    ],
-  },
-
   /**
    * Systems levels (BRIEF.md: Descend the stack → Level status). All six are
-   * coming soon; change levelStatus to "live" when a level's content is ready.
+   * live; `comingSoon` stays as the fallback text for a level set back to coming soon.
    */
   systemsLevels: [
     {
@@ -1294,7 +1262,33 @@ MyShell>> jobs
       depth: 1,
       name: "Internet",
       description: "where every request starts: domains, DNS and global routing",
-      levelStatus: "coming-soon",
+      levelStatus: "live",
+      live: {
+        nodes: [
+          { id: "client", label: "Player's phone or browser" },
+          { id: "server", label: "Velhunt game server", role: "REST + WebSocket" },
+          { id: "maps", label: "Mapbox / Google", role: "Reached only by my server" },
+          { id: "dns", label: "DNS", role: "velhunt.com" },
+          { id: "portfolio", label: "This portfolio", role: "On Vercel" },
+        ],
+        links: [
+          { from: "client", to: "dns" },
+          { from: "client", to: "server", label: "HTTPS and Socket.IO" },
+          { from: "server", to: "maps" },
+        ],
+        work: {
+          featured: {
+            project: "velhunt",
+            text: "Public web and app clients talk to my Node.js server over HTTPS (REST) and Socket.IO; it reconnects by itself after a lost connection.",
+            nodes: ["client", "dns", "server", "maps"],
+          },
+          also: [{ title: "This portfolio", text: "Domain, DNS and deployment.", nodes: ["portfolio"] }],
+        },
+        whatLivesHere: "Public clients, DNS, the game server's public endpoints.",
+        secure:
+          "The server is authoritative and sends each phone only what that player may see; third-party services are reached only by my server, so players' IP addresses are never exposed to them.",
+        tools: ["Node.js", "Express", "Socket.IO", "DNS"],
+      },
       comingSoon: {
         documents: "How this site is found on the internet: its domain, its DNS records and how it is deployed.",
         planned: [{ name: "This portfolio", text: "Domain, DNS and deployment." }],
@@ -1305,7 +1299,30 @@ MyShell>> jobs
       depth: 2,
       name: "Edge",
       description: "where traffic is encrypted, filtered and cached before it reaches anything of mine",
-      levelStatus: "coming-soon",
+      levelStatus: "live",
+      live: {
+        nodes: [
+          { id: "tls", label: "HTTPS termination" },
+          { id: "relay", label: "Velhunt relay", role: "Map tiles, fonts and team voice" },
+          { id: "apache", label: "Apache", role: "VerseScape" },
+          { id: "headers", label: "Security headers", role: "This portfolio" },
+        ],
+        work: {
+          featured: {
+            project: "velhunt",
+            title: "Velhunt relay",
+            text: "Map tiles, fonts and team voice pass through my server, so devices never contact Mapbox or Google directly, and voice never goes phone to phone (which would expose IPs) and is never recorded.",
+            nodes: ["relay"],
+          },
+          also: [
+            { project: "versescape", text: "HTTPS through Apache, Caddy planned for its own domain; release builds refuse plain http://.", nodes: ["apache", "tls"] },
+            { title: "This portfolio", text: "CSP, HSTS and the other headers, shown with their real values.", nodes: ["headers"] },
+          ],
+        },
+        secure: "HTTPS only, no direct third-party calls from clients, strict security headers.",
+        tools: ["Apache", "Caddy", "TLS", "CSP/HSTS"],
+        next: "A private certificate authority with mTLS (Zero-trust homelab, planned).",
+      },
       comingSoon: {
         documents: "What protects this site at the edge: TLS, the Content Security Policy and the security headers, with their real grades.",
         planned: [
@@ -1319,7 +1336,32 @@ MyShell>> jobs
       depth: 3,
       name: "Network",
       description: "how traffic is routed, segmented and watched inside the lab",
-      levelStatus: "coming-soon",
+      levelStatus: "live",
+      live: {
+        nodes: [
+          { id: "vpn", label: "On-device VPN filter", role: "Angie" },
+          { id: "dns", label: "DNS and encrypted-DNS checks" },
+          { id: "lan", label: "Client LAN", role: "Router, switches, servers, CCTV" },
+        ],
+        links: [{ from: "vpn", to: "dns" }],
+        work: {
+          featured: {
+            project: "angie",
+            text: "A local on-device VPN (Android VpnService, not a real VPN; traffic never leaves the phone) inspects all traffic and blocks by site name and IP address, adding under 1 ms per lookup, and blocks encrypted-DNS workarounds (Private DNS, Chrome secure DNS).",
+            nodes: ["vpn", "dns"],
+          },
+          also: [
+            {
+              experience: "livne-lavan",
+              text: "I design and deploy local networks and configure routers and switches for clients across Jerusalem, including the Ratisbonne Monastery.",
+              nodes: ["lan"],
+            },
+          ],
+        },
+        secure: "Filter every connection, not just DNS; handle VPN switch-off; honest “Full / Partial” labels where a platform can't block everything.",
+        tools: ["Routers and switches", "Firewalls", "VPNs", "Wireshark", "nmap", "Rust"],
+        next: "Segmented VLANs with OPNsense and WireGuard (Zero-trust homelab), and a network intrusion detector (both planned).",
+      },
       comingSoon: {
         documents: "The homelab network: the firewall, how it is split into segments, the VPN, and how attacks on it are detected.",
         planned: [
@@ -1333,7 +1375,33 @@ MyShell>> jobs
       depth: 4,
       name: "Host",
       description: "the machines everything runs on",
-      levelStatus: "coming-soon",
+      levelStatus: "live",
+      live: {
+        nodes: [
+          { id: "ubuntu", label: "Ubuntu server", role: "Home server" },
+          { id: "control", label: "VerseScape Control", role: "Windows app" },
+          { id: "backups", label: "Backups" },
+          { id: "clients", label: "Client servers", role: "Livne Lavan" },
+        ],
+        links: [
+          { from: "control", to: "ubuntu", label: "SSH" },
+          { from: "control", to: "backups" },
+        ],
+        work: {
+          featured: {
+            project: "versescape",
+            text: "My own account server runs on Ubuntu; my Windows app, VerseScape Control, installs, updates, backs up and restores it over SSH, and keeps a sealed audit trail.",
+            nodes: ["ubuntu", "control", "backups"],
+          },
+          also: [
+            { experience: "livne-lavan", text: "Server setup, maintenance and backups for clients.", nodes: ["clients"] },
+            { project: "home-soc-lab", text: "Ubuntu analyst workstation." },
+          ],
+        },
+        secure: "Management only over SSH, signing keys and secrets never in git, backups and restores tested from the control app, a sealed audit trail.",
+        tools: ["Ubuntu", "SSH", "Linux and Windows administration"],
+        next: "Proxmox provisioned with Terraform and Ansible, CIS hardening, Lynis/OpenSCAP scores (Zero-trust homelab as code, planned).",
+      },
       comingSoon: {
         documents: "The machines under it all: how they are provisioned from code and hardened, with scores before and after.",
         planned: [
@@ -1349,7 +1417,27 @@ MyShell>> jobs
       depth: 5,
       name: "Containers",
       description: "how services are isolated from each other and from the host",
-      levelStatus: "coming-soon",
+      levelStatus: "live",
+      live: {
+        nodes: [
+          { id: "manager", label: "Wazuh manager", role: "Container" },
+          { id: "alerts", label: "Python alert service" },
+          { id: "dashboard", label: "Wazuh dashboard" },
+          { id: "verse", label: "VerseScape server", role: "Container" },
+        ],
+        links: [{ from: "manager", to: "alerts", label: "Alerts" }],
+        work: {
+          featured: {
+            project: "home-soc-lab",
+            text: "The Wazuh 4.9.2 manager runs in Docker on Ubuntu and receives Sysmon telemetry from a Windows 11 endpoint; a Python service turns alerts into emails.",
+            nodes: ["manager", "dashboard", "alerts"],
+          },
+          also: [{ project: "versescape", text: "Dart + SQLite server deployed in Docker.", nodes: ["verse"] }],
+        },
+        secure: "Credentials from .env files kept out of git; services reached over local APIs only.",
+        tools: ["Docker", "Python", "Dart"],
+        next: "A mini container runtime in Go or Rust (namespaces, cgroups, pivot_root, seccomp; planned).",
+      },
       comingSoon: {
         documents: "How isolation actually works underneath containers, built from scratch and then attacked.",
         planned: [
@@ -1362,7 +1450,38 @@ MyShell>> jobs
       depth: 6,
       name: "OS",
       description: "the kernel, users, permissions and services at the bottom of the stack",
-      levelStatus: "coming-soon",
+      levelStatus: "live",
+      live: {
+        nodes: [
+          { id: "pipes", label: "Pipes" },
+          { id: "shell", label: "Shell process", role: "And its children" },
+          { id: "signals", label: "Signals" },
+          { id: "android", label: "Android system services", role: "VpnService, AccessibilityService, DevicePolicyManager" },
+          { id: "sysmon", label: "Sysmon", role: "On Windows" },
+        ],
+        links: [
+          { from: "shell", to: "pipes" },
+          { from: "shell", to: "signals" },
+        ],
+        work: {
+          featured: {
+            project: "myshell",
+            text: "A Unix shell in C on POSIX system calls: fork, execvp and waitpid; pipelines with pipe and dup2; job control with SIGCHLD, SIGINT and SIGTSTP.",
+            nodes: ["shell", "pipes", "signals"],
+          },
+          also: [
+            {
+              project: "angie",
+              text: "Settings guard on AccessibilityService blocks 100% of removal attempts; Device Owner mode through DevicePolicyManager for a full uninstall lock, released early only with a server-signed ECDSA token.",
+              nodes: ["android"],
+            },
+            { project: "home-soc-lab", text: "Sysmon process, network, file and registry telemetry on the Windows endpoint.", nodes: ["sysmon"] },
+          ],
+        },
+        secure: "Least privilege by default, with stronger modes only by explicit consent; signed tokens instead of on-device PINs; endpoint telemetry for detection.",
+        tools: ["C", "POSIX", "Linux", "Kotlin/Android", "Sysmon"],
+        next: "fg/bg, process groups and a virtual memory simulator in myshell (in progress), then server hardening with Lynis scores (planned).",
+      },
       comingSoon: {
         documents: "The operating system level: how processes, files, users and privileges fit together, and how a server is locked down.",
         planned: [
@@ -1380,6 +1499,16 @@ MyShell>> jobs
     { level: "edge", title: "Security headers", text: "The response gets its Content Security Policy, HSTS and the other headers." },
     { level: "edge", title: "Next.js route", text: "The page was prerendered at build time, so the edge serves it from its cache." },
     { level: "edge", title: "Response", text: "The HTML, with its headers, travels back to the browser." },
+  ] satisfies TraceStop[] as TraceStop[],
+
+  /** Trace a request: a Velhunt location update (DESIGN.md: Trace a request). */
+  velhuntTrace: [
+    { level: "internet", title: "Phone GPS", text: "The phone reads its position with geolocator." },
+    { level: "edge", title: "Socket.IO over HTTPS", text: "The position travels to my server over Socket.IO, encrypted with HTTPS." },
+    { level: "internet", title: "Velhunt server", text: "My Node.js game server receives it." },
+    { level: "internet", title: "Game state in memory", text: "The position is kept in server memory only, for this game." },
+    { level: "internet", title: "Visibility check", text: "The server decides who may see this position." },
+    { level: "internet", title: "Only allowed phones", text: "Only the phones allowed to see it receive it." },
   ] satisfies TraceStop[] as TraceStop[],
 
   /** How I work: six steps, in order (DESIGN.md: The workbench). */

@@ -156,6 +156,14 @@ export const HollowCircleIcon = (p: IconProps) => (
   </Svg>
 );
 
+/** Has related work (Systems diagram nodes): a briefcase. */
+export const BriefcaseIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="2" y="5" width="12" height="8.5" />
+    <path d="M5.5 5V3h5v2M2 9h12" />
+  </Svg>
+);
+
 /** Coming soon: a clock. */
 export const ClockIcon = (p: IconProps) => (
   <Svg {...p}>

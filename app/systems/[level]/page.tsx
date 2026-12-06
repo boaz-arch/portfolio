@@ -8,6 +8,8 @@ import { StackKeys } from "@/components/systems/StackKeys";
 import { OutlineDiagram } from "@/components/systems/OutlineDiagram";
 import { LevelControls } from "@/components/systems/LevelControls";
 import { TraceRequest } from "@/components/systems/TraceRequest";
+import { LevelDiagram } from "@/components/systems/LevelDiagram";
+import { LevelContent, featuredLink, relatedByNode } from "@/components/systems/LevelContent";
 
 /** One page per Systems level (BRIEF.md: Descend the stack). */
 export function generateStaticParams() {
@@ -39,7 +41,7 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
           <div className="col-full lg:col-span-2">
             <DepthGauge levels={levels} depth={l.depth} />
           </div>
-          <div className="col-full mt-8 lg:col-span-6 lg:mt-0">
+          <div className={`col-full mt-8 lg:mt-0 ${l.levelStatus === "live" ? "lg:col-span-10" : "lg:col-span-6"}`}>
             <h1 className="text-page-title text-text">{l.name}</h1>
             <LocationLine id="systems" />
             <p className="mt-4 text-lead text-text-secondary">
@@ -57,9 +59,37 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
               </>
             ) : null}
 
-            {l.id === "internet" ? <TraceRequest stops={site.trace} levels={levels} /> : null}
+            {l.levelStatus === "live" && l.live ? (
+              <>
+                <div className="mt-10">
+                  <LevelDiagram level={l} next={next} related={relatedByNode(l)} />
+                </div>
+                <LevelContent level={l} />
+              </>
+            ) : null}
 
-            <LevelControls prev={prev} next={next} />
+            {l.id === "internet" ? (
+              <div className="lg:max-w-[60%]">
+                <TraceRequest
+                  levels={levels}
+                  worked={Object.fromEntries(levels.map((x) => [x.id, x.levelStatus === "live" ? featuredLink(x) : null]))}
+                  traces={[
+                    {
+                      id: "site",
+                      label: "A page of this site",
+                      heading: "Live path: this site",
+                      stops: site.trace,
+                      note: "This site runs on Vercel, so the Network, Host, Containers and OS levels aren't on its path.",
+                    },
+                    { id: "velhunt", label: "A Velhunt location update", heading: "Live path: a Velhunt location update", stops: site.velhuntTrace },
+                  ]}
+                />
+              </div>
+            ) : null}
+
+            <div className="lg:max-w-[60%]">
+              <LevelControls prev={prev} next={next} />
+            </div>
           </div>
         </div>
       </StackKeys>
