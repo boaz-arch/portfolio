@@ -618,6 +618,11 @@ Projects are a **list of rows**, not a grid of same-size cards.
 - With the dev flag on, planned items show a dashed-border badge "Planned" (hollow circle icon).
 - Screen readers read the visible text; no `aria-label` override.
 
+### Screens gallery (case studies)
+- `h2` "Screens" after the opening section. A horizontal strip (`<ul>`, scroll-snap, gap 16px) of portrait phone screens, each a `<figure>`: the image at 200px wide (160px below md) with its natural 620:1342 ratio, radius md, 1px border, then a small text-secondary caption ("Lobby"). Images load lazily with width and height set, so nothing shifts.
+- The strip scrolls sideways inside the column only, is a focusable region (`tabindex="0"`, `aria-label` "Velhunt screens, scroll sideways") with the focus ring, and shows a "9 screens" count above it. No autoplay, no lightbox; reduced motion changes nothing (no motion is used).
+- In a `/work` row (Design lens and Overview): the first three screens side by side inside the 16:10 frame, object-contain on surface-1; the alt text of each screen is kept.
+
 ### More projects (/work)
 - Between the project list and Experience: `h2` "More projects", then a plain list, each item the name (body, text) and one line (small, text-secondary). No pins, no pages, no lens content.
 

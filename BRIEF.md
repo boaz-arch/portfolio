@@ -204,13 +204,14 @@ Rules for all themes:
 - Lenses work alongside the discipline filters: filters choose which projects, lenses choose what you see of them. The result count is announced via `aria-live`.
 - The chosen lens is in the URL (`?lens=security`), so it is shareable, and carries into the case study: the case study opens at the matching section.
 - A project with no content for a lens shows "Not part of this project" in muted text instead of hiding, so the list doesn't jump.
-- Content: each project gets `lenses: { design?, code?, systems?, security? }`. A design lens can be text only (`note`, e.g. "Screenshots coming", "UI not designed yet") until there is an image.
+- Content: each project gets `lenses: { design?, code?, systems?, security? }`. A design lens can be text only (`note`, e.g. "Screenshots coming", "UI not designed yet") until there is an image, or a set of app screens (`images: { src, alt, caption }[]`, stripped of metadata, under `public/images/<slug>/`).
 - Overview shows the project's image when there is one; until then it shows the project's real lens content in the same 16:10 frame (code, else security, else systems), never a placeholder frame.
 
 ### Case study content (real projects)
 
 - **Header:** title, status, one-line lead, meta (role when given, year or period, status detail), links (live site, repo, related pages) as real links, tags and stack depth.
-- **Sections, in template order, each only when it has real content:** the opening section ("Problem", or a project-specific title such as "How it works"); design decisions (chose / rejected / why); how it's built (prose, titled lists such as Features or Modes, stack, up to two code excerpts with their language); system architecture; security (threat model as prose or a table, protections, privacy, testing); outcome (metric, result, how it was measured; optional "last tested" date and device); build log; next.
+- **Screens gallery:** a project with `images` gets a "Screens" section after the opening section: every screen in order, with its caption and alt text. The Design lens on `/work` and Overview show the first three screens side by side; `?lens=design` opens the case study at Screens (or Design decisions when there are no screens).
+- **Sections, in template order, each only when it has real content:** the opening section; screens ("Problem", or a project-specific title such as "How it works"); design decisions (chose / rejected / why); how it's built (prose, titled lists such as Features or Modes, stack, up to two code excerpts with their language); system architecture; security (threat model as prose or a table, protections, privacy, testing); outcome (metric, result, how it was measured; optional "last tested" date and device); build log; next.
 - **Metrics** that will be re-measured carry a "last tested" date and device, so they can be updated as tests grow.
 - **No invented content:** a section, table column (e.g. likelihood) or lens with nothing real is left out or shows "Not part of this project". No generated fallbacks.
 - Clicking a row keeps the existing morph into the case study.
