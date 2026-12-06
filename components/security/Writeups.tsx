@@ -10,7 +10,7 @@ const SEVERITY: Record<Severity, { label: string; className: string }> = {
   high: { label: "High", className: "text-severity" },
   medium: { label: "Medium", className: "text-text-secondary" },
   low: { label: "Low", className: "text-text-secondary" },
-  info: { label: "Info", className: "text-text-muted" },
+  info: { label: "Informational", className: "text-text-muted" },
 };
 
 /**

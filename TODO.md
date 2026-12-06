@@ -12,7 +12,7 @@ Things the site needs from you. Each one is a placeholder on the live site, or a
 - [ ] **VerseScape screenshots**: same, for its Design lens.
 - [ ] **Angie: last tested date**: the date the two metrics (under 1 ms, 100%) were measured. The page says "Last tested on Samsung Galaxy S24 (Android 17)" without a date until then.
 - [ ] **Support visit app: code excerpt**: you asked for the `Visit` data class. The repo I could see (ClientReceiptTracker) has `VisitEntity` on Room, with OneDrive sync and signatures, which doesn't match "local JSON storage". Tell me which code is right, or update the description.
-- [ ] **Detection rule links**: the coverage grid can link T1059.001 and T1027 to the rule file on GitHub. Home-SOC-Platform has no rules file yet (only the two Python scripts).
+- [ ] **SOC lab email screenshots**: `docs/email-preview-alert.png` and `email-preview-digest.png` from Home-SOC-Lab into `public/images/soc/`. Until then the Design lens says "Screenshots coming".
 - [ ] **Profiles**: LinkedIn, TryHackMe and HackTheBox URLs. They stay hidden until added.
 - [ ] **PGP key** (optional): a fingerprint and public key file. The key card row stays hidden without one.
 - [ ] **Hike GPX files** (optional): drop them in `scripts/data/routes/<hike-id>.gpx`. They stay local, are stripped of timestamps, and lose their first and last 200 m.

@@ -11,6 +11,7 @@ export const CASE_SECTIONS = [
   { id: "outcome", title: "Outcome", fn: "CaseOutcome", lens: null },
   // In-progress projects show the build log in place of the outcome (BRIEF.md: Project status).
   { id: "build-log", title: "Build log", fn: "CaseBuildLog", lens: null },
+  { id: "lessons-learned", title: "Lessons learned", fn: "CaseLessons", lens: null },
   { id: "next", title: "Next", fn: "CaseNext", lens: null },
 ] as const;
 
@@ -27,6 +28,7 @@ export function caseSections(cs: CaseStudy, inProgress: boolean, screens = 0) {
     security: !!cs.security?.blocks.length,
     outcome: !inProgress && !!cs.outcome?.length,
     "build-log": inProgress,
+    "lessons-learned": !!cs.lessons?.rows.length,
     next: !!cs.next?.length,
   };
   return CASE_SECTIONS.filter((s) => has[s.id]).map((s) => ({ ...s, title: s.id === "problem" && cs.problemTitle ? cs.problemTitle : s.title }));

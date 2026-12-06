@@ -25,11 +25,11 @@ const newPage = async (opts) => {
   ok("layout split, Jerusalem loaded", await page.evaluate(() => document.documentElement.dataset.layout === "split" && performance.getEntriesByType("resource").some((r) => r.name.endsWith("/geo/cities/about.json"))));
   ok("HEAD panel with Now", (await page.getByRole("heading", { level: 2, name: "Now" }).count()) === 1 && (await page.getByText("HEAD", { exact: true }).count()) === 1);
   const commits = page.locator('ol[aria-label="Commits, newest first"] > li');
-  ok("commits are a list", (await commits.count()) === 10, String(await commits.count()));
+  ok("commits are a list", (await commits.count()) === 11, String(await commits.count()));
   ok("HEAD: looking for and languages", (await page.getByRole("heading", { name: "Looking for" }).count()) === 1 && (await page.getByText(/Hebrew \(native\), English \(native\)/).count()) === 1);
   ok("no placeholder text on the page", !/placeholder/i.test(await page.locator("main").innerText().then((t) => t.replace(/Download CV.*/g, ""))));
   ok("no certifications section while there are none", (await page.getByRole("heading", { name: "Certifications" }).count()) === 0);
-  const first = commits.nth(3).locator("h3 button");
+  const first = commits.nth(4).locator("h3 button");
   ok("commit collapsed", (await first.getAttribute("aria-expanded")) === "false");
   await first.click();
   await page.waitForTimeout(400);
@@ -37,7 +37,7 @@ const newPage = async (opts) => {
   ok("commit expands", (await first.getAttribute("aria-expanded")) === "true" && (await panel.isVisible()));
   ok("diff lines say 'added' to screen readers", (await panel.locator(".sr-only", { hasText: "added" }).count()) >= 1);
   ok("merge says so in text", (await page.getByText("Merge: hands-on IT into Computer Science").count()) === 1);
-  ok("branch rail drawn and hidden from AT", (await page.locator('ol[aria-label="Commits, newest first"] > li > div[aria-hidden="true"]').count()) === 10);
+  ok("branch rail drawn and hidden from AT", (await page.locator('ol[aria-label="Commits, newest first"] > li > div[aria-hidden="true"]').count()) === 11);
   const velhunt = commits.filter({ hasText: "Velhunt" }).locator("h3 button");
   await velhunt.click();
   await page.waitForTimeout(400);
@@ -46,6 +46,15 @@ const newPage = async (opts) => {
   ok("Velhunt commit links to its case study, same tab", (await cs.getAttribute("href")) === "/work/velhunt" && (await cs.getAttribute("target")) === null);
   ok("Velhunt commit lists its stack", (await commits.filter({ hasText: "Velhunt" }).getByText("Socket.IO").count()) === 1);
   await page.screenshot({ path: `${out}/about-1440.png` });
+  // SOC lab: both commits link to the new repo
+  for (const name of ["SOC lab v2", "Built a home SOC lab"]) {
+    const c = commits.filter({ hasText: name });
+    await c.locator("h3 button").click();
+    await page.waitForTimeout(300);
+    const hrefs = await c.getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    ok(`${name}: links to Home-SOC-Lab and the case study`, hrefs.includes("https://github.com/boaz-arch/Home-SOC-Lab") && hrefs.includes("/work/home-soc-lab") && !hrefs.some((h) => h.includes("Home-SOC-Platform")), hrefs.join(" "));
+  }
+  ok("v2 commit is newest", (await commits.first().innerText()).includes("SOC lab v2: 36 rules, CI-tested detections, Wazuh 4.14"));
 
   const diff = page.getByRole("button", { name: "Diff: then ↔ now" });
   await diff.click();
@@ -60,7 +69,8 @@ const newPage = async (opts) => {
   const steps = page.locator(".how-step");
   ok("six steps in order", (await steps.count()) === 6 && (await steps.first().innerText()).includes("Research") && (await steps.last().innerText()).includes("Launch"));
   await steps.last().evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await page.waitForTimeout(600);
+  // Smooth scroll: a long page takes longer than a fixed wait, so wait for the fill (up to 4 s).
+  await page.waitForFunction(() => document.querySelectorAll(".how-step[data-reached]").length === 6, null, { timeout: 4000 }).catch(() => {});
   const reachedN = await page.locator(".how-step[data-reached]").count();
   ok("steps fill when reached", reachedN === 6, String(reachedN));
   ok("toolbox grouped by area", (await page.locator('[data-inspect="Toolbox"] h3').count()) >= 4);
@@ -108,7 +118,7 @@ const newPage = async (opts) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(base + "/about", { waitUntil: "load" });
-  ok("no-JS: commits listed", (await page.locator('ol[aria-label="Commits, newest first"] > li').count()) === 10);
+  ok("no-JS: commits listed", (await page.locator('ol[aria-label="Commits, newest first"] > li').count()) === 11);
   await ctx.close();
 }
 

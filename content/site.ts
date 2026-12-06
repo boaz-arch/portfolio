@@ -8,6 +8,7 @@
  */
 
 import { locations, mapRest, workCity } from "./locations";
+import { coverageTactics } from "./attack-coverage.gen";
 export type { Location } from "./locations";
 
 export type Discipline = "design" | "development" | "systems" | "security";
@@ -55,6 +56,8 @@ export type CaseStudy = {
   outcome?: { metric: string; result: string; method: string }[];
   /** When and on what the outcome was last measured. */
   tested?: { device: string; date?: string };
+  /** Lessons learned (DESIGN.md: Case study sections): the lesson as a quote, then what went wrong and the fix. */
+  lessons?: { quote: string; caption: string; columns: [string, string, string]; rows: [string, string, string][]; after?: string };
   next?: string[];
 };
 
@@ -125,7 +128,12 @@ export type AttackCoverage = {
   coverageStatus: "coming-soon" | "live";
   comingSoon: ComingSoon;
   placeholder: boolean;
-  tactics: { id: string; name: string; techniques: { id: string; name: string; state: CoverageState; rule?: string }[] }[];
+  tactics: {
+    id: string;
+    name: string;
+    /** `level`: highest custom rule level (Detected); `builtIn`: the built-in rule (Partial); `rule`: link to the rules on GitHub. */
+    techniques: { id: string; name: string; state: CoverageState; rule?: string; level?: number; rules?: string[]; builtIn?: string }[];
+  }[];
 };
 
 /** One app screen in a project's Screens gallery (BRIEF.md: Case study content). */
@@ -249,6 +257,35 @@ export type Experience = {
 };
 
 
+/** SOC lab v2 (Home-SOC-Lab): rule 100501, verbatim from wazuh/rules/local_rules.xml. */
+const SOC_RULE_100501 = String.raw`<rule id="100501" level="12">
+  <if_sid>100500, 100506</if_sid>
+  <field name="win.eventdata.commandLine" type="pcre2">(?i)\s(?:[-/]|–|—|―)e(?:c|n(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)?\s+\\*["']?([A-Za-z0-9+/=]{16,})</field>
+  <description>Encoded PowerShell command</description>
+  <mitre>
+    <id>T1059.001</id>
+    <id>T1027</id>
+  </mitre>
+</rule>`;
+
+/** SOC lab v2 pipeline (Home-SOC-Lab README: Architecture). */
+const SOC_ARCHITECTURE: FlowDiagram = {
+  id: "arch-soc",
+  title: "Home SOC lab pipeline",
+  summary: "Windows 11 endpoint, Wazuh agent, wazuh-docker single-node on Ubuntu, custom rules, email alerts.",
+  description:
+    "A Windows 11 endpoint (Sysmon 15.21, PowerShell Script Block Logging 4104, Defender and Sophos events) sends events through the Wazuh agent 4.14.11 over 1514/tcp to wazuh-docker single-node on Ubuntu (manager, indexer, dashboard on 127.0.0.1). Custom rules raise alerts; a native email integration sends them through Gmail (STARTTLS, certificate verified), and cron sends a daily digest.",
+  nodes: [
+    { id: "endpoint", label: "Windows 11", detail: "Sysmon 15.21, script block logs, Defender, Sophos" },
+    { id: "agent", label: "Wazuh agent", detail: "4.14.11" },
+    { id: "manager", label: "Wazuh manager", detail: "Indexer, dashboard on 127.0.0.1" },
+    { id: "rules", label: "Custom rules", detail: "36, mapped to ATT&CK", security: true },
+    { id: "email", label: "Email", detail: "Gmail, STARTTLS; daily digest by cron" },
+  ],
+  edges: [{}, { label: "1514/tcp" }, {}, {}],
+  group: { label: "wazuh-docker on Ubuntu", from: 2, to: 3 },
+};
+
 /** Toolbox (BRIEF.md: About), grouped by area. Also the "Now" side of About's diff. */
 const toolbox = [
   { area: "Languages", tools: ["C", "C++", "Assembly", "Python", "Java", "JavaScript", "Kotlin", "Rust", "TypeScript", "Dart", "SQL (MySQL)", "Bash"] },
@@ -256,11 +293,19 @@ const toolbox = [
   { area: "Backend", tools: ["Node.js", "Express", "Socket.IO", "REST APIs", "Databases", "PostgreSQL", "SQLite", "Google Cloud", "pandas", "TA-Lib"] },
   { area: "Systems", tools: ["Linux and Windows administration", "Docker", "Apache", "Caddy", "Virtual machines", "Microcontrollers"] },
   { area: "Networking", tools: ["Routers and switches", "Firewalls", "VPNs", "Wireshark", "nmap"] },
-  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "Log analysis", "Encrypted DNS bypass protection", "ECDSA-signed tokens", "On-device privacy design", "Microsoft Entra ID (MSAL)"] },
+  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "MITRE ATT&CK Navigator", "Log analysis", "Encrypted DNS bypass protection", "ECDSA-signed tokens", "On-device privacy design", "Microsoft Entra ID (MSAL)"] },
   { area: "Hardware", tools: ["CCTV and security camera systems"] },
   {
     area: "Ways of working",
-    tools: ["AI-assisted development (Claude Opus for planning and review, Sonnet for implementation)", "Spec writing", "Code review", "Testing on real devices"],
+    tools: [
+      "AI-assisted development (Claude Opus for planning and review, Sonnet for implementation)",
+      "Spec writing",
+      "Code review",
+      "Testing on real devices",
+      "GitHub Actions",
+      "shellcheck",
+      "PSScriptAnalyzer",
+    ],
   },
 ];
 
@@ -622,126 +667,115 @@ export const site = {
       slug: "home-soc-lab",
       cityLocation: { name: "Lowlands", lat: 11.1567, lon: -60.782 },
       status: "shipped",
-      shippedAt: "2026-08",
+      shippedAt: "2026-12",
       title: "Wazuh home SOC lab",
-      summary: "Encoded PowerShell detected and emailed end to end: Sysmon → Wazuh → custom rule → Python → inbox.",
+      summary: "36 custom detection rules mapped to MITRE ATT&CK, tested through the real Wazuh engine in CI on every push.",
       tags: ["security", "systems"],
       year: "2026",
       stackLevels: ["host", "containers", "os"],
       primaryLevel: "containers",
       lenses: {
-        code: {
-          title: "wazuh_file_email.py",
-          code: `if (
-    level >= 10
-    or rule_id == "100500"
-    or rule_id == "100501"
-):
-    agent = alert.get("agent", {}).get("name", "Unknown")
-    description = rule.get("description", "No description")`,
-        },
-        systems: {
-          id: "lens-soc",
-          title: "Home SOC lab pipeline",
-          summary: "Windows endpoint with Sysmon, Wazuh agent, Wazuh manager in Docker, custom rules, Python alerting, Gmail.",
-          description:
-            "A Windows 11 endpoint with Sysmon sends events through the Wazuh agent to a Wazuh 4.9.2 manager in Docker on Ubuntu. Custom detection rules raise alerts, and a Python script emails them to Gmail.",
-          nodes: [
-            { id: "endpoint", label: "Windows 11", detail: "Sysmon" },
-            { id: "agent", label: "Wazuh agent" },
-            { id: "manager", label: "Wazuh manager", detail: "4.9.2, Docker" },
-            { id: "rules", label: "Custom rules", detail: "100500, 100501", security: true },
-            { id: "python", label: "Python alerting" },
-            { id: "gmail", label: "Gmail" },
-          ],
-          edges: [{}, {}, {}, {}, {}],
-        },
+        design: { note: "Screenshots coming" },
+        code: { title: "local_rules.xml (rule 100501)", code: SOC_RULE_100501 },
+        systems: SOC_ARCHITECTURE,
         security: {
-          labels: ["Detects", "Validated"],
-          threat: "Rule 100500, PowerShell execution (T1059.001); rule 100501, Base64-encoded PowerShell (T1059.001, T1027).",
-          protection: "powershell.exe -enc … → Sysmon event → Wazuh alert → email delivered.",
+          labels: ["Detects", "Tested"],
+          threat:
+            "PowerShell abuse, credential access, defense evasion, persistence, sensor tampering, impact and anti-forensics, living-off-the-land downloads, new local accounts and antivirus detections, mapped to MITRE ATT&CK.",
+          protection: "One sample event per rule through wazuh-logtest 4.14.11 in a throwaway container in CI on every push.",
         },
       },
       caseStudy: {
-        lead: "Encoded PowerShell detected and emailed end to end: Sysmon → Wazuh → custom rule → Python → inbox.",
-        links: [{ label: "Home-SOC-Platform on GitHub", href: "https://github.com/boaz-arch/Home-SOC-Platform" }],
+        lead: "36 custom detection rules mapped to MITRE ATT&CK, tested through the real Wazuh engine in CI on every push.",
+        links: [{ label: "Home-SOC-Lab on GitHub", href: "https://github.com/boaz-arch/Home-SOC-Lab" }],
         meta: [
-          { label: "Version", value: "v1, August 2026" },
-          { label: "Wazuh", value: "4.9.2, in Docker on Ubuntu" },
+          { label: "Version", value: "v2, December 2026 (v1: August 2026)" },
+          { label: "Wazuh", value: "4.14.11, wazuh-docker single-node on Ubuntu" },
         ],
         problem: [],
         built: {
           prose: [
-            "A Windows 11 endpoint with Sysmon → Wazuh agent → Wazuh 4.9.2 manager in Docker on Ubuntu → custom detection rules → Python alert automation → Gmail notification.",
+            "A Windows 11 endpoint (Sysmon 15.21, PowerShell Script Block Logging 4104, Defender and Sophos events) → Wazuh agent 4.14.11 → 1514/tcp → wazuh-docker single-node on Ubuntu (manager, indexer, dashboard on 127.0.0.1) → custom rules → native email integration (Gmail, STARTTLS, certificate verified) and a daily digest by cron.",
           ],
           lists: [
             {
-              title: "Alerting",
-              items: ["Emails for rules 100500 and 100501, and anything level 10+", "Each with the rule ID, description, agent, level and timestamp"],
+              title: "Engineering",
+              items: [
+                "One sample event per rule through wazuh-logtest 4.14.11 in a throwaway container in CI, with check_repo.py, shellcheck and PSScriptAnalyzer.",
+                "A deploy script with backup, parent-rule check, config test and automatic rollback.",
+                "Throttling (5 minutes; level 13+ is never held back) and a daily digest for low-level noise.",
+                "Upgrade from 4.9.2 to 4.14.11 with a full backup and a remote agent upgrade.",
+              ],
             },
           ],
-          stack: ["Wazuh 4.9.2", "Sysmon", "Docker", "Ubuntu", "Windows 11", "Python"],
-          code: [
-            {
-              title: "wazuh_file_email.py (excerpt)",
-              language: "python",
-              code: `rule = alert.get("rule", {})
-level = rule.get("level", 0)
-rule_id = str(rule.get("id", ""))
-
-if (
-    level >= 10
-    or rule_id == "100500"
-    or rule_id == "100501"
-):
-    agent = alert.get("agent", {}).get("name", "Unknown")
-    description = rule.get("description", "No description")
-
-    body = f"""
-WAZUH ALERT
-
-Agent: {agent}
-Rule ID: {rule_id}
-Description: {description}
-Level: {level}
-Timestamp: {alert.get('timestamp')}
-"""`,
-            },
+          stack: [
+            "Wazuh 4.14.11 (wazuh-docker single-node)",
+            "Sysmon 15.21",
+            "PowerShell Script Block Logging",
+            "Docker",
+            "Ubuntu",
+            "Windows 11",
+            "GitHub Actions",
+            "shellcheck",
+            "PSScriptAnalyzer",
           ],
+          code: [{ title: "local_rules.xml (rule 100501, excerpt)", language: "xml", code: SOC_RULE_100501 }],
         },
-        architecture: {
-          id: "arch-soc",
-          title: "Home SOC lab pipeline",
-          summary: "Windows endpoint with Sysmon, Wazuh agent, Wazuh manager in Docker, custom rules, Python alerting, Gmail.",
-          description:
-            "A Windows 11 endpoint with Sysmon sends events through the Wazuh agent to a Wazuh 4.9.2 manager in Docker on Ubuntu. Custom detection rules 100500 and 100501 raise alerts, and a Python script emails them to Gmail.",
-          nodes: [
-            { id: "endpoint", label: "Windows 11", detail: "Sysmon" },
-            { id: "agent", label: "Wazuh agent" },
-            { id: "manager", label: "Wazuh manager", detail: "4.9.2, Docker on Ubuntu" },
-            { id: "rules", label: "Custom rules", detail: "100500, 100501", security: true },
-            { id: "python", label: "Python alerting" },
-            { id: "gmail", label: "Gmail" },
-          ],
-          edges: [{}, {}, {}, {}, {}],
-        },
+        architecture: SOC_ARCHITECTURE,
         security: {
           blocks: [
             {
-              title: "Detection rules",
+              title: "Detection areas",
               shield: true,
-              items: ["100500: PowerShell execution (T1059.001)", "100501: Base64-encoded PowerShell (T1059.001, T1027)"],
+              items: [
+                "PowerShell abuse: encoded commands, downloads, Office/mshta parents, bypass, Mimikatz and AMSI bypass in script blocks",
+                "Credential access: LSASS dump access and dump commands",
+                "Defense evasion: Defender turned off, exclusions",
+                "Persistence: Run keys, scheduled tasks, services, WMI subscriptions",
+                "Sensor tampering: Sysmon and the Wazuh agent",
+                "Impact and anti-forensics: shadow copy deletion, log clearing",
+                "Living-off-the-land downloads: certutil, mshta, regsvr32, rundll32, bitsadmin",
+                "New local accounts",
+                "Antivirus detections",
+              ],
             },
-            { title: "Validation", items: ["powershell.exe -enc … → Sysmon event → Wazuh alert → email delivered."] },
+            {
+              title: "Testing in CI",
+              items: [
+                "Every push sends one sample event per rule through wazuh-logtest 4.14.11 in a throwaway container, and fails if an event ends on a different rule.",
+                "check_repo.py, shellcheck and PSScriptAnalyzer run in the same pipeline.",
+              ],
+            },
           ],
         },
+        outcome: [
+          { metric: "Encoded PowerShell", result: "Detected and emailed", method: "Manual test on the live lab" },
+          { metric: "Download cradle", result: "Detected and emailed", method: "Manual test on the live lab" },
+          { metric: "Download-and-IEX script block", result: "Detected and emailed", method: "Manual test on the live lab" },
+          { metric: "Hidden window + bypass", result: "Detected and emailed", method: "Manual test on the live lab" },
+          { metric: "Run key to %TEMP%", result: "Detected and emailed", method: "Manual test on the live lab" },
+          { metric: "Scheduled task running PowerShell", result: "Detected and emailed", method: "Manual test on the live lab" },
+          { metric: "EICAR test file", result: "Caught by Sophos, detected and emailed", method: "Manual test on the live lab" },
+        ],
+        tested: { device: "the live lab (Windows 11 endpoint, Wazuh 4.14.11)", date: "2026-12-06" },
+        lessons: {
+          quote: "A rule that is never reached looks exactly like a rule that works.",
+          caption: "Built-in sibling rules that claimed events before a custom rule, and the fix for each",
+          columns: ["Built-in rule", "What it did", "Fix"],
+          rows: [
+            ["92032 (cmd /c)", "cmd /c powershell -enc … matched 92032 first, so the encoded-command rule 100501 never ran.", "Rule 100506 hangs PowerShell back off 92032 and the other low-level built-ins."],
+            ["92302 (Run key via reg.exe)", "reg add …\\Run matched 92302, so 100540 never saw it.", "100540 has both 92300 and 92302 as parents."],
+            ["60601 (Application warning)", "Sophos event 42 is a warning, so 60601 claimed it first.", "The Sophos rules also hang off 60600–60602."],
+            ["92213 (file in Temp, level 15)", "Every PowerShell start writes a policy-test file, so every launch emailed as critical.", "100550 (level 0) silences only that file from powershell.exe."],
+          ],
+          after: "The guard: CI runs one sample per rule, plus every trap above, through the real 4.14.11 engine. A change that lets a built-in claim the event first now fails the build.",
+        },
         next: [
-          "More ATT&CK detections (persistence, lateral movement)",
-          "IOC rules",
-          "VirusTotal enrichment",
-          "Threat intelligence",
-          "Active response",
+          "Run the Atomic Red Team tests in a VM",
           "Slack/Teams alerts",
+          "VirusTotal enrichment",
+          "Active Response: isolate the host on an LSASS dump",
+          "Lateral movement detections",
           "Dashboards",
         ],
       },
@@ -1159,6 +1193,46 @@ MyShell>> jobs
   /** Security page: write-ups, in the order shown. Planned ones are hidden (BRIEF.md: Project status). */
   writeups: [
     {
+      id: "sibling-rules",
+      title: "A rule that never fires looks like a rule that works",
+      status: "shipped",
+      shippedAt: "2026-12-06",
+      date: "2026-12",
+      target: "My Wazuh home SOC lab: 36 custom rules on Wazuh 4.14.11",
+      scope: "The custom rules in local_rules.xml and the built-in Wazuh rules they hang off, in live testing and in the engine tests in CI.",
+      summary:
+        "In Wazuh, a built-in sibling rule can claim an event before a custom rule sees it, and nothing reports an error: the alert just never comes. Four built-ins did this in my lab. Each one turned up in live testing or in the engine tests, each is fixed, and a CI guard now fails the build if it happens again.",
+      findings: [
+        {
+          title: "92032 claimed cmd /c PowerShell",
+          severity: "info",
+          text: "cmd /c powershell -enc … matched the built-in 92032 first, so the encoded-command rule 100501 never ran. Fix: rule 100506 hangs PowerShell back off 92032 and the other low-level built-ins.",
+        },
+        {
+          title: "92302 claimed Run keys written with reg.exe",
+          severity: "info",
+          text: "The Run key rule 100540 never saw them. Fix: 100540 has both 92300 and 92302 as parents.",
+        },
+        {
+          title: "60601 claimed Sophos warnings",
+          severity: "info",
+          text: "Sophos event 42 is an Application-log warning, so 60601 took it before the Sophos rules. Fix: they also hang off 60600–60602.",
+        },
+        {
+          title: "92213 made every PowerShell start critical",
+          severity: "info",
+          text: "Each PowerShell start writes a policy-test file to Temp, which 92213 rates level 15, so every launch emailed as critical. Fix: 100550 (level 0) silences only that file from powershell.exe.",
+        },
+        {
+          title: "The CI guard",
+          severity: "info",
+          text: "On every push, one sample event per rule, plus every trap above, goes through wazuh-logtest 4.14.11 in a throwaway container. If an event ends on a different rule, the build fails before the change reaches the manager.",
+        },
+      ],
+      redact: ["rule 100506", "92300 and 92302", "60600–60602", "100550 (level 0)", "the build fails"],
+      href: "/work/home-soc-lab#lessons-learned",
+    },
+    {
       id: "pentest-portfolio",
       title: "Pentesting this portfolio",
       status: "in-progress",
@@ -1203,7 +1277,7 @@ MyShell>> jobs
     },
   ] satisfies Writeup[] as Writeup[],
 
-  /** Detection coverage (live): what the Wazuh home SOC lab detects. The summary line is computed from this data. */
+  /** Detection coverage (live): what the Wazuh home SOC lab detects, from its real Navigator layer. The summary line is computed from this data. */
   attackCoverage: {
     coverageStatus: "live",
     comingSoon: {
@@ -1211,39 +1285,8 @@ MyShell>> jobs
       planned: [{ name: "Detection lab", text: "Wazuh and Sysmon rules tested against real attack simulations." }],
     },
     placeholder: false,
-    tactics: [
-      {
-        id: "TA0001",
-        name: "Initial Access",
-        techniques: [
-          { id: "T1078", name: "Valid Accounts", state: "not-yet" },
-          { id: "T1190", name: "Exploit Public-Facing Application", state: "not-yet" },
-        ],
-      },
-      {
-        id: "TA0002",
-        name: "Execution",
-        techniques: [{ id: "T1059.001", name: "Command and Scripting Interpreter: PowerShell", state: "detected" }],
-      },
-      {
-        id: "TA0005",
-        name: "Defense Evasion",
-        techniques: [{ id: "T1027", name: "Obfuscated Files or Information", state: "detected" }],
-      },
-      {
-        id: "TA0006",
-        name: "Credential Access",
-        techniques: [
-          { id: "T1110", name: "Brute Force", state: "not-yet" },
-          { id: "T1003", name: "OS Credential Dumping", state: "not-yet" },
-        ],
-      },
-      {
-        id: "TA0007",
-        name: "Discovery",
-        techniques: [{ id: "T1046", name: "Network Service Discovery", state: "not-yet" }],
-      },
-    ],
+    /** Generated from the SOC lab's ATT&CK Navigator layer: node scripts/sync-coverage.mjs (BRIEF.md: Detection coverage). */
+    tactics: coverageTactics,
   } satisfies AttackCoverage as AttackCoverage,
 
   /** Practice platforms (DESIGN.md: Practice). [PLACEHOLDER] values until real. */
@@ -1395,7 +1438,7 @@ MyShell>> jobs
           },
           also: [
             { experience: "livne-lavan", text: "Server setup, maintenance and backups for clients.", nodes: ["clients"] },
-            { project: "home-soc-lab", text: "Ubuntu analyst workstation." },
+            { project: "home-soc-lab", text: "SOC lab Ubuntu host, upgraded with full volume and certificate backups." },
           ],
         },
         secure: "Management only over SSH, signing keys and secrets never in git, backups and restores tested from the control app, a sealed audit trail.",
@@ -1421,21 +1464,20 @@ MyShell>> jobs
       live: {
         nodes: [
           { id: "manager", label: "Wazuh manager", role: "Container" },
-          { id: "alerts", label: "Python alert service" },
-          { id: "dashboard", label: "Wazuh dashboard" },
+          { id: "indexer", label: "Wazuh indexer", role: "Container" },
+          { id: "dashboard", label: "Wazuh dashboard", role: "Container, 127.0.0.1" },
           { id: "verse", label: "VerseScape server", role: "Container" },
         ],
-        links: [{ from: "manager", to: "alerts", label: "Alerts" }],
         work: {
           featured: {
             project: "home-soc-lab",
-            text: "The Wazuh 4.9.2 manager runs in Docker on Ubuntu and receives Sysmon telemetry from a Windows 11 endpoint; a Python service turns alerts into emails.",
-            nodes: ["manager", "dashboard", "alerts"],
+            text: "wazuh-docker single-node 4.14.11 (manager, indexer, dashboard), deployed by a script with a config test and automatic rollback.",
+            nodes: ["manager", "indexer", "dashboard"],
           },
           also: [{ project: "versescape", text: "Dart + SQLite server deployed in Docker.", nodes: ["verse"] }],
         },
-        secure: "Credentials from .env files kept out of git; services reached over local APIs only.",
-        tools: ["Docker", "Python", "Dart"],
+        secure: "Credentials from .env files kept out of git; the Wazuh dashboard only on 127.0.0.1; every SOC lab deploy runs a config test and rolls back if it fails.",
+        tools: ["Docker", "wazuh-docker", "Dart"],
         next: "A mini container runtime in Go or Rust (namespaces, cgroups, pivot_root, seccomp; planned).",
       },
       comingSoon: {
@@ -1457,7 +1499,8 @@ MyShell>> jobs
           { id: "shell", label: "Shell process", role: "And its children" },
           { id: "signals", label: "Signals" },
           { id: "android", label: "Android system services", role: "VpnService, AccessibilityService, DevicePolicyManager" },
-          { id: "sysmon", label: "Sysmon", role: "On Windows" },
+          { id: "sysmon", label: "Sysmon 15.21", role: "On Windows" },
+          { id: "psbl", label: "PowerShell Script Block Logging", role: "On Windows" },
         ],
         links: [
           { from: "shell", to: "pipes" },
@@ -1475,11 +1518,11 @@ MyShell>> jobs
               text: "Settings guard on AccessibilityService blocks 100% of removal attempts; Device Owner mode through DevicePolicyManager for a full uninstall lock, released early only with a server-signed ECDSA token.",
               nodes: ["android"],
             },
-            { project: "home-soc-lab", text: "Sysmon process, network, file and registry telemetry on the Windows endpoint.", nodes: ["sysmon"] },
+            { project: "home-soc-lab", text: "Sysmon 15.21 and PowerShell Script Block Logging on the Windows endpoint.", nodes: ["sysmon", "psbl"] },
           ],
         },
         secure: "Least privilege by default, with stronger modes only by explicit consent; signed tokens instead of on-device PINs; endpoint telemetry for detection.",
-        tools: ["C", "POSIX", "Linux", "Kotlin/Android", "Sysmon"],
+        tools: ["C", "POSIX", "Linux", "Kotlin/Android", "Sysmon", "PowerShell Script Block Logging"],
         next: "fg/bg, process groups and a virtual memory simulator in myshell (in progress), then server hardening with Lynis scores (planned).",
       },
       comingSoon: {
@@ -1534,6 +1577,16 @@ MyShell>> jobs
   /** "git log of me", newest first (BRIEF.md: About). Hashes are labels, not real commits. */
   aboutLog: [
     {
+      hash: "5d8e3b6",
+      date: "2026",
+      message: "SOC lab v2: 36 rules, CI-tested detections, Wazuh 4.14",
+      story:
+        "The SOC lab moved to Wazuh 4.14.11 and 36 custom detection rules mapped to MITRE ATT&CK. Every push now sends one sample event per rule through the real Wazuh engine in CI.",
+      link: { label: "Home-SOC-Lab on GitHub", href: "https://github.com/boaz-arch/Home-SOC-Lab" },
+      project: { slug: "home-soc-lab", title: "Wazuh home SOC lab" },
+      added: ["Detection as code", "CI/CD", "Adversary emulation planning"],
+    },
+    {
       hash: "f4a91c2",
       date: "2026",
       message: "Founded Angie: cross-platform content protection",
@@ -1547,7 +1600,8 @@ MyShell>> jobs
       date: "2026",
       message: "Built a home SOC lab with Wazuh",
       story:
-        "A home Security Operations Center with Wazuh, Sysmon and Docker. I wrote my own detection rules for PowerShell abuse and Base64-encoded commands, mapped to MITRE ATT&CK, and a Python pipeline that emails me high-severity alerts, for example when a terminal is opened.",
+        "A home Security Operations Center on Wazuh, Sysmon and Docker. It now has 36 custom detection rules mapped to MITRE ATT&CK, tested through the real Wazuh engine in CI, and emails a clear alert with a 'what to do' step the moment something suspicious happens.",
+      link: { label: "Home-SOC-Lab on GitHub", href: "https://github.com/boaz-arch/Home-SOC-Lab" },
       project: { slug: "home-soc-lab", title: "Wazuh home SOC lab" },
       added: ["Wazuh", "Sysmon", "Detection engineering", "MITRE ATT&CK"],
     },

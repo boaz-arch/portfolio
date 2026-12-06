@@ -27,7 +27,7 @@ export function AttackCoverage({ data }: { data: Coverage }) {
       <p className="text-body text-text tabular-nums">
         {detected} of {all.length} techniques detected · {partial} partial
       </p>
-      <div role="region" aria-labelledby={captionId} tabIndex={0} className="mt-4 overflow-x-auto rounded-sm border border-border">
+      <div role="region" aria-labelledby={captionId} tabIndex={0} className="relative mt-4 overflow-x-auto rounded-sm border border-border">
         <table className="w-full border-collapse text-left">
           <caption id={captionId} className="px-4 py-3 text-left text-small text-text-muted">
             Detection coverage by ATT&amp;CK tactic{data.placeholder ? " [PLACEHOLDER]" : ""}
@@ -51,16 +51,19 @@ export function AttackCoverage({ data }: { data: Coverage }) {
                   return (
                     <td key={t.id} className="min-w-[160px] border-t border-border px-4 py-3 align-top">
                       <p className="text-small text-text">
-                        {tech.rule && tech.state === "detected" ? (
+                        {tech.rule ? (
                           <a href={tech.rule} target="_blank" rel="noopener noreferrer" className="underline">
                             {tech.name}
-                            <span className="sr-only">: detection rule on GitHub (opens in a new tab)</span>
+                            <span className="sr-only">: {tech.builtIn ? "built-in rule, documented" : "detection rule"} on GitHub (opens in a new tab)</span>
                           </a>
                         ) : (
                           tech.name
                         )}
                       </p>
-                      <p className="font-mono text-mono-annotation text-text-muted">{tech.id}</p>
+                      <p className="font-mono text-mono-annotation text-text-muted tabular-nums">{tech.id}</p>
+                      {tech.level || tech.builtIn ? (
+                        <p className="font-mono text-mono-annotation text-text-muted tabular-nums">{tech.level ? `level ${tech.level}` : `built-in ${tech.builtIn}`}</p>
+                      ) : null}
                       <p className={`mt-1 inline-flex items-center gap-[6px] text-small ${s.className}`}>
                         {s.icon}
                         {s.label}

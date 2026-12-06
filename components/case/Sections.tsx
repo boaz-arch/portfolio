@@ -10,7 +10,7 @@ import { CASE_SECTIONS } from "@/components/case/sections-meta";
 /**
  * Case study sections, one function each, in template order (BRIEF.md):
  * problem → design decisions → how it's built → system architecture →
- * security → outcome (or build log) → next. Each renders only when it has
+ * security → outcome (or build log) → lessons learned → next. Each renders only when it has
  * real content (BRIEF.md: Case study content). The editor theme shows each
  * function's own source.
  */
@@ -294,6 +294,23 @@ export function CaseBuildLog({ project, cs }: { project: Project; cs: CaseStudy 
             {p ? `${p.unit[0].toUpperCase()}${p.unit.slice(1)} ${p.current} of ${p.total}` : null}
           </p>
         ) : null}
+      </div>
+    </CaseSection>
+  );
+}
+
+/** Lessons learned (DESIGN.md: Case study sections): the lesson as a quote, then what went wrong and the fix. */
+export function CaseLessons({ cs, source }: SectionProps) {
+  const l = cs.lessons;
+  if (!l?.rows.length) return null;
+  return (
+    <CaseSection id="lessons-learned" source={source}>
+      <div className="col-text space-y-8">
+        <blockquote className="text-title text-text">
+          <p>{l.quote}</p>
+        </blockquote>
+        <ResponsiveTable caption={l.caption} columns={l.columns} rows={l.rows} />
+        {l.after ? <p className="text-body text-text">{l.after}</p> : null}
       </div>
     </CaseSection>
   );

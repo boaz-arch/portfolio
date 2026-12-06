@@ -42,10 +42,15 @@ ok("HTML comment in source", (await page.content()).includes("<!-- TODO(ops)"));
   const cov = page.locator("section", { has: page.getByRole("heading", { name: "Detection coverage" }) });
   const summary = await cov.getByText(/techniques detected/).first().innerText();
   const detected = await cov.locator("td").filter({ hasText: "Detected" }).count();
-  ok("coverage live: summary from the data, two detected", /^2 of 7 techniques detected/.test(summary) && detected === 2 && (await cov.getByText("Coming soon").count()) === 0, summary);
-  ok("coverage: T1059.001 and T1027 detected", (await cov.locator("td", { hasText: "T1059.001" }).getByText("Detected").count()) === 1 && (await cov.locator("td", { hasText: "T1027" }).getByText("Detected").count()) === 1);
+  ok("coverage live: summary from the Navigator layer, 19 detected, 1 partial", /^19 of 20 techniques detected · 1 partial/.test(summary) && detected === 19 && (await cov.getByText("Coming soon").count()) === 0, summary);
+  ok("coverage: T1059.001 detected at level 14", (await cov.locator("td", { hasText: "T1059.001" }).getByText("Detected").count()) === 1 && (await cov.locator("td", { hasText: "T1059.001" }).getByText("level 14", { exact: true }).count()) === 1);
+  ok("coverage: T1098 partial via built-in 60154", (await cov.locator("td", { hasText: "T1098" }).getByText("Partial").count()) === 1 && (await cov.locator("td", { hasText: "T1098" }).getByText("built-in 60154").count()) === 1);
+  const links = await cov.locator("td a").evaluateAll((as) => as.map((a) => a.href));
+  ok("coverage: every technique links to the Home-SOC-Lab repo", links.length === 20 && links.every((h) => h.startsWith("https://github.com/boaz-arch/Home-SOC-Lab")), String(links.length));
+  ok("coverage: tactic columns", (await cov.locator("th[scope=col]").evaluateAll((ths) => ths.map((th) => th.firstChild.textContent.trim()))).join("|") === "Execution|Persistence|Defense Evasion|Credential Access|Command and Control|Impact");
   ok("coverage: scrolls inside its own region", (await cov.locator('[role="region"][tabindex="0"]').count()) === 1);
 }
+ok("SOC write-up first, shipped, Informational", (await page.locator("article[data-inspect=Writeup] h3").first().innerText()) === "A rule that never fires looks like a rule that works" && (await page.locator("article[data-inspect=Writeup]").first().getByText("Informational").count()) === 5);
 ok("planned write-up hidden", (await page.getByText("Attack and detect: SSH brute force").count()) === 0);
 ok("no tracker before start", (await tracker().count()) === 0);
 ok("no controls before start", (await page.getByRole("button", { name: "End challenge" }).count()) === 0);
@@ -61,6 +66,9 @@ await page.screenshot({ path: `${out}/security-1440.png`, fullPage: true });
 
 // Start engagement → terminal in challenge mode (the live region is the same node before and after)
 await page.evaluate(() => (window.__live = document.querySelector("[data-challenge-live]")));
+// The page scrolls smoothly: let the long scroll back up from the write-ups settle before clicking.
+await page.getByRole("button", { name: "Start engagement" }).scrollIntoViewIfNeeded();
+await page.waitForTimeout(1500);
 await page.getByRole("button", { name: "Start engagement" }).click();
 await page.waitForTimeout(400);
 ok("terminal opens in challenge mode", (await term().getByText("Challenge: guest@target").count()) === 1);
@@ -175,7 +183,7 @@ await page.keyboard.press("Escape");
 const m = await (await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })).newPage();
 await m.goto(base + "/security", { waitUntil: "networkidle" });
 await m.waitForTimeout(800);
-ok("mobile: no sideways scroll", await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+ok("mobile: no sideways scroll (layout stays 375 wide)", await m.evaluate(() => innerWidth === 375 && document.documentElement.scrollWidth <= innerWidth));
 await m.getByRole("button", { name: "Start engagement" }).click();
 await m.waitForTimeout(400);
 await m.keyboard.press("Escape");

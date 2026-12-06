@@ -38,7 +38,7 @@ for (const w of [1440, 375]) {
     ok("design lens: Angie says UI not designed yet", (await rows.nth(0).getByText("UI not designed yet").count()) === 1);
     ok("design lens: Velhunt shows three screens with alt text", (await rows.nth(1).locator("img[alt]").count()) === 3);
     ok("design lens: VerseScape says Screenshots coming", (await rows.nth(4).getByText("Screenshots coming").count()) === 1);
-    ok("design lens: SOC lab says Not part of this project", (await rows.nth(2).getByText("Not part of this project").count()) === 1);
+    ok("design lens: SOC lab says Screenshots coming", (await rows.nth(2).getByText("Screenshots coming").count()) === 1);
     await page.screenshot({ path: `${out}/work-design-lens-1440.png` });
     await page.goto(base + "/work?lens=security", { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
@@ -48,7 +48,7 @@ for (const w of [1440, 375]) {
     await page.goto(base + "/work?lens=code", { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
     await page.waitForTimeout(600);
-    ok("code lens: SOC excerpt", (await rows.nth(2).getByText('or rule_id == "100501"').count()) === 1);
+    ok("code lens: SOC rule 100501", (await rows.nth(2).getByText("Encoded PowerShell command").count()) === 1 && (await rows.nth(2).innerText()).includes(String.raw`(?i)\s(?:[-/]|–|—|―)e(?:c|n`));
     await page.screenshot({ path: `${out}/work-code-lens-1440.png` });
   } else {
     await page.screenshot({ path: `${out}/work-375.png`, fullPage: true });
@@ -61,7 +61,7 @@ const sections = async () => (await page.getByRole("navigation", { name: "On thi
 for (const [slug, expect] of [
   ["angie", "Problem|Design decisions|How it's built|System architecture|Security|Build log"],
   ["velhunt", "How it works|Screens|How it's built|System architecture|Security"],
-  ["home-soc-lab", "How it's built|System architecture|Security|Next"],
+  ["home-soc-lab", "How it's built|System architecture|Security|Outcome|Lessons learned|Next"],
   ["myshell", "How it's built|System architecture|Build log|Next"],
   ["versescape", "How it's built|System architecture|Security|Build log|Next"],
   ["support-visit-app", "How it's built|Security|Next"],
@@ -121,6 +121,12 @@ await page.goto(base + "/work/home-soc-lab", { waitUntil: "networkidle" });
 await page.locator("#how-its-built").scrollIntoViewIfNeeded();
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/case-soc-built-1440.png` });
+ok("SOC: repo link is Home-SOC-Lab", (await page.getByRole("link", { name: /Home-SOC-Lab on GitHub/ }).getAttribute("href")) === "https://github.com/boaz-arch/Home-SOC-Lab");
+ok("SOC: tested 2026-12-06", (await page.getByText(/Last tested 2026-12-06/).count()) === 1);
+ok("SOC: lessons quote and four traps", (await page.locator("#lessons-learned blockquote").innerText()).startsWith("A rule that is never reached") && ["92032", "92302", "60601", "92213"].every(Boolean) && (await page.locator("#lessons-learned table tbody tr").count()) === 4);
+await page.locator("#lessons-learned").scrollIntoViewIfNeeded();
+await page.waitForTimeout(400);
+await page.screenshot({ path: `${out}/case-soc-lessons-1440.png` });
 const r404 = await page.goto(base + "/work/placeholder-project-one");
 ok("old placeholder slug 404s", r404.status() === 404, String(r404.status()));
 ok("no console errors", errors.filter((e) => !/404/.test(e)).length === 0, errors.slice(0, 3).join(" | "));

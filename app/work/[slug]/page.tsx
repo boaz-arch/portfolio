@@ -12,6 +12,7 @@ import {
   CaseBuildLog,
   CaseBuilt,
   CaseDecisions,
+  CaseLessons,
   CaseNext,
   CaseScreens,
   CaseOutcome,
@@ -61,6 +62,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
       <CaseArchitecture cs={cs} source={s.CaseArchitecture} />
       <CaseSecurity cs={cs} source={s.CaseSecurity} />
       {project.status === "in-progress" ? <CaseBuildLog project={project} cs={cs} /> : <CaseOutcome cs={cs} source={s.CaseOutcome} />}
+      <CaseLessons cs={cs} source={s.CaseLessons} />
       <CaseNext cs={cs} />
       <ProjectPager prev={prev} next={next} />
       <LensScroll />
