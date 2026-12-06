@@ -221,13 +221,17 @@ export type Experience = {
 
 /** Toolbox (BRIEF.md: About), grouped by area. Also the "Now" side of About's diff. */
 const toolbox = [
-  { area: "Languages", tools: ["C", "C++", "Assembly", "Python", "Java", "JavaScript", "Kotlin", "SQL (MySQL)", "Bash"] },
-  { area: "Web and mobile", tools: ["HTML", "CSS", "Flutter", "Android SDK"] },
-  { area: "Backend", tools: ["Node.js", "REST APIs", "Databases"] },
+  { area: "Languages", tools: ["C", "C++", "Assembly", "Python", "Java", "JavaScript", "Kotlin", "Rust", "TypeScript", "SQL (MySQL)", "Bash"] },
+  { area: "Web and mobile", tools: ["HTML", "CSS", "Flutter", "Android SDK", "Android services (VpnService, AccessibilityService, DevicePolicyManager)"] },
+  { area: "Backend", tools: ["Node.js", "REST APIs", "Databases", "PostgreSQL", "Google Cloud"] },
   { area: "Systems", tools: ["Linux and Windows administration", "Docker", "Virtual machines", "Microcontrollers"] },
   { area: "Networking", tools: ["Routers and switches", "Firewalls", "VPNs", "Wireshark", "nmap"] },
-  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "Log analysis"] },
+  { area: "Security", tools: ["Wazuh (SIEM)", "Sysmon", "Detection engineering", "MITRE ATT&CK", "Log analysis", "Encrypted DNS bypass protection", "ECDSA-signed tokens", "On-device privacy design"] },
   { area: "Hardware", tools: ["CCTV and security camera systems"] },
+  {
+    area: "Ways of working",
+    tools: ["AI-assisted development (Claude Opus for planning and review, Sonnet for implementation)", "Spec writing", "Code review", "Testing on real devices"],
+  },
 ];
 
 export const site = {
@@ -885,9 +889,11 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
     {
       hash: "f4a91c2",
       date: "2026",
-      message: "Built a content filter for phone, TV and computer",
-      story: "A filter that lets a user block content across their phone, TV and computer.",
-      added: ["Content filtering"],
+      message: "Founded Angie: cross-platform content protection",
+      story:
+        "The idea started years ago in a conversation with a friend and now I'm the one building it: a privacy-first app that helps adults and families block unwanted content, with a voluntary commitment lock that makes it hard to remove during a period you choose. I lead the product and architecture, and I proved the risky parts first on a real phone: a Rust filter adding under 1 ms per lookup, and a Settings guard that blocked every removal attempt.",
+      // link: the Angie case study on /work, once it exists
+      added: ["Rust", "Android system services", "Product architecture", "Cryptographic signing (ECDSA)"],
     },
     {
       hash: "b83e0d7",
@@ -1062,7 +1068,7 @@ export function rateLimit(key: string, limit = 20, windowMs = 60_000) {
 
   /** Diff: then ↔ now. Now is the Toolbox plus what the work added. */
   skillsThen: ["Cabling", "CCTV installation", "Basic networking", "Basic hardware"],
-  skillsNow: [...toolbox.flatMap((t) => t.tools), "Building and shipping apps", "Network and server administration", "Security monitoring"],
+  skillsNow: [...toolbox.flatMap((t) => t.tools), "Building and shipping apps", "Network and server administration", "Security monitoring", "Founding and leading a product (Angie)"],
 
   contact: {
     email: "boaz@livnelavan.com",
